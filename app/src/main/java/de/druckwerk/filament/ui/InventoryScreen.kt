@@ -109,7 +109,7 @@ fun InventoryScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Filament-Bestand", fontWeight = FontWeight.SemiBold)
+                        Text("Aktueller Bestand", fontWeight = FontWeight.SemiBold)
                         Text(
                             text = if (state.spools.isEmpty()) {
                                 "Noch keine Spulen"

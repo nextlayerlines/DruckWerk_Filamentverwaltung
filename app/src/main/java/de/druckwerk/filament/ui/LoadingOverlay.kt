@@ -50,7 +50,7 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
 
         Image(
             painter = painter,
-            contentDescription = "Filament-Bestand wird geladen",
+            contentDescription = "Aktueller Bestand wird geladen",
             modifier = Modifier
                 .fillMaxWidth(0.7f)
                 .aspectRatio(ratio)
