@@ -18,6 +18,7 @@ data class UiState(
     val spools: List<Spool> = emptyList(),
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
+    val creating: Boolean = false,
     val configured: Boolean = false,
     val testing: Boolean = false,
     val preparing: Boolean = false,
@@ -108,7 +109,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun createSpool(id: String, fields: Map<String, String>, onCreated: (String) -> Unit) {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
+            _state.update { it.copy(loading = true, creating = true, error = null) }
             runCatching { repo.create(id, fields) }
                 .onSuccess { newId ->
                     val list = runCatching { repo.list() }.getOrDefault(_state.value.spools)
@@ -116,13 +117,20 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         it.copy(
                             spools = list.sortedForDisplay(),
                             loading = false,
+                            creating = false,
                             message = "Spule $newId angelegt",
                         )
                     }
                     onCreated(newId)
                 }
                 .onFailure { e ->
-                    _state.update { it.copy(loading = false, error = e.friendlyMessage()) }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            creating = false,
+                            error = e.friendlyMessage(),
+                        )
+                    }
                 }
         }
     }

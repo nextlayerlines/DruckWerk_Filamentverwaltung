@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 
@@ -47,6 +49,7 @@ fun EditSpoolScreen(
     existing: Spool?,
     initialId: String,
     isNew: Boolean,
+    creating: Boolean = false,
     onBack: () -> Unit,
     onSave: (id: String, fields: Map<String, String>) -> Unit,
 ) {
@@ -55,11 +58,20 @@ fun EditSpoolScreen(
     var showColorPicker by remember { mutableStateOf(false) }
 
     fun save() {
+        if (creating) return
         error = null
-        val id = if (isNew) SpoolIdParser.normalizeManual(form.id) else existing?.id
-        if (id.isNullOrBlank()) {
-            error = "Bitte eine Spool-ID wie ID0001 eingeben."
-            return
+        val id: String = if (isNew) {
+            val raw = form.id.trim()
+            if (raw.isEmpty()) {
+                "" // Backend vergibt die nächste freie ID.
+            } else {
+                SpoolIdParser.normalizeManual(raw) ?: run {
+                    error = "Die übernommene Spool-ID ist ungültig."
+                    return
+                }
+            }
+        } else {
+            existing?.id.orEmpty()
         }
         if (form.material.isBlank()) {
             error = "Bitte ein Material angeben (z. B. PLA, PETG)."
@@ -123,6 +135,7 @@ fun EditSpoolScreen(
                     }
                     Button(
                         onClick = { save() },
+                        enabled = !creating,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -142,12 +155,23 @@ fun EditSpoolScreen(
         ) {
             item {
                 Section("Identifikation") {
-                    FormField(
-                        label = "Spool-ID",
-                        value = form.id,
-                        onValueChange = { form.id = it.uppercase() },
-                        enabled = isNew,
-                        helper = if (isNew) "z. B. ID0001 – wird beim Speichern normalisiert." else null,
+                    OutlinedTextField(
+                        value = form.id.ifBlank { "Automatisch" },
+                        onValueChange = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = false,
+                        singleLine = true,
+                        label = { Text("Spool-ID") },
+                        supportingText = {
+                            Text(
+                                when {
+                                    !isNew -> "Die Spool-ID kann nicht geändert werden."
+                                    form.id.isBlank() ->
+                                        "Wird beim Anlegen automatisch als nächste freie ID vergeben."
+                                    else -> "Aus dem Scan übernommen."
+                                },
+                            )
+                        },
                     )
                     FormField(
                         label = "Material",
@@ -342,6 +366,34 @@ fun EditSpoolScreen(
                 showColorPicker = false
             },
         )
+    }
+
+    if (creating) {
+        Dialog(onDismissRequest = {}) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 6.dp,
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = if (isNew) "Spule wird angelegt …" else "Änderungen werden gespeichert …",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Die Daten werden in die Tabelle geschrieben. Bitte kurz warten.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 

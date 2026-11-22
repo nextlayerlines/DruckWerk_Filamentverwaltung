@@ -199,8 +199,13 @@ try {
                 'create' {
                     $id = [string]$payload.id
                     if ([string]::IsNullOrWhiteSpace($id)) {
-                        Send-Json $response ([ordered]@{ ok = $false; error = 'id required' })
-                        continue
+                        $max = 0
+                        foreach ($existing in $spools) {
+                            if ($existing.id -match '^ID(\d+)$') {
+                                $max = [Math]::Max($max, [int]$Matches[1])
+                            }
+                        }
+                        $id = 'ID' + ($max + 1).ToString('0000')
                     }
                     if ((Find-SpoolIndex $id) -ge 0) {
                         Send-Json $response ([ordered]@{ ok = $false; error = 'id already exists' })

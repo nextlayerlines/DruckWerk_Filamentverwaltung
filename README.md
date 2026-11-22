@@ -24,7 +24,7 @@ möglich.
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
-| Anlegen | Neue Spule mit Validierung der Pflichtfelder und **Farbpicker für Farbe HEX** |
+| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), Validierung und **Farbpicker für Farbe HEX** |
 | Bearbeiten | Stammdaten ändern |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
@@ -34,6 +34,12 @@ möglich.
 Das Feld **Rest (g)** ist im Sheet eine Formel (`M − L`). Die App liest den
 berechneten Wert und überschreibt die Formel nie. Beim Anlegen einer neuen
 Spule wird die Formel passend zur erkannten Spaltenposition gesetzt.
+
+Beim Anlegen vergibt das Backend automatisch die nächste freie ID
+(`ID0001`, `ID0002`, …). Wird die Spule über den Scanner angelegt, wird die
+gescannte ID übernommen. Während des Speicherns zeigt die App einen
+blockierenden Fortschrittsdialog („Spule wird angelegt …“), damit ein
+langsamer Schreibvorgang nicht wie ein hängender Bildschirm wirkt.
 
 ---
 
