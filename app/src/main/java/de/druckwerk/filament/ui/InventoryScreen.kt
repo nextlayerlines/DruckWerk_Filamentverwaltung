@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -34,6 +34,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -102,6 +103,7 @@ fun InventoryScreen(
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
 
     Scaffold(
+        floatingActionButtonPosition = FabPosition.Center,
         topBar = {
             TopAppBar(
                 title = {
@@ -146,10 +148,16 @@ fun InventoryScreen(
             FloatingActionButton(
                 onClick = onScan,
                 shape = CircleShape,
-                modifier = Modifier.size(68.dp),
+                modifier = Modifier
+                    .size(68.dp)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                        shape = CircleShape,
+                    ),
             ) {
                 Icon(
-                    imageVector = Icons.Default.CenterFocusStrong,
+                    imageVector = Icons.Default.FilterCenterFocus,
                     contentDescription = "Scannen",
                     modifier = Modifier.size(32.dp),
                 )
@@ -430,7 +438,7 @@ private fun EmptyState(
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onScan) {
-                Icon(Icons.Default.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.FilterCenterFocus, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Scannen")
             }
