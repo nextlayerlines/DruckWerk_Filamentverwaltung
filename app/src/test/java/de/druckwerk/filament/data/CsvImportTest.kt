@@ -92,6 +92,7 @@ class CsvImportTest {
                     bedMax = 80,
                     density = 1.27,
                     spoolWeight = 200,
+                    fillWeight = 1100,
                     measuredWeight = 800,
                     remainingWeight = 600,
                     location = "Regal A",
@@ -102,6 +103,10 @@ class CsvImportTest {
 
         val result = CsvImport.parse(csv)
 
+        assertTrue(
+            csv.substringAfter("\uFEFF").substringBefore("\r\n")
+                .contains("Spule (g);Füllgewicht (g);Messwert (g)"),
+        )
         assertNull(result.error)
         assertEquals(1, result.rows.size)
         val fields = result.rows[0].fields
@@ -113,6 +118,7 @@ class CsvImportTest {
         assertEquals("70", fields["bedMin"])
         assertEquals("80", fields["bedMax"])
         assertEquals("1,27", fields["density"]?.replace('.', ','))
+        assertEquals("1100", fields["fillWeight"])
         assertEquals("19,99", fields["price"])
         assertEquals("196,42", fields["restMeters"])
     }

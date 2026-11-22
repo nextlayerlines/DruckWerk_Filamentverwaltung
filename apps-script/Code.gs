@@ -115,15 +115,16 @@ const COLUMN_SPECS = [
     legacy: [{ header: 'max (°c)', occurrence: 2 }] },
   { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 12, prefix: true },
   { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 13 },
-  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 14 },
-  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 15 },
+  { key: 'fillWeight',      header: 'füllgewicht (g)', title: 'Füllgewicht (g)', fallback: -1 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 15 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 16 },
   { key: 'restMeters',      header: 'rest (m)',     title: 'Rest (m)',        fallback: -1 },
-  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 17 },
-  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 18 },
-  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 19 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 20 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 21 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 22 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 18 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 19 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 20 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 21 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 22 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 23 },
 ];
 
 function getSheet_() {
@@ -202,7 +203,7 @@ function prepare_() {
   sheet.setFrozenRows(headerRow);
   sheet.setRowHeight(headerRow, 32);
 
-  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 100, 90, 100, 90, 90, 100, 80, 70, 80, 120, 220];
+  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 100, 90, 95, 100, 90, 90, 100, 80, 70, 80, 120, 220];
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
@@ -212,12 +213,41 @@ function prepare_() {
 
 /**
  * Führt alle Schema-Erweiterungen aus: eindeutige Temperaturüberschriften,
- * Schnellwert-Spalten und "Rest (m)" hinter "Rest (g)".
+ * Schnellwert-Spalten, "Rest (m)" hinter "Rest (g)" und "Füllgewicht (g)"
+ * hinter "Spule (g)".
  */
 function ensureFastColumns_(sheet) {
+  const fill = ensureFillWeightColumn_(sheet);
   const fast = ensureFastColumnSet_(sheet);
   const rest = ensureRestMetersColumn_(sheet);
-  return { migrated: fast.migrated || rest };
+  return { migrated: fill || fast.migrated || rest };
+}
+
+/**
+ * Fügt "Füllgewicht (g)" direkt hinter "Spule (g)" ein. Die Spalte ist
+ * optional: fehlt sie, rechnet die App für den Füllstandsbalken mit 1000 g.
+ */
+function ensureFillWeightColumn_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) return false;
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
+  if (normalized.indexOf(norm_('Füllgewicht (g)')) >= 0) return false;
+
+  const spoolIndex = normalized.indexOf(norm_('Spule (g)'));
+  if (spoolIndex < 0) return false;
+
+  const targetColumn = spoolIndex + 2; // 1-basiert direkt hinter Spule (g)
+  sheet.insertColumnBefore(targetColumn);
+  sheet.getRange(headerRow, spoolIndex + 1).copyTo(
+    sheet.getRange(headerRow, targetColumn),
+    SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+    false
+  );
+  sheet.getRange(headerRow, targetColumn).setValue('Füllgewicht (g)');
+  sheet.setColumnWidth(targetColumn, 95);
+  return true;
 }
 
 /**
@@ -594,6 +624,7 @@ function rowToSpool_(row, c) {
     bedMax: intOrNull_(row[c.bedMax]),
     density: numOrNull_(row[c.density]),
     spoolWeight: intOrNull_(row[c.spoolWeight]),
+    fillWeight: intOrNull_(row[c.fillWeight]),
     measuredWeight: intOrNull_(row[c.measuredWeight]),
     remainingWeight: intOrNull_(row[c.remainingWeight]),
     restMeters: numOrNull_(row[c.restMeters]),
@@ -636,7 +667,7 @@ function update_(sheet, req) {
   const fields = req.fields || {};
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight',
+    'bedMin', 'bedMax', 'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
   const numKeys = ['density'];
 
@@ -698,7 +729,7 @@ function create_(sheet, req) {
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight',
+    'bedMin', 'bedMax', 'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
 
   textKeys.forEach(function (key) {

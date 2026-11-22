@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,12 +56,33 @@ fun EditSpoolScreen(
     initialId: String,
     isNew: Boolean,
     creating: Boolean = false,
+    spools: List<Spool> = emptyList(),
     onBack: () -> Unit,
     onSave: (id: String, fields: Map<String, String>) -> Unit,
 ) {
     val form = remember(existing?.id, initialId) { SpoolForm(existing, initialId) }
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var lastSuggestion by remember { mutableStateOf<String?>(null) }
+
+    // Beim Anlegen: Füllgewicht aus vorhandenen Spulen des gleichen Herstellers
+    // vorschlagen (z. B. JAYO → 1100 g), solange der Nutzer nichts eingetragen hat.
+    if (isNew) {
+        LaunchedEffect(form.manufacturer, form.material, spools) {
+            val current = form.fillWeight
+            if (current.isBlank() || current == lastSuggestion) {
+                val suggested = suggestFillWeight(
+                    spools = spools,
+                    manufacturer = form.manufacturer,
+                    material = form.material,
+                )?.toString()
+                if (suggested != null) {
+                    form.fillWeight = suggested
+                    lastSuggestion = suggested
+                }
+            }
+        }
+    }
 
     fun save() {
         if (creating) return
@@ -114,6 +136,7 @@ fun EditSpoolScreen(
             "Bett MIN" to form.bedMin,
             "Bett MAX" to form.bedMax,
             "Leere Spule" to form.spoolWeight,
+            "Füllgewicht" to form.fillWeight,
             "Messwert" to form.measuredWeight,
         )
         val badInt = intFields.firstOrNull { (_, value) ->
@@ -341,6 +364,14 @@ fun EditSpoolScreen(
                             required = true,
                         )
                     }
+                    FormField(
+                        label = "Füllgewicht (g)",
+                        value = form.fillWeight,
+                        onValueChange = { form.fillWeight = it.filter(Char::isDigit) },
+                        keyboardType = KeyboardType.Number,
+                        helper = "Netto-Gewicht der vollen Spule, z. B. 1100 g bei JAYO. " +
+                            "Ohne Angabe: 1000 g.",
+                    )
                     val rest = form.measuredWeight.trim().toIntOrNull()?.let { m ->
                         form.spoolWeight.trim().toIntOrNull()?.let { s -> (m - s).coerceAtLeast(0) }
                     }
@@ -516,6 +547,41 @@ private fun sanitizeDecimal(raw: String): String {
     }
 }
 
+/**
+ * Schlägt das Füllgewicht anhand vorhandener Spulen vor: bevorzugt gleicher
+ * Hersteller und gleiches Material, sonst nur gleicher Hersteller. Bei
+ * mehreren Werten gewinnt der häufigste (und bei Gleichstand der größere).
+ */
+internal fun suggestFillWeight(
+    spools: List<Spool>,
+    manufacturer: String,
+    material: String,
+): Int? {
+    val maker = manufacturer.trim().lowercase()
+    if (maker.isBlank()) return null
+
+    val byManufacturer = spools.filter { spool ->
+        spool.fillWeight != null &&
+            spool.fillWeight > 0 &&
+            spool.manufacturer.trim().lowercase() == maker
+    }
+    if (byManufacturer.isEmpty()) return null
+
+    val filament = material.trim().lowercase()
+    val byMaterial = if (filament.isBlank()) {
+        emptyList()
+    } else {
+        byManufacturer.filter { it.material.trim().lowercase() == filament }
+    }
+    val candidates = byMaterial.ifEmpty { byManufacturer }
+
+    return candidates
+        .groupingBy { it.fillWeight!! }
+        .eachCount()
+        .maxWithOrNull(compareBy<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
+        ?.key
+}
+
 private class SpoolForm(existing: Spool?, initialId: String) {
     var id by mutableStateOf(existing?.id ?: initialId)
     var material by mutableStateOf(existing?.material.orEmpty())
@@ -531,6 +597,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
     var density by mutableStateOf(existing?.density?.toString().orEmpty())
     var spoolWeight by mutableStateOf(existing?.spoolWeight?.toString().orEmpty())
+    var fillWeight by mutableStateOf(existing?.fillWeight?.toString().orEmpty())
     var measuredWeight by mutableStateOf(existing?.measuredWeight?.toString().orEmpty())
     var location by mutableStateOf(existing?.location.orEmpty())
     var shelf by mutableStateOf(existing?.shelf.orEmpty())
@@ -553,6 +620,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "bedMax" to bedMax.trim(),
         "density" to density.trim().replace(',', '.'),
         "spoolWeight" to spoolWeight.trim(),
+        "fillWeight" to fillWeight.trim(),
         "measuredWeight" to measuredWeight.trim(),
         "location" to location.trim(),
         "shelf" to shelf.trim(),

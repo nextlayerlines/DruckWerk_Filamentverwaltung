@@ -260,6 +260,7 @@ private fun DetailContent(
             InfoCard(title = "Gewichte") {
                 InfoRow("Messwert", formatGrams(spool.measuredWeight))
                 InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
+                InfoRow("Füllgewicht", formatGrams(spool.fillWeight))
                 InfoRow("Rest", formatGrams(spool.remaining))
                 InfoRow("Rest (m)", formatMeters(spool.restMeters))
             }

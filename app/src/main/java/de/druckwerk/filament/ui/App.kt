@@ -163,6 +163,7 @@ fun App(
                     initialId = scanned,
                     isNew = true,
                     creating = state.creating,
+                    spools = state.spools,
                     onBack = { navController.popBackStack() },
                     onSave = { id, fields ->
                         vm.createSpool(id, fields) { newId ->

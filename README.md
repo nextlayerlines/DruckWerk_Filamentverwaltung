@@ -21,11 +21,11 @@ möglich.
 | Bereich | Funktion |
 | --- | --- |
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort |
-| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: 1-kg-Spule); Tippen öffnet die Details |
+| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); Tippen öffnet die Details |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
-| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)) und **Farbpicker für Farbe HEX** |
+| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern |
 | Löschen | Mit Bestätigungsdialog |
@@ -51,8 +51,9 @@ Dateiauswahl, zeigt eine Vorschau mit Anzahl und Hinweisen und schreibt die
 Spulen anschließend in die Tabelle. Erwartet werden Spalten wie `Spool ID #`,
 `Material`, `Hersteller`, `Farbe`, `Düse MIN (°C)` / `Düse MAX (°C)`,
 `Düse MIN schnell (°C)` / `Düse MAX schnell (°C)`, `Bett MIN (°C)` /
-`Bett MAX (°C)`, `Dichte (g/cm³)`, `Spule (g)`, `Messwert (g)`, `Lager`,
-`Preis` und `Bezugsquelle`. Eine Titelzeile über der Kopfzeile ist erlaubt;
+`Bett MAX (°C)`, `Dichte (g/cm³)`, `Spule (g)`, optional `Füllgewicht (g)`,
+`Messwert (g)`, `Lager`, `Preis` und `Bezugsquelle`. Eine Titelzeile über der
+Kopfzeile ist erlaubt;
 leere Platzhalterzeilen werden übersprungen. Ältere Dateien mit doppelten
 `MIN (°C)`/`MAX (°C)`-Spalten werden weiterhin gelesen. Stehen dort die
 Schnellwerte in Klammern (z. B. `205(215)`), wird der erste Wert als
@@ -61,7 +62,7 @@ Basistemperatur und der Wert in Klammern als Schnellwert übernommen. Fehlt
 übernommen, fehlende IDs vergibt das Backend automatisch.
 
 Der Export schreibt den aktuellen Bestand als CSV mit Semikolon, Dezimalkomma
-und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 23
+und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 24
 Spalten wie das Sheet und lässt sich mit dem Import wieder einlesen. Ein
 mitgelieferter Wert für `Rest (m)` wird beim Import übernommen; sobald Dichte
 und Restgewicht vorhanden sind, berechnet das Sheet den Wert über die Formel.
@@ -92,15 +93,16 @@ funktioniert sie auch, wenn Spalten verschoben werden.
 | L | `Bett MAX (°C)` | `bedMax` | Bettemperatur |
 | M | `Dichte (g/cm³)` | `density` | Dezimalzahl |
 | N | `Spule (g)` | `spoolWeight` | Leergewicht |
-| O | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
-| P | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
-| Q | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
-| R | `Ort` | `location` | |
-| S | `Regal` | `shelf` | |
-| T | `Fach` | `compartment` | |
-| U | `Preis` | `price` | Text |
-| V | `Bezugsquelle` | `source` | |
-| W | `Notizen` | `note` | |
+| O | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
+| P | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| Q | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| R | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
+| S | `Ort` | `location` | |
+| T | `Regal` | `shelf` | |
+| U | `Fach` | `compartment` | |
+| V | `Preis` | `price` | Text |
+| W | `Bezugsquelle` | `source` | |
+| X | `Notizen` | `note` | |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
@@ -122,7 +124,14 @@ keine, trägt es den berechneten Wert ein; die Spalte ist dann auf `0.00`
 formatiert und zeigt trotzdem zwei Nachkommastellen. Die App rechnet ebenfalls
 mit `PI() * 49/64` und zeigt/exportiert immer zwei Nachkommastellen.
 
-Spalte Q ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
+Spalte R ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
+
+`Füllgewicht (g)` ist optional und beschreibt das Netto-Gewicht einer vollen
+Spule (z. B. 1100 g bei JAYO). Der Füllstandsbalken der Farbkarten rechnet
+`Rest / Füllgewicht`; fehlt der Wert, gilt 1000 g als Rückfall. Beim Anlegen
+schlägt die App einen Wert aus vorhandenen Spulen desselben Herstellers vor
+(bevorzugt gleiches Material und der häufigste Wert). Ältere Sheets bekommen
+die Spalte beim „Tabelle vorbereiten“ automatisch hinter `Spule (g)`.
 
 ---
 
@@ -198,13 +207,14 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App unter
 **Einstellungen → Leere Tabelle vorbereiten** einen Assistenten. Er legt an:
 
 - Titel „DruckWerk Filamentverwaltung“ in Zeile 1
-- die 23 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
+- die 24 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
 - passende Spaltenbreiten
 
 Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
-`Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperaturspalten
-und meldet die Aktualisierung. Ist das Blatt nicht leer, bricht der Vorgang mit
-einer Meldung ab, statt Daten zu überschreiben.
+`Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperatur-,
+`Rest (m)`- und `Füllgewicht (g)`-Spalten und meldet die Aktualisierung. Ist das
+Blatt nicht leer, bricht der Vorgang mit einer Meldung ab, statt Daten zu
+überschreiben.
 
 ---
 

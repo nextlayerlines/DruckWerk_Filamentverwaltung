@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.Spool
 
-/** Bezugsgröße für den Füllstandsbalken: typische 1-kg-Spule. */
+/** Rückfallwert, wenn für eine Spule kein Füllgewicht hinterlegt ist. */
 private const val REST_REFERENCE_GRAMS = 1000f
 
 /**
@@ -152,8 +152,10 @@ private fun ColorCard(spool: Spool, onClick: () -> Unit) {
         }
 
         spool.remaining?.let { remaining ->
+            val reference = spool.fillWeight?.takeIf { it > 0 }?.toFloat()
+                ?: REST_REFERENCE_GRAMS
             RestBar(
-                fraction = (remaining / REST_REFERENCE_GRAMS).coerceIn(0f, 1f),
+                fraction = (remaining / reference).coerceIn(0f, 1f),
                 darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)

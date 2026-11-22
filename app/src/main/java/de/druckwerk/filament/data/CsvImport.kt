@@ -37,6 +37,10 @@ object CsvImport {
         "bedMax" to setOf("bettmaxc", "bettmax", "bedmax"),
         "density" to setOf("dichtegcm3", "dichte", "density"),
         "spoolWeight" to setOf("spuleg", "spule", "leerespuleg", "spoolweight"),
+        "fillWeight" to setOf(
+            "füllgewichtg", "füllgewicht", "nenngewicht", "nenngewichtg",
+            "fullweight", "fillweight",
+        ),
         "measuredWeight" to setOf("messwertg", "messwert", "measuredweight"),
         "location" to setOf("lager", "ort", "location"),
         "shelf" to setOf("regal", "shelf"),
@@ -81,7 +85,7 @@ object CsvImport {
         listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
-            "density", "spoolWeight", "measuredWeight", "location", "shelf",
+            "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
         ).forEach { key ->
             val index = findIndex(key)
@@ -176,6 +180,7 @@ object CsvImport {
             )
             val density = cell("density")
             if (density.isNotBlank()) fields["density"] = density
+            firstInt(cell("fillWeight"))?.let { fields["fillWeight"] = it.toString() }
             if (restMeters.isNotBlank()) fields["restMeters"] = restMeters
             val nozzleMinCell = cell("nozzleMin")
             val nozzleMaxCell = cell("nozzleMax")
