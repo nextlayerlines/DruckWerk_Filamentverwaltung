@@ -61,15 +61,20 @@ function handle(req) {
       return out({ ok: false, error: 'unauthorized' });
     }
 
-    const sheet = getSheet_();
     const action = String(req.action || '');
 
+    // "prepare" muss auch auf ein noch leeres Blatt zugreifen können,
+    // daher vor getSheet_() (das eine vorhandene Kopfzeile voraussetzt).
+    if (action === 'prepare') return out(prepare_());
+
+    const sheet = getSheet_();
+
     switch (action) {
-      case 'list':   return out({ ok: true, spools: readAll_(sheet) });
-      case 'update': return out(update_(sheet, req));
-      case 'create': return out(create_(sheet, req));
-      case 'delete': return out(delete_(sheet, req));
-      default:       return out({ ok: false, error: 'unknown action: ' + action });
+      case 'list':    return out({ ok: true, spools: readAll_(sheet) });
+      case 'update':  return out(update_(sheet, req));
+      case 'create':  return out(create_(sheet, req));
+      case 'delete':  return out(delete_(sheet, req));
+      default:        return out({ ok: false, error: 'unknown action: ' + action });
     }
   } catch (err) {
     return out({ ok: false, error: String((err && err.message) || err) });
@@ -92,26 +97,26 @@ function out(obj) {
  * fallback = Spaltenindex, falls ein Header mal umbenannt wird.
  */
 const COLUMN_SPECS = [
-  { key: 'id',              header: 'spool id #',   fallback: 0 },
-  { key: 'material',        header: 'material',     fallback: 1 },
-  { key: 'manufacturer',    header: 'hersteller',   fallback: 2 },
-  { key: 'articleNumber',   header: 'artikelnummer', fallback: 3 },
-  { key: 'color',           header: 'farbe',        fallback: 4 },
-  { key: 'colorHex',        header: 'farbe hex',    fallback: 5 },
-  { key: 'nozzleMin',       header: 'min (°c)',     fallback: 6,  occurrence: 1 },
-  { key: 'nozzleMax',       header: 'max (°c)',     fallback: 7,  occurrence: 1 },
-  { key: 'bedMin',          header: 'min (°c)',     fallback: 8,  occurrence: 2 },
-  { key: 'bedMax',          header: 'max (°c)',     fallback: 9,  occurrence: 2 },
-  { key: 'density',         header: 'dichte',       fallback: 10, prefix: true },
-  { key: 'spoolWeight',     header: 'spule (g)',    fallback: 11 },
-  { key: 'measuredWeight',  header: 'messwert (g)', fallback: 12 },
-  { key: 'remainingWeight', header: 'rest (g)',     fallback: 13 },
-  { key: 'location',        header: 'ort',          fallback: 14 },
-  { key: 'shelf',           header: 'regal',        fallback: 15 },
-  { key: 'compartment',     header: 'fach',         fallback: 16 },
-  { key: 'price',           header: 'preis',        fallback: 17 },
-  { key: 'source',          header: 'bezugsquelle', fallback: 18 },
-  { key: 'note',            header: 'notizen',      fallback: 19 },
+  { key: 'id',              header: 'spool id #',   title: 'Spool ID #',      fallback: 0 },
+  { key: 'material',        header: 'material',     title: 'Material',        fallback: 1 },
+  { key: 'manufacturer',    header: 'hersteller',   title: 'Hersteller',      fallback: 2 },
+  { key: 'articleNumber',   header: 'artikelnummer', title: 'Artikelnummer',  fallback: 3 },
+  { key: 'color',           header: 'farbe',        title: 'Farbe',           fallback: 4 },
+  { key: 'colorHex',        header: 'farbe hex',    title: 'Farbe HEX',       fallback: 5 },
+  { key: 'nozzleMin',       header: 'min (°c)',     title: 'MIN (°C)',        fallback: 6,  occurrence: 1 },
+  { key: 'nozzleMax',       header: 'max (°c)',     title: 'MAX (°C)',        fallback: 7,  occurrence: 1 },
+  { key: 'bedMin',          header: 'min (°c)',     title: 'MIN (°C)',        fallback: 8,  occurrence: 2 },
+  { key: 'bedMax',          header: 'max (°c)',     title: 'MAX (°C)',        fallback: 9,  occurrence: 2 },
+  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 10, prefix: true },
+  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 11 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 12 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 13 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 14 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 15 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 16 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 17 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 18 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 19 },
 ];
 
 function getSheet_() {
@@ -127,6 +132,69 @@ function getSheet_() {
     if (findHeaderRow_(sheets[i]) > 0) return sheets[i];
   }
   throw new Error('header not found');
+}
+
+/** Blatt für "prepare": vorhandenes Blatt oder ein neues anlegen. */
+function getOrCreateSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (SHEET_NAME) {
+    return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
+  }
+
+  const sheets = ss.getSheets();
+  if (sheets.length === 0) return ss.insertSheet('Filament');
+  return sheets[0];
+}
+
+/**
+ * Bereitet eine leere Tabelle vor: Titel in Zeile 1, Kopfzeile in Zeile 2.
+ * Vorhandene Kopfzeilen werden nicht angefasst.
+ */
+function prepare_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Gibt es bereits ein passendes Blatt, ist nichts zu tun.
+  const sheets = ss.getSheets();
+  for (let i = 0; i < sheets.length; i++) {
+    if (findHeaderRow_(sheets[i]) > 0) {
+      return {
+        ok: true,
+        prepared: false,
+        sheet: sheets[i].getName(),
+        message: 'already prepared',
+      };
+    }
+  }
+
+  const sheet = getOrCreateSheet_();
+  if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) {
+    return { ok: false, error: 'sheet not empty' };
+  }
+
+  const headers = COLUMN_SPECS.map(function (spec) { return spec.title; });
+  const headerRow = 2;
+
+  sheet.getRange(1, 1)
+    .setValue('DruckWerk Filamentverwaltung')
+    .setFontWeight('bold')
+    .setFontSize(14);
+
+  const range = sheet.getRange(headerRow, 1, 1, headers.length);
+  range.setValues([headers]);
+  range.setFontWeight('bold');
+  range.setBackground('#0F766E');
+  range.setFontColor('#FFFFFF');
+  range.setVerticalAlignment('middle');
+  sheet.setFrozenRows(headerRow);
+  sheet.setRowHeight(headerRow, 32);
+
+  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 80, 80, 100, 90, 100, 90, 100, 80, 70, 80, 120, 220];
+  widths.forEach(function (width, index) {
+    sheet.setColumnWidth(index + 1, width);
+  });
+
+  return { ok: true, prepared: true, sheet: sheet.getName() };
 }
 
 function findHeaderRow_(sheet) {

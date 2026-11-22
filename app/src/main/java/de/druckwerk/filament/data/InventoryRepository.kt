@@ -20,6 +20,7 @@ interface InventoryRepository {
     suspend fun update(id: String, fields: Map<String, String>)
     suspend fun create(id: String, fields: Map<String, String>): String
     suspend fun delete(id: String)
+    suspend fun prepare(): PrepareResult
 }
 
 /**
@@ -97,6 +98,14 @@ class RemoteInventoryRepository(
         rpc(RpcRequest(secret = "", action = "delete", id = id))
     }
 
+    override suspend fun prepare(): PrepareResult {
+        val response = rpc(RpcRequest(secret = "", action = "prepare"))
+        return PrepareResult(
+            prepared = response.prepared == true,
+            sheet = response.sheet.orEmpty(),
+        )
+    }
+
     private fun friendlyServerError(error: String?): String = when (error) {
         "unauthorized" -> "Secret stimmt nicht (unauthorized). Bitte in den Einstellungen prüfen."
         "busy" -> "Die Tabelle ist gerade belegt. Bitte kurz warten und erneut versuchen."
@@ -106,6 +115,7 @@ class RemoteInventoryRepository(
         "invalid id" -> "Ungültige Spool-ID. Erlaubt sind Buchstaben, Zahlen, - und _."
         "header not found" -> "Im Sheet wurde die Kopfzeile \"Spool ID #\" nicht gefunden."
         "secret not configured" -> "Im Apps-Script ist noch kein Secret eingetragen."
+        "sheet not empty" -> "Das Blatt ist nicht leer. Bitte ein leeres Blatt verwenden oder die Kopfzeile manuell setzen."
         else -> error ?: "Unbekannter Serverfehler."
     }
 }

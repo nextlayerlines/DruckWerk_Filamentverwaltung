@@ -20,15 +20,16 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen mit Suche nach ID, Material, Hersteller, Farbe und Ort |
+| Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
-| Anlegen | Neue Spule mit Validierung der Pflichtfelder |
+| Anlegen | Neue Spule mit Validierung der Pflichtfelder und **Farbpicker für Farbe HEX** |
 | Bearbeiten | Stammdaten ändern |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Endpoint + Secret, Verbindungstest, Rücksetzen auf Build-Defaults |
+| Einstellungen | Endpoint + Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel) |
+| Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`M − L`). Die App liest den
 berechneten Wert und überschreibt die Formel nie. Beim Anlegen einer neuen
@@ -102,11 +103,14 @@ app/src/main/java/de/druckwerk/filament/
 ├── data/
 │   ├── Model.kt                 # Spool, RPC-Datentypen, withFields()
 │   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
-│   └── SettingsStore.kt         # Endpoint + Secret
+│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung
+│   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
 │   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
 │   └── SpoolScanAnalyzer.kt     # ML Kit Barcode + OCR
 └── ui/                          # Compose-Screens
+    ├── ColorPickerDialog.kt     # HSV-Farbpicker
+    └── …
 apps-script/Code.gs              # Backend
 tools/mock-server.ps1            # lokaler Mock für Entwicklung
 ```
@@ -133,7 +137,20 @@ Browser-Schnelltest:
 https://script.google.com/macros/s/<DEPLOYMENT-ID>/exec?action=list&secret=<SECRET>
 ```
 
-Unterstützte Aktionen: `list`, `update`, `create`, `delete`.
+Unterstützte Aktionen: `list`, `update`, `create`, `delete`, `prepare`.
+
+### Leere Tabelle vorbereiten
+
+Für ein neues, noch leeres Google-Sheet gibt es in der App unter
+**Einstellungen → Leere Tabelle vorbereiten** einen Assistenten. Er legt an:
+
+- Titel „DruckWerk Filamentverwaltung“ in Zeile 1
+- die 20 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
+- passende Spaltenbreiten
+
+Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
+`Spool ID #`, meldet der Server „bereits vorbereitet“. Ist das Blatt nicht leer,
+bricht der Vorgang mit einer Meldung ab, statt Daten zu überschreiben.
 
 ---
 
@@ -156,6 +173,29 @@ secret=DEIN_ZUFAELLIGES_SECRET
 
 Diese Werte werden als `BuildConfig.ENDPOINT` / `BuildConfig.SECRET`
 eingebaut. In der App gespeicherte Werte überschreiben sie.
+
+### Darstellung
+
+Unter **Einstellungen → Darstellung** lässt sich wählen:
+
+- **System** – folgt der Android-Einstellung
+- **Hell**
+- **Dunkel**
+
+Die Auswahl wird in den App-Einstellungen gespeichert und gilt sofort für die
+gesamte App.
+
+### Farbpicker
+
+Beim Anlegen oder Bearbeiten einer Spule öffnet das Paletten-Symbol neben dem
+Feld **Farbe HEX** einen Farbpicker mit:
+
+- Sättigungs-/Helligkeitsfläche und Farbtonregler
+- 16 Schnellauswahl-Farben für gängige Filamente
+- direkter Hex-Eingabe
+
+Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
+**Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.
 
 ---
 
@@ -223,6 +263,9 @@ Kein Internetzugang nötig, das echte Sheet bleibt unberührt.
 # Terminal 1: Mock starten (Port 8080, Secret "testsecret")
 powershell -ExecutionPolicy Bypass -File tools\mock-server.ps1
 
+# Leere Tabelle simulieren (für "Tabelle vorbereiten")
+powershell -ExecutionPolicy Bypass -File tools\mock-server.ps1 -Port 8081 -Empty
+
 # Terminal 2: Port aufs Gerät weiterleiten und App installieren
 adb reverse tcp:8080 tcp:8080
 adb install -r app\build\outputs\apk\debug\app-debug.apk
@@ -281,6 +324,13 @@ oder eine veraltete Bereitstellung.
 `SECRET` steht noch auf dem Platzhalter. Eigenes Secret setzen und neu
 bereitstellen.
 
+### „Das Blatt ist nicht leer“ beim Vorbereiten
+
+Der Assistent schreibt nur in ein vollständig leeres Blatt. Entweder ein neues
+Blatt anlegen und `SHEET_NAME` im Apps Script darauf setzen, oder die Kopfzeile
+manuell in Zeile 2 eintragen. Vorhandene Inhalte werden bewusst nicht
+überschrieben.
+
 ### Leere Felder / Deserialisierungsfehler
 
 Leere Sheet-Zellen können als `null` ankommen. Der Client nutzt
@@ -305,14 +355,13 @@ Xiaomi/HyperOS zusätzlich USB-Debugging (Sicherheitseinstellungen) erlauben.
 
 ## Bekannte offene Punkte
 
-- **Secret-Abgleich:** Das zuletzt auf dem Testgerät hinterlegte Secret wurde
-  vom Backend mit `unauthorized` abgelehnt. Secret in App und Apps Script
-  angleichen (siehe Troubleshooting).
 - **Sheet-Freigabe:** Nach erfolgreicher Einrichtung auf „Betrachter“
   einschränken.
 - **Release-Signierung:** Keystore und Signing-Config fehlen noch.
 - **Rest-Formel:** Die App schreibt `Rest (g)` nicht, sondern liest den
   berechneten Wert. Beim Anlegen wird die Formel einmalig gesetzt.
+- **Kamera-Scan:** Einmal mit echten Spulenetiketten (Barcode und Handschrift)
+  gegentesten.
 
 ---
 

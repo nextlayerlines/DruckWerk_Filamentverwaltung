@@ -11,7 +11,8 @@
 
 param(
     [int]$Port = 8080,
-    [string]$Secret = 'testsecret'
+    [string]$Secret = 'testsecret',
+    [switch]$Empty
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,20 +61,23 @@ function New-Spool {
     }
 }
 
-$spools = [System.Collections.ArrayList]@(
-    (New-Spool -Id 'ID0001' -Material 'PLA' -Manufacturer 'BambuLab' -ArticleNumber 'PLA-00001' `
-        -Color 'gelb' -ColorHex '#F8DE00' -NozzleMin 180 -NozzleMax 210 -BedMin 50 -BedMax 70 `
-        -Density 1.24 -SpoolWeight 130 -MeasuredWeight 360 -Location 'Lager' -Shelf 'A' `
-        -Compartment '13' -Note 'Testspule aus dem Mock-Server'),
-    (New-Spool -Id 'ID0002' -Material 'PETG' -Manufacturer 'Prusament' -ArticleNumber 'PETG-00002' `
-        -Color 'schwarz' -ColorHex '#111111' -NozzleMin 230 -NozzleMax 250 -BedMin 70 -BedMax 85 `
-        -Density 1.27 -SpoolWeight 200 -MeasuredWeight 780 -Location 'Lager' -Shelf 'B' `
-        -Compartment '04' -Note ''),
-    (New-Spool -Id 'ID0003' -Material 'TPU' -Manufacturer 'Extrudr' -ArticleNumber 'TPU-00003' `
-        -Color 'rot' -ColorHex '#D32F2F' -NozzleMin 210 -NozzleMax 230 -BedMin 40 -BedMax 60 `
-        -Density 1.21 -SpoolWeight 250 -MeasuredWeight 390 -Location 'Regal' -Shelf 'C' `
-        -Compartment '01' -Note 'weich')
-)
+$spools = [System.Collections.ArrayList]@()
+if (-not $Empty) {
+    $spools = [System.Collections.ArrayList]@(
+        (New-Spool -Id 'ID0001' -Material 'PLA' -Manufacturer 'BambuLab' -ArticleNumber 'PLA-00001' `
+            -Color 'gelb' -ColorHex '#F8DE00' -NozzleMin 180 -NozzleMax 210 -BedMin 50 -BedMax 70 `
+            -Density 1.24 -SpoolWeight 130 -MeasuredWeight 360 -Location 'Lager' -Shelf 'A' `
+            -Compartment '13' -Note 'Testspule aus dem Mock-Server'),
+        (New-Spool -Id 'ID0002' -Material 'PETG' -Manufacturer 'Prusament' -ArticleNumber 'PETG-00002' `
+            -Color 'schwarz' -ColorHex '#111111' -NozzleMin 230 -NozzleMax 250 -BedMin 70 -BedMax 85 `
+            -Density 1.27 -SpoolWeight 200 -MeasuredWeight 780 -Location 'Lager' -Shelf 'B' `
+            -Compartment '04' -Note ''),
+        (New-Spool -Id 'ID0003' -Material 'TPU' -Manufacturer 'Extrudr' -ArticleNumber 'TPU-00003' `
+            -Color 'rot' -ColorHex '#D32F2F' -NozzleMin 210 -NozzleMax 230 -BedMin 40 -BedMax 60 `
+            -Density 1.21 -SpoolWeight 250 -MeasuredWeight 390 -Location 'Regal' -Shelf 'C' `
+            -Compartment '01' -Note 'weich')
+    )
+}
 
 function Send-Json {
     param($Response, $Object, [int]$StatusCode = 200)
@@ -230,6 +234,15 @@ try {
                     }
                     $spools.RemoveAt($index)
                     Send-Json $response ([ordered]@{ ok = $true; id = $id })
+                }
+                'prepare' {
+                    $prepared = ($spools.Count -eq 0)
+                    Send-Json $response ([ordered]@{
+                        ok = $true
+                        prepared = $prepared
+                        sheet = 'Mock-Tabelle'
+                        message = if ($prepared) { 'prepared' } else { 'already prepared' }
+                    })
                 }
                 default {
                     Send-Json $response ([ordered]@{ ok = $false; error = "unknown action: $action" })

@@ -19,9 +19,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.druckwerk.filament.InventoryViewModel
+import de.druckwerk.filament.data.ThemeMode
 
 @Composable
-fun App(vm: InventoryViewModel = viewModel()) {
+fun App(
+    vm: InventoryViewModel = viewModel(),
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+) {
     val navController = rememberNavController()
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -158,12 +163,15 @@ fun App(vm: InventoryViewModel = viewModel()) {
                     state = state,
                     initialEndpoint = vm.currentEndpoint(),
                     initialSecret = vm.currentSecret(),
+                    themeMode = themeMode,
                     onBack = { navController.popBackStack() },
                     onSave = { endpoint, secret ->
                         vm.saveSettings(endpoint, secret)
                         navController.popBackStack()
                     },
                     onTest = vm::testConnection,
+                    onPrepare = vm::prepareTable,
+                    onThemeModeChange = onThemeModeChange,
                     onClearTest = vm::clearTestResult,
                 )
             }

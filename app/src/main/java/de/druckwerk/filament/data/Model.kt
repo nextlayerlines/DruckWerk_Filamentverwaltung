@@ -105,4 +105,12 @@ data class RpcResponse(
     val error: String? = null,
     val id: String? = null,
     val spools: List<Spool> = emptyList(),
+    val prepared: Boolean? = null,
+    val sheet: String? = null,
+    val message: String? = null,
+)
+
+data class PrepareResult(
+    val prepared: Boolean,
+    val sheet: String,
 )

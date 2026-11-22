@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -21,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -50,6 +52,7 @@ fun EditSpoolScreen(
 ) {
     val form = remember(existing?.id, initialId) { SpoolForm(existing, initialId) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showColorPicker by remember { mutableStateOf(false) }
 
     fun save() {
         error = null
@@ -178,19 +181,25 @@ fun EditSpoolScreen(
                         value = form.colorHex,
                         onValueChange = { form.colorHex = it.uppercase() },
                         helper = "#F8DE00",
+                        trailingIcon = {
+                            IconButton(onClick = { showColorPicker = true }) {
+                                Icon(
+                                    Icons.Default.Palette,
+                                    contentDescription = "Farbpicker öffnen",
+                                )
+                            }
+                        },
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ColorSwatch(form.colorHex, size = 36.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = if (parseHexColor(form.colorHex) != null) {
-                                "Farbvorschau"
-                            } else {
-                                "Kein gültiger Hex-Wert"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        ColorSwatch(form.colorHex, size = 40.dp)
+                        OutlinedButton(onClick = { showColorPicker = true }) {
+                            Icon(Icons.Default.Palette, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Farbpicker")
+                        }
                     }
                 }
             }
@@ -323,6 +332,17 @@ fun EditSpoolScreen(
             item { Spacer(Modifier.height(16.dp)) }
         }
     }
+
+    if (showColorPicker) {
+        ColorPickerDialog(
+            initialHex = form.colorHex,
+            onDismiss = { showColorPicker = false },
+            onConfirm = { hex ->
+                form.colorHex = hex
+                showColorPicker = false
+            },
+        )
+    }
 }
 
 @Composable
@@ -357,6 +377,7 @@ private fun FormField(
     enabled: Boolean = true,
     helper: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -367,6 +388,7 @@ private fun FormField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         supportingText = helper?.let { { Text(it) } },
+        trailingIcon = trailingIcon,
     )
 }
 

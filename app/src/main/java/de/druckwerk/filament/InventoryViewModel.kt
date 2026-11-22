@@ -19,6 +19,7 @@ data class UiState(
     val loading: Boolean = false,
     val configured: Boolean = false,
     val testing: Boolean = false,
+    val preparing: Boolean = false,
     val testResult: String? = null,
     val error: String? = null,
     val message: String? = null,
@@ -179,14 +180,52 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun clearError() = _state.update { it.copy(error = null) }
     fun clearMessage() = _state.update { it.copy(message = null) }
     fun clearTestResult() = _state.update { it.copy(testResult = null) }
+
+    /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
+    fun prepareTable(endpoint: String, secret: String) {
+        settings.endpoint = endpoint
+        settings.secret = secret
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    preparing = true,
+                    testResult = null,
+                    error = null,
+                    configured = settings.isConfigured,
+                )
+            }
+            runCatching { repo.prepare() }
+                .onSuccess { result ->
+                    _state.update {
+                        it.copy(
+                            preparing = false,
+                            testResult = if (result.prepared) {
+                                "Tabelle „${result.sheet}“ wurde vorbereitet. " +
+                                    "Die Kopfzeile steht in Zeile 2."
+                            } else {
+                                "Die Tabelle „${result.sheet}“ ist bereits vorbereitet."
+                            },
+                        )
+                    }
+                    if (settings.isConfigured) refresh()
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            preparing = false,
+                            testResult = "Fehler: ${e.friendlyMessage()}",
+                        )
+                    }
+                }
+        }
+    }
 }
+
+private val idNumber = Regex("""\d+""")
 
 private fun List<Spool>.sortedForDisplay(): List<Spool> =
     sortedWith(
-        compareBy(
-            { it.material.lowercase() },
-            { it.color.lowercase() },
-            { it.manufacturer.lowercase() },
-            { it.id.lowercase() },
-        ),
+        compareBy<Spool> {
+            idNumber.find(it.id)?.value?.toLongOrNull() ?: Long.MAX_VALUE
+        }.thenBy { it.id.lowercase() },
     )

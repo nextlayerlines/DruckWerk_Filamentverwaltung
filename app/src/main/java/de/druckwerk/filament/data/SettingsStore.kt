@@ -26,6 +26,12 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_SECRET, value.trim()).apply()
         }
 
+    var themeMode: ThemeMode
+        get() = ThemeMode.fromStorage(prefs.getString(KEY_THEME, null))
+        set(value) {
+            prefs.edit().putString(KEY_THEME, value.storageValue).apply()
+        }
+
     val isConfigured: Boolean
         get() = endpoint.trim().startsWith("http") && secret.isNotBlank()
 
@@ -36,5 +42,6 @@ class SettingsStore(context: Context) {
     private companion object {
         const val KEY_ENDPOINT = "endpoint"
         const val KEY_SECRET = "secret"
+        const val KEY_THEME = "theme"
     }
 }
