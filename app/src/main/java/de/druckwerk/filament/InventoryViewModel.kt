@@ -3,6 +3,7 @@ package de.druckwerk.filament
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
@@ -19,6 +20,9 @@ data class UiState(
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
+    val importing: Boolean = false,
+    val importTotal: Int = 0,
+    val importDone: Int = 0,
     val configured: Boolean = false,
     val testing: Boolean = false,
     val preparing: Boolean = false,
@@ -132,6 +136,54 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         )
                     }
                 }
+        }
+    }
+
+    fun importSpools(rows: List<CsvSpool>) {
+        if (rows.isEmpty()) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    importing = true,
+                    importTotal = rows.size,
+                    importDone = 0,
+                    loading = false,
+                    error = null,
+                    message = null,
+                )
+            }
+            var imported = 0
+            val failures = mutableListOf<String>()
+            rows.forEachIndexed { index, row ->
+                runCatching { repo.create(row.id, row.fields) }
+                    .onSuccess { imported++ }
+                    .onFailure { e ->
+                        val label = listOf(
+                            row.fields["material"].orEmpty(),
+                            row.fields["color"].orEmpty(),
+                        ).filter { it.isNotBlank() }.joinToString(" ")
+                        failures += "${label.ifBlank { row.id.ifBlank { "Zeile ${index + 1}" } }}: ${e.friendlyMessage()}"
+                    }
+                _state.update { it.copy(importDone = index + 1) }
+            }
+            val list = runCatching { repo.list() }.getOrDefault(_state.value.spools)
+            val failed = rows.size - imported
+            _state.update {
+                it.copy(
+                    spools = list.sortedForDisplay(),
+                    importing = false,
+                    loading = false,
+                    initialLoadComplete = true,
+                    message = if (failed == 0) {
+                        "$imported Spule(n) importiert"
+                    } else {
+                        "$imported von ${rows.size} Spulen importiert, $failed fehlgeschlagen"
+                    },
+                    error = failures.firstOrNull()?.let { first ->
+                        if (failed > 1) "$first (und ${failed - 1} weitere)" else first
+                    },
+                )
+            }
         }
     }
 

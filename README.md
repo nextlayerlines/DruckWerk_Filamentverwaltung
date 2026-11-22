@@ -25,6 +25,7 @@ möglich.
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
 | Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)) und **Farbpicker für Farbe HEX** |
+| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
@@ -41,6 +42,17 @@ Beim Anlegen vergibt das Backend automatisch die nächste freie ID
 gescannte ID übernommen. Während des Speicherns zeigt die App einen
 blockierenden Fortschrittsdialog („Spule wird angelegt …“), damit ein
 langsamer Schreibvorgang nicht wie ein hängender Bildschirm wirkt.
+
+### CSV-Import
+
+Das Import-Symbol in der Bestandsliste öffnet die Dateiauswahl. Erwartet werden
+Spalten wie `Spool ID #`, `Material`, `Hersteller`, `Farbe`, `MIN (°C)` /
+`MAX (°C)` (zweimal: Düse, Bett), `Dichte (g/cm³)`, `Spule (g)`,
+`Messwert (g)`, `Lager`, `Preis` und `Bezugsquelle`. Eine Titelzeile über der
+Kopfzeile ist erlaubt; leere Platzhalterzeilen werden übersprungen. Vor dem
+Schreiben erscheint eine Vorschau mit Anzahl und Hinweisen. Fehlt `Farbe HEX`,
+wird ein Wert aus dem Farbnamen geschätzt. IDs aus der Datei werden übernommen,
+fehlende IDs vergibt das Backend automatisch.
 
 ---
 

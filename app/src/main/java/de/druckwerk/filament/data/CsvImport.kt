@@ -1,0 +1,332 @@
+package de.druckwerk.filament.data
+
+/** Eine Zeile aus einer CSV-Datei, fertig für `create`. */
+data class CsvSpool(
+    val id: String,
+    val fields: Map<String, String>,
+)
+
+data class CsvImportResult(
+    val rows: List<CsvSpool>,
+    val skippedRows: Int,
+    val warnings: List<String>,
+    val error: String? = null,
+)
+
+/**
+ * Liest Spulen aus einer CSV-Datei.
+ *
+ * Unterstützt die Spaltennamen des Google-Sheets (auch deutsche Varianten) und
+ * die verbreitete Exportdatei mit zwei Kopfzeilen. MIN/MAX kommen zweimal vor:
+ * das erste Paar ist die Düse, das zweite das Bett.
+ */
+object CsvImport {
+
+    private val headerAliases = mapOf(
+        "id" to setOf("spoolid", "id", "spulenid", "spool"),
+        "material" to setOf("material"),
+        "manufacturer" to setOf("hersteller", "manufacturer", "marke"),
+        "articleNumber" to setOf("artikelnummer", "artikel", "articlenumber", "sku"),
+        "color" to setOf("farbe", "color"),
+        "colorHex" to setOf("farbehex", "farbeentspricht", "hex", "colorhex"),
+        "density" to setOf("dichtegcm3", "dichte", "density"),
+        "spoolWeight" to setOf("spuleg", "spule", "leerespuleg", "spoolweight"),
+        "measuredWeight" to setOf("messwertg", "messwert", "measuredweight"),
+        "location" to setOf("lager", "ort", "location"),
+        "shelf" to setOf("regal", "shelf"),
+        "compartment" to setOf("fach", "compartment"),
+        "price" to setOf("preis", "price"),
+        "source" to setOf("bezugsquelle", "quelle", "source"),
+        "note" to setOf("notizen", "notiz", "note", "kommentar"),
+        "restMeters" to setOf("restm", "restmeter"),
+    )
+
+    fun parse(text: String): CsvImportResult {
+        val content = text.removePrefix("\uFEFF")
+        if (content.isBlank()) {
+            return CsvImportResult(emptyList(), 0, emptyList(), "Die Datei ist leer.")
+        }
+        val records = parseRecords(content, detectDelimiter(content))
+        if (records.isEmpty()) {
+            return CsvImportResult(emptyList(), 0, emptyList(), "Die Datei enthält keine Daten.")
+        }
+
+        val headerIndex = records.indexOfFirst { record ->
+            val names = record.map(::normalizeHeader)
+            names.contains("material") &&
+                names.any { name -> name in headerAliases.getValue("id") }
+        }
+        if (headerIndex < 0) {
+            return CsvImportResult(
+                emptyList(),
+                0,
+                emptyList(),
+                "Keine passende Kopfzeile gefunden. Erwartet werden Spalten wie „Material“ und „Spool ID #“.",
+            )
+        }
+
+        val header = records[headerIndex].map(::normalizeHeader)
+        fun findIndex(vararg keys: String): Int {
+            val aliases = keys.flatMap { headerAliases[it].orEmpty() }.toSet()
+            return header.indexOfFirst { it in aliases }
+        }
+
+        val columnOf = mutableMapOf<String, Int>()
+        listOf(
+            "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
+            "density", "spoolWeight", "measuredWeight", "location", "shelf",
+            "compartment", "price", "source", "note", "restMeters",
+        ).forEach { key ->
+            val index = findIndex(key)
+            if (index >= 0) columnOf[key] = index
+        }
+
+        // MIN/MAX gibt es doppelt: erst Düse, dann Bett.
+        val minColumns = header.withIndex().filter { it.value.startsWith("min") }.map { it.index }
+        val maxColumns = header.withIndex().filter { it.value.startsWith("max") }.map { it.index }
+        columnOf["nozzleMin"] = minColumns.getOrElse(0) { -1 }
+        columnOf["nozzleMax"] = maxColumns.getOrElse(0) { -1 }
+        columnOf["bedMin"] = minColumns.getOrElse(1) { -1 }
+        columnOf["bedMax"] = maxColumns.getOrElse(1) { -1 }
+
+        val required = listOf("material", "spoolWeight", "measuredWeight")
+        val missingColumns = required.filter { columnOf[it] == null || columnOf[it]!! < 0 }
+        if (missingColumns.isNotEmpty()) {
+            return CsvImportResult(
+                emptyList(),
+                0,
+                emptyList(),
+                "In der Kopfzeile fehlen: ${missingColumns.joinToString(", ")}.",
+            )
+        }
+
+        val rows = mutableListOf<CsvSpool>()
+        val warnings = mutableListOf<String>()
+        val usedIds = mutableSetOf<String>()
+        var skipped = 0
+
+        records.drop(headerIndex + 1).forEachIndexed { offset, record ->
+            val line = headerIndex + offset + 2
+            fun cell(key: String): String {
+                val index = columnOf[key] ?: return ""
+                return record.getOrNull(index)?.trim().orEmpty()
+            }
+
+            if (record.all { it.isBlank() }) return@forEachIndexed
+
+            val material = cell("material")
+            if (material.isBlank()) {
+                // Leere Platzhalterzeilen (z. B. ID0070–ID0200) still überspringen.
+                skipped++
+                return@forEachIndexed
+            }
+
+            val spoolWeight = firstInt(cell("spoolWeight"))
+            val measuredWeight = firstInt(cell("measuredWeight"))
+            if (spoolWeight == null || measuredWeight == null) {
+                skipped++
+                warnings += "Zeile $line: Spule (g) oder Messwert (g) fehlt."
+                return@forEachIndexed
+            }
+
+            val manufacturer = cell("manufacturer")
+            val color = cell("color")
+            if (manufacturer.isBlank() || color.isBlank()) {
+                warnings += "Zeile $line: Hersteller oder Farbe fehlt."
+            }
+
+            val rawId = cell("id").uppercase().replace(" ", "")
+            val id = if (rawId.matches(Regex("^[A-Z0-9_-]{2,24}$"))) rawId else ""
+            if (id.isNotBlank() && !usedIds.add(id)) {
+                skipped++
+                warnings += "Zeile $line: ID $id kommt doppelt vor, Zeile wird übersprungen."
+                return@forEachIndexed
+            }
+
+            val colorHex = cell("colorHex").takeIf { it.isNotBlank() }
+                ?: estimateHex(color)
+
+            val restMeters = cell("restMeters")
+            val noteParts = buildList {
+                val note = cell("note")
+                if (note.isNotBlank()) add(note)
+                if (restMeters.isNotBlank()) add("Rest (m): $restMeters")
+            }
+
+            val fields = mutableMapOf(
+                "material" to material,
+                "manufacturer" to manufacturer,
+                "articleNumber" to cell("articleNumber"),
+                "color" to color,
+                "colorHex" to colorHex,
+                "spoolWeight" to spoolWeight.toString(),
+                "measuredWeight" to measuredWeight.toString(),
+                "location" to cell("location"),
+                "shelf" to cell("shelf"),
+                "compartment" to cell("compartment"),
+                "price" to normalizePrice(cell("price")),
+                "source" to cell("source"),
+                "note" to noteParts.joinToString(" · "),
+            )
+            val density = cell("density")
+            if (density.isNotBlank()) fields["density"] = density
+            firstInt(cell("nozzleMin"))?.let { fields["nozzleMin"] = it.toString() }
+            lastInt(cell("nozzleMax"))?.let { fields["nozzleMax"] = it.toString() }
+            firstInt(cell("bedMin"))?.let { fields["bedMin"] = it.toString() }
+            lastInt(cell("bedMax"))?.let { fields["bedMax"] = it.toString() }
+
+            rows += CsvSpool(id = id, fields = fields)
+        }
+
+        if (rows.isEmpty()) {
+            return CsvImportResult(
+                emptyList(),
+                skipped,
+                warnings,
+                "In der Datei wurden keine gültigen Spulen gefunden.",
+            )
+        }
+        return CsvImportResult(rows = rows, skippedRows = skipped, warnings = warnings)
+    }
+
+    /** Schätzt einen HEX-Wert aus englischen/deutschen Farbnamen. */
+    fun estimateHex(color: String): String {
+        val key = color.trim().lowercase()
+        return knownColors[key]
+            ?: knownColors.entries.firstOrNull { key.contains(it.key) }?.value
+            ?: ""
+    }
+
+    private val knownColors = mapOf(
+        "pine green" to "#1F5F4B",
+        "black" to "#000000",
+        "schwarz" to "#000000",
+        "dark brown" to "#4B2E1E",
+        "white" to "#FFFFFF",
+        "weiß" to "#FFFFFF",
+        "weiss" to "#FFFFFF",
+        "red" to "#D32F2F",
+        "rot" to "#D32F2F",
+        "orange" to "#F57C00",
+        "clay" to "#B66A50",
+        "light blue" to "#90CAF9",
+        "hellblau" to "#90CAF9",
+        "olive green" to "#6B7F2A",
+        "grey" to "#808080",
+        "gray" to "#808080",
+        "grau" to "#808080",
+        "navy blue" to "#1A237E",
+        "apple green" to "#8BC34A",
+        "cherry red" to "#B71C1C",
+        "lemon yellow" to "#FFF176",
+        "sky blue" to "#64B5F6",
+        "mint green" to "#98E4C1",
+        "violet" to "#7B1FA2",
+        "violett" to "#7B1FA2",
+        "yellow" to "#FDD835",
+        "gelb" to "#FDD835",
+        "green" to "#2E7D32",
+        "grün" to "#2E7D32",
+        "gruen" to "#2E7D32",
+        "blue" to "#1565C0",
+        "blau" to "#1565C0",
+        "oak" to "#C8A165",
+        "lime" to "#C6E54B",
+        "transparent" to "#D9E7EA",
+        "purple" to "#6A1B9A",
+        "lila" to "#6A1B9A",
+        "gold" to "#D4AF37",
+        "bone white" to "#F2EBDC",
+        "marble" to "#E3E3E0",
+        "ebony" to "#2B2B2B",
+        "silber" to "#C0C0C0",
+        "silver" to "#C0C0C0",
+        "copper" to "#B87333",
+        "kupfer" to "#B87333",
+        "rosewood" to "#6E2C2C",
+        "skin" to "#F2C6A0",
+        "natur" to "#E8DCC8",
+    )
+
+    private fun normalizeHeader(value: String): String =
+        value.lowercase()
+            .replace("³", "3")
+            .filter { it.isLetterOrDigit() }
+
+    private fun normalizePrice(raw: String): String {
+        val cleaned = raw.replace("€", "")
+            .replace("EUR", "", ignoreCase = true)
+            .replace(" ", "")
+            .trim()
+        return if (cleaned.contains('.') && !cleaned.contains(',')) {
+            cleaned.replace('.', ',')
+        } else {
+            cleaned
+        }
+    }
+
+    private fun detectDelimiter(text: String): Char {
+        val sample = text.take(4000)
+        val semicolons = sample.count { it == ';' }
+        val commas = sample.count { it == ',' }
+        val tabs = sample.count { it == '\t' }
+        return when {
+            tabs > semicolons && tabs > commas -> '\t'
+            semicolons > commas -> ';'
+            else -> ','
+        }
+    }
+
+    private fun firstInt(value: String): Int? {
+        val match = Regex("""\d+""").find(value) ?: return null
+        return match.value.toIntOrNull()
+    }
+
+    private fun lastInt(value: String): Int? {
+        val matches = Regex("""\d+""").findAll(value).toList()
+        return matches.lastOrNull()?.value?.toIntOrNull()
+    }
+
+    /** RFC-4180-Parser: Anführungszeichen, doppelte Anführungszeichen, CRLF. */
+    private fun parseRecords(text: String, delimiter: Char): List<List<String>> {
+        val records = mutableListOf<List<String>>()
+        var row = mutableListOf<String>()
+        val field = StringBuilder()
+        var inQuotes = false
+        var index = 0
+
+        fun endField() {
+            row.add(field.toString())
+            field.clear()
+        }
+
+        while (index < text.length) {
+            val char = text[index]
+            when {
+                inQuotes -> when {
+                    char == '"' && index + 1 < text.length && text[index + 1] == '"' -> {
+                        field.append('"')
+                        index++
+                    }
+                    char == '"' -> inQuotes = false
+                    else -> field.append(char)
+                }
+                char == '"' -> inQuotes = true
+                char == delimiter -> endField()
+                char == '\n' -> {
+                    endField()
+                    records += row
+                    row = mutableListOf()
+                }
+                char == '\r' -> Unit
+                else -> field.append(char)
+            }
+            index++
+        }
+        if (field.isNotEmpty() || row.isNotEmpty()) {
+            endField()
+            records += row
+        }
+        return records
+    }
+}
