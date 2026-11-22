@@ -3,6 +3,8 @@ package de.druckwerk.filament.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,21 +29,35 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.Spool
+import kotlin.math.roundToInt
 
 /** Rückfallwert, wenn für eine Spule kein Füllgewicht hinterlegt ist. */
 private const val REST_REFERENCE_GRAMS = 1000f
+
+/** Grenzen für die Kartengröße beim Zoomen. */
+internal const val MIN_CARD_COLUMNS = 2
+internal const val MAX_CARD_COLUMNS = 8
+
+/** Erlaubt die Kartengröße per Zwei-Finger-Zoom. */
+internal fun zoomedColumnCount(baseline: Int, zoom: Float): Int {
+    if (!zoom.isFinite() || zoom <= 0f) return baseline
+    return (baseline / zoom).roundToInt().coerceIn(MIN_CARD_COLUMNS, MAX_CARD_COLUMNS)
+}
 
 /**
  * Farbkarten-Ansicht: nach Filamenttyp gruppiert, je Spule eine quadratische
@@ -51,6 +67,8 @@ private const val REST_REFERENCE_GRAMS = 1000f
 fun ColorBoard(
     spools: List<Spool>,
     onOpen: (String) -> Unit,
+    columns: Int = 0,
+    onColumnsChange: (Int) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val groups = remember(spools) {
@@ -60,14 +78,49 @@ fun ColorBoard(
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        // 4–5 Karten nebeneinander auf dem Handy, mehr auf Tablets (max. 6).
-        val columns = ((maxWidth + 8.dp) / 76.dp).toInt().coerceIn(3, 6)
+        // Ohne Zoom 4–5 Karten nebeneinander auf dem Handy, mehr auf Tablets.
+        val autoColumns = ((maxWidth + 8.dp) / 76.dp).toInt()
+            .coerceIn(3, 6)
+        val effectiveColumns = if (columns > 0) {
+            columns.coerceIn(MIN_CARD_COLUMNS, MAX_CARD_COLUMNS)
+        } else {
+            autoColumns
+        }
+        val currentColumns by rememberUpdatedState(effectiveColumns)
+        val updateColumns by rememberUpdatedState(onColumnsChange)
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(columns),
+            columns = GridCells.Fixed(effectiveColumns),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.pointerInput(Unit) {
+                // Nur Zwei-Finger-Gesten auswerten; Ein-Finger-Wischen bleibt
+                // dem Scrollen der Liste überlassen.
+                awaitEachGesture {
+                    var baseline = currentColumns
+                    var accumulatedZoom = 1f
+
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.count { it.pressed }
+                        if (pressed >= 2) {
+                            val zoomChange = event.calculateZoom()
+                            if (zoomChange.isFinite() && zoomChange > 0f) {
+                                accumulatedZoom *= zoomChange
+                                val target = zoomedColumnCount(baseline, accumulatedZoom)
+                                if (target != baseline) {
+                                    updateColumns(target)
+                                    baseline = target
+                                    accumulatedZoom = 1f
+                                }
+                            }
+                            // Verhindert, dass die Liste während des Zoomens scrollt.
+                            event.changes.forEach { if (it.pressed) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            },
         ) {
             groups.forEach { (material, groupSpools) ->
                 item(key = "header-$material", span = { GridItemSpan(maxLineSpan) }) {

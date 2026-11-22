@@ -75,6 +75,7 @@ fun InventoryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var colorBoard by rememberSaveable { mutableStateOf(false) }
+    var cardColumns by rememberSaveable { mutableStateOf(0) }
 
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
@@ -257,6 +258,8 @@ fun InventoryScreen(
                         ColorBoard(
                             spools = filtered,
                             onOpen = onOpen,
+                            columns = cardColumns,
+                            onColumnsChange = { cardColumns = it },
                             modifier = Modifier.weight(1f),
                         )
                     } else {

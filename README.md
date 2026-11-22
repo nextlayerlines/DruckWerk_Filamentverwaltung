@@ -21,7 +21,7 @@ möglich.
 | Bereich | Funktion |
 | --- | --- |
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort |
-| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); Tippen öffnet die Details |
+| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe); Tippen öffnet die Details |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
@@ -76,6 +76,12 @@ Briefing. Die Kopfzeile steht in **Zeile 2**, die Daten beginnen in **Zeile 3**.
 Die App ermittelt die Spalten beim Start dynamisch über die Kopfzeile
 `Spool ID #` und ordnet alle weiteren Felder über ihre Bezeichnung zu. Dadurch
 funktioniert sie auch, wenn Spalten verschoben werden.
+
+Der **Blattname ist frei wählbar** (z. B. `Rohdaten`). Weil die Zuordnung über
+die Kopfzeile läuft, sind keine Code-Änderungen nötig. Wichtig bei mehreren
+Tabs: Nur das Datenblatt darf die Kopfzeile `Spool ID #` enthalten, sonst
+könnte der Server das falsche Blatt erwischen. `SHEET_NAME` im Apps-Script
+bleibt am besten leer (automatische Erkennung).
 
 | Spalte | Kopfzeile | App-Feld | Typ / Hinweis |
 | --- | --- | --- | --- |
