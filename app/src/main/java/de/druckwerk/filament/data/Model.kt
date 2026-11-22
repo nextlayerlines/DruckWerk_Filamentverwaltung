@@ -129,10 +129,12 @@ data class RpcResponse(
     val migrated: Boolean? = null,
     val sheet: String? = null,
     val message: String? = null,
+    val version: String? = null,
 )
 
 data class PrepareResult(
     val prepared: Boolean,
     val sheet: String,
     val migrated: Boolean = false,
+    val version: String? = null,
 )

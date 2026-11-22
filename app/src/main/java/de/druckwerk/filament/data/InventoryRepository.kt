@@ -17,6 +17,7 @@ import javax.net.ssl.SSLException
 
 interface InventoryRepository {
     suspend fun list(): List<Spool>
+    suspend fun version(): String?
     suspend fun update(id: String, fields: Map<String, String>)
     suspend fun create(id: String, fields: Map<String, String>): String
     suspend fun delete(id: String)
@@ -86,6 +87,9 @@ class RemoteInventoryRepository(
     override suspend fun list(): List<Spool> =
         rpc(RpcRequest(secret = "", action = "list")).spools
 
+    override suspend fun version(): String? =
+        rpc(RpcRequest(secret = "", action = "version")).version
+
     override suspend fun update(id: String, fields: Map<String, String>) {
         rpc(RpcRequest(secret = "", action = "update", id = id, fields = fields))
     }
@@ -104,6 +108,7 @@ class RemoteInventoryRepository(
             prepared = response.prepared == true,
             sheet = response.sheet.orEmpty(),
             migrated = response.migrated == true,
+            version = response.version,
         )
     }
 

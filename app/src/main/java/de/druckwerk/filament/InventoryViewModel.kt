@@ -231,15 +231,25 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     configured = settings.isConfigured,
                 )
             }
-            runCatching { repo.list() }
-                .onSuccess { list ->
+            runCatching { repo.list() to repo.version() }
+                .onSuccess { (list, version) ->
                     _state.update {
                         it.copy(
                             testing = false,
                             spools = list.sortedForDisplay(),
                             initialLoadComplete = true,
                             configured = true,
-                            testResult = "Verbindung OK – ${list.size} Spule(n) in der Tabelle gefunden.",
+                            testResult = buildString {
+                                append(
+                                    "Verbindung OK – ${list.size} Spule(n) in der " +
+                                        "Tabelle gefunden.",
+                                )
+                                if (!version.isNullOrBlank()) {
+                                    append(" Backend-Version $version.")
+                                } else {
+                                    append(" Backend-Version unbekannt (altes Skript?).")
+                                }
+                            },
                         )
                     }
                 }
@@ -274,19 +284,25 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
             runCatching { repo.prepare() }
                 .onSuccess { result ->
+                    val versionInfo = result.version
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { " Backend-Version $it." }
+                        .orEmpty()
                     _state.update {
                         it.copy(
                             preparing = false,
                             testResult = when {
                                 result.prepared ->
                                     "Tabelle „${result.sheet}“ wurde vorbereitet. " +
-                                        "Die Kopfzeile steht in Zeile 2."
+                                        "Die Kopfzeile steht in Zeile 2." + versionInfo
                                 result.migrated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
                                         "eindeutige Temperaturspalten und Spalten für " +
-                                        "hohe Geschwindigkeit sind jetzt vorhanden."
+                                        "hohe Geschwindigkeit sind jetzt vorhanden." +
+                                        versionInfo
                                 else ->
-                                    "Die Tabelle „${result.sheet}“ ist bereits vorbereitet."
+                                    "Die Tabelle „${result.sheet}“ ist bereits vorbereitet." +
+                                        versionInfo
                             },
                         )
                     }

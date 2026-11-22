@@ -27,6 +27,13 @@ const SHEET_NAME = '';
 
 const HEADER_ID = 'Spool ID #';
 
+/**
+ * Version des Backends. Bei jeder funktionalen Änderung erhöhen und neu
+ * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
+ * schnell erkennbar ist, ob die aktuelle Fassung läuft.
+ */
+const BACKEND_VERSION = '1.1.0';
+
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
 function doGet(e) {
@@ -63,6 +70,10 @@ function handle(req) {
 
     const action = String(req.action || '');
 
+    // "version" funktioniert unabhängig vom Blatt und dient als schneller
+    // Test, ob die aktuelle Backend-Fassung bereitgestellt ist.
+    if (action === 'version') return out({ ok: true });
+
     // "prepare" muss auch auf ein noch leeres Blatt zugreifen können,
     // daher vor getSheet_() (das eine vorhandene Kopfzeile voraussetzt).
     if (action === 'prepare') return out(prepare_());
@@ -84,8 +95,11 @@ function handle(req) {
 }
 
 function out(obj) {
+  // Version in jede Antwort aufnehmen, damit sich die bereitgestellte
+  // Backend-Fassung ohne Zusatzabfrage prüfen lässt.
+  const payload = Object.assign({ version: BACKEND_VERSION }, obj || {});
   return ContentService
-    .createTextOutput(JSON.stringify(obj))
+    .createTextOutput(JSON.stringify(payload))
     .setMimeType(ContentService.MimeType.JSON);
 }
 

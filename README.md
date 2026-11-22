@@ -193,13 +193,17 @@ tools/mock-server.ps1            # lokaler Mock für Entwicklung
 6. Nach jeder Code-Änderung eine **neue Version** bereitstellen, sonst läuft
    weiterhin die alte Version.
 
-Browser-Schnelltest:
+Browser-Schnelltest (zeigt die Backend-Version):
 
 ```
-https://script.google.com/macros/s/<DEPLOYMENT-ID>/exec?action=list&secret=<SECRET>
+https://script.google.com/macros/s/<DEPLOYMENT-ID>/exec?action=version&secret=<SECRET>
 ```
 
-Unterstützte Aktionen: `list`, `update`, `create`, `delete`, `prepare`.
+Unterstützte Aktionen: `version`, `list`, `update`, `create`, `delete`, `prepare`.
+Die Version steht als `BACKEND_VERSION` oben im Skript und wird in jeder
+Antwort mitgeliefert; die App zeigt sie beim **Verbindungstest** und nach
+**Tabelle vorbereiten** an. Bei jeder funktionalen Änderung die Version
+erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 ### Leere Tabelle vorbereiten
 
