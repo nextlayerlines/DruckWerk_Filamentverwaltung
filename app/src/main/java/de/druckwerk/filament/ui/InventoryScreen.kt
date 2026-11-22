@@ -20,9 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -72,6 +74,7 @@ fun InventoryScreen(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var colorBoard by rememberSaveable { mutableStateOf(false) }
 
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
@@ -115,6 +118,20 @@ fun InventoryScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { colorBoard = !colorBoard }) {
+                        Icon(
+                            imageVector = if (colorBoard) {
+                                Icons.AutoMirrored.Filled.ViewList
+                            } else {
+                                Icons.Default.GridView
+                            },
+                            contentDescription = if (colorBoard) {
+                                "Liste anzeigen"
+                            } else {
+                                "Farbkarten anzeigen"
+                            },
+                        )
+                    }
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
@@ -236,13 +253,21 @@ fun InventoryScreen(
                 }
 
                 else -> {
-                    LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        items(filtered, key = { it.id }) { spool ->
-                            SpoolCard(spool = spool, onClick = { onOpen(spool.id) })
+                    if (colorBoard) {
+                        ColorBoard(
+                            spools = filtered,
+                            onOpen = onOpen,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            items(filtered, key = { it.id }) { spool ->
+                                SpoolCard(spool = spool, onClick = { onOpen(spool.id) })
+                            }
                         }
                     }
                 }

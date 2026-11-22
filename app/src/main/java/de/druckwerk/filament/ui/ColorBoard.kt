@@ -1,0 +1,141 @@
+package de.druckwerk.filament.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.Spool
+
+/**
+ * Farbkarten-Ansicht: nach Filamenttyp gruppiert, je Spule eine quadratische
+ * Karte in der hinterlegten HEX-Farbe. Tippen öffnet die Spulendetails.
+ */
+@Composable
+fun ColorBoard(
+    spools: List<Spool>,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val groups = remember(spools) {
+        spools
+            .groupBy { it.material.ifBlank { "Ohne Material" } }
+            .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        // 4–5 Karten nebeneinander auf dem Handy, mehr auf Tablets (max. 6).
+        val columns = ((maxWidth + 8.dp) / 76.dp).toInt().coerceIn(3, 6)
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            groups.forEach { (material, groupSpools) ->
+                item(key = "header-$material", span = { GridItemSpan(maxLineSpan) }) {
+                    ColorGroupHeader(material = material, spools = groupSpools)
+                }
+                items(
+                    items = groupSpools.sortedWith(
+                        compareBy({ it.color.lowercase() }, { it.id }),
+                    ),
+                    key = { it.id },
+                ) { spool ->
+                    ColorCard(spool = spool, onClick = { onOpen(spool.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorGroupHeader(material: String, spools: List<Spool>) {
+    val grams = spools.sumOf { it.remaining ?: 0 }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = material,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "${spools.size} ${if (spools.size == 1) "Spule" else "Spulen"} · " +
+                formatGrams(grams),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ColorCard(spool: Spool, onClick: () -> Unit) {
+    val color = parseHexColor(spool.colorHex)
+    val shape = RoundedCornerShape(14.dp)
+    val description = listOf(spool.material, spool.color, spool.id)
+        .filter { it.isNotBlank() }
+        .joinToString(", ")
+
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(shape)
+            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                shape = shape,
+            )
+            .clickable(onClickLabel = "Details öffnen", onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (color == null) {
+            Icon(
+                imageVector = Icons.Default.Palette,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
