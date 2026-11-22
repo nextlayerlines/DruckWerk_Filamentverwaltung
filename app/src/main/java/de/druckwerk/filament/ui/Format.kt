@@ -21,10 +21,50 @@ fun formatMeters(value: Double?): String =
     value?.let { String.format(Locale.GERMAN, "%.2f m", it) } ?: "–"
 
 fun formatTemperature(min: Int?, max: Int?): String = when {
-    min != null && max != null -> "$min–$max °C"
+    min != null && max != null -> "$min – $max °C"
     min != null -> "ab $min °C"
     max != null -> "bis $max °C"
     else -> "–"
+}
+
+/**
+ * Düsentemperatur inklusive High-Speed-Werten in Klammern,
+ * z. B. „205 (215) °C – 215 (245) °C“.
+ */
+fun formatNozzleTemperature(
+    min: Int?,
+    max: Int?,
+    fastMin: Int?,
+    fastMax: Int?,
+): String {
+    if (fastMin == null && fastMax == null) return formatTemperature(min, max)
+
+    fun endpoint(base: Int?, fast: Int?): String? {
+        val main = base ?: fast ?: return null
+        val extra = if (base != null && fast != null) " ($fast)" else ""
+        return "$main$extra"
+    }
+
+    val low = endpoint(min, fastMin)
+    val high = endpoint(max, fastMax)
+    return when {
+        low != null && high != null -> "$low °C – $high °C"
+        low != null -> "ab $low °C"
+        high != null -> "bis $high °C"
+        else -> "–"
+    }
+}
+
+/** Restgewicht mit Restlänge, z. B. „274 g (87,63 m)“. */
+fun formatRest(grams: Int?, meters: Double?): String {
+    val weight = grams?.let { "$it g" }
+    val length = meters?.let { String.format(Locale.GERMAN, "%.2f m", it) }
+    return when {
+        weight != null && length != null -> "$weight ($length)"
+        weight != null -> weight
+        length != null -> length
+        else -> "–"
+    }
 }
 
 fun formatDensity(value: Double?): String =

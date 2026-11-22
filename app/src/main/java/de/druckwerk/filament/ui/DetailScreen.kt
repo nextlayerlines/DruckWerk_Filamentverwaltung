@@ -233,13 +233,16 @@ private fun DetailContent(
 
         item {
             InfoCard(title = "Drucktemperaturen") {
-                InfoRow("Düse", formatTemperature(spool.nozzleMin, spool.nozzleMax))
-                if (spool.nozzleFastMin != null || spool.nozzleFastMax != null) {
-                    InfoRow(
-                        "Düse schnell",
-                        formatTemperature(spool.nozzleFastMin, spool.nozzleFastMax),
-                    )
-                }
+                val hasFast = spool.nozzleFastMin != null || spool.nozzleFastMax != null
+                InfoRow(
+                    if (hasFast) "Düse (HS)" else "Düse",
+                    formatNozzleTemperature(
+                        spool.nozzleMin,
+                        spool.nozzleMax,
+                        spool.nozzleFastMin,
+                        spool.nozzleFastMax,
+                    ),
+                )
                 InfoRow("Bett", formatTemperature(spool.bedMin, spool.bedMax))
             }
         }
@@ -248,8 +251,7 @@ private fun DetailContent(
             InfoCard(title = "Gewichte") {
                 InfoRow("Messwert", formatGrams(spool.measuredWeight))
                 InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
-                InfoRow("Rest", formatGrams(spool.remaining))
-                InfoRow("Rest (m)", formatMeters(spool.restMeters))
+                InfoRow("Rest", formatRest(spool.remaining, spool.restMeters))
             }
         }
 

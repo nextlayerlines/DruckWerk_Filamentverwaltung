@@ -1,0 +1,49 @@
+package de.druckwerk.filament.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FormatTest {
+
+    @Test
+    fun `Duese mit HS-Werten in Klammern`() {
+        assertEquals(
+            "205 (215) °C – 215 (245) °C",
+            formatNozzleTemperature(205, 215, 215, 245),
+        )
+    }
+
+    @Test
+    fun `Duese ohne HS-Werte bleibt einfach`() {
+        assertEquals("205 – 215 °C", formatNozzleTemperature(205, 215, null, null))
+    }
+
+    @Test
+    fun `Duese mit nur einem HS-Wert`() {
+        assertEquals(
+            "205 (215) °C – 215 °C",
+            formatNozzleTemperature(205, 215, 215, null),
+        )
+        assertEquals(
+            "205 °C – 215 (245) °C",
+            formatNozzleTemperature(205, 215, null, 245),
+        )
+    }
+
+    @Test
+    fun `Duese ohne Werte`() {
+        assertEquals("–", formatNozzleTemperature(null, null, null, null))
+    }
+
+    @Test
+    fun `Rest kombiniert Gewicht und Laenge`() {
+        assertEquals("274 g (87,63 m)", formatRest(274, 87.63))
+    }
+
+    @Test
+    fun `Rest mit fehlenden Werten`() {
+        assertEquals("274 g", formatRest(274, null))
+        assertEquals("87,63 m", formatRest(null, 87.63))
+        assertEquals("–", formatRest(null, null))
+    }
+}
