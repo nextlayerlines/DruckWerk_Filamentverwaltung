@@ -1,0 +1,61 @@
+package de.druckwerk.filament.ui
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import de.druckwerk.filament.R
+
+/** Vollflächiger Ladebildschirm mit zentriertem NextLayerLines-Logo. */
+@Composable
+fun LoadingOverlay(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "loading-logo")
+    val pulse by transition.animateFloat(
+        initialValue = 0.72f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1300, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "loading-logo-alpha",
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.logo_loading),
+            contentDescription = "Filament-Bestand wird geladen",
+            modifier = Modifier
+                .fillMaxWidth(0.6f)
+                .aspectRatio(936f / 938f)
+                .alpha(pulse),
+            contentScale = ContentScale.Fit,
+            colorFilter = ColorFilter.tint(
+                color = MaterialTheme.colorScheme.primary,
+                blendMode = BlendMode.SrcIn,
+            ),
+        )
+    }
+}

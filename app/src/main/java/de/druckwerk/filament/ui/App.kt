@@ -1,6 +1,10 @@
 package de.druckwerk.filament.ui
 
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.SnackbarHost
@@ -181,5 +185,13 @@ fun App(
             hostState = snackbar,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+
+        AnimatedVisibility(
+            visible = state.loading && !state.initialLoadComplete,
+            enter = EnterTransition.None,
+            exit = fadeOut(animationSpec = tween(350)),
+        ) {
+            LoadingOverlay()
+        }
     }
 }

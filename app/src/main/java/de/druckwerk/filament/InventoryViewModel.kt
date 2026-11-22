@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 data class UiState(
     val spools: List<Spool> = emptyList(),
     val loading: Boolean = false,
+    val initialLoadComplete: Boolean = false,
     val configured: Boolean = false,
     val testing: Boolean = false,
     val preparing: Boolean = false,
@@ -30,7 +31,13 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = SettingsStore(app)
     private val repo: InventoryRepository = RemoteInventoryRepository(settings)
 
-    private val _state = MutableStateFlow(UiState(configured = settings.isConfigured))
+    private val _state = MutableStateFlow(
+        UiState(
+            configured = settings.isConfigured,
+            loading = settings.isConfigured,
+            initialLoadComplete = !settings.isConfigured,
+        ),
+    )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
@@ -46,7 +53,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() {
         if (!settings.isConfigured) {
-            _state.update { it.copy(configured = false, loading = false) }
+            _state.update {
+                it.copy(configured = false, loading = false, initialLoadComplete = true)
+            }
             return
         }
         viewModelScope.launch {
@@ -57,12 +66,19 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         it.copy(
                             spools = list.sortedForDisplay(),
                             loading = false,
+                            initialLoadComplete = true,
                             configured = true,
                         )
                     }
                 }
                 .onFailure { e ->
-                    _state.update { it.copy(loading = false, error = e.friendlyMessage()) }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            initialLoadComplete = true,
+                            error = e.friendlyMessage(),
+                        )
+                    }
                 }
         }
     }
@@ -161,6 +177,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         it.copy(
                             testing = false,
                             spools = list.sortedForDisplay(),
+                            initialLoadComplete = true,
                             configured = true,
                             testResult = "Verbindung OK – ${list.size} Spule(n) in der Tabelle gefunden.",
                         )

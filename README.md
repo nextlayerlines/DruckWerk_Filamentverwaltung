@@ -191,6 +191,13 @@ Mint. Die Datei liegt unter
 `app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und kann durch ein
 anderes transparentes WebP/PNG ersetzt werden.
 
+Beim App-Start zeigt die App einen vollflächigen Ladebildschirm mit dem
+zentrierten nLL-Logo. Das Logo verschwindet, sobald die Spulenliste zum ersten
+Mal geladen wurde – auch wenn das Laden fehlschlägt. Spätere Aktualisierungen
+zeigen nur noch den schmalen Fortschrittsbalken. Die Datei liegt unter
+`app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr transparenter Kanal
+dient als Maske und wird mit der Primärfarbe des Themes eingefärbt.
+
 ### Farbpicker
 
 Beim Anlegen oder Bearbeiten einer Spule öffnet das Paletten-Symbol neben dem
