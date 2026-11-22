@@ -172,6 +172,8 @@ function prepare_() {
         ok: true,
         prepared: false,
         migrated: migration.migrated,
+        restMetersVariant: PropertiesService.getScriptProperties()
+          .getProperty('restMetersVariant') || '',
         sheet: existing.getName(),
         message: migration.migrated ? 'columns added' : 'already prepared',
       };
@@ -361,16 +363,63 @@ function repairRestMetersFormulas_(sheet, headerRow, densityColumn, restColumn, 
   return true;
 }
 
-function restMetersFormula_(densityColumn, restColumn, row, rounded) {
+function restMetersExpression_(densityColumn, restColumn, row) {
   const density = colLetter_(densityColumn);
   const rest = colLetter_(restColumn);
-  const expression = rest + row + '/(' + density + row +
+  return rest + row + '/(' + density + row +
     '*PI()*49/64*(' + rest + row + '<>""))';
+}
 
-  if (rounded) {
-    return '=IFERROR(INT(' + expression + '*100+1/2)/100,"")';
+/**
+ * Mögliche Schreibweisen: je nach Tabellen-Locale akzeptiert Sheets englische
+ * oder lokalisierte Funktionsnamen und Komma oder Semikolon als Trenner.
+ */
+function restMetersVariants_() {
+  return [
+    function (expression) {
+      return '=IFERROR(INT(' + expression + '*100+1/2)/100,"")';
+    },
+    function (expression) {
+      return '=IFERROR(INT(' + expression + '*100+1/2)/100;"")';
+    },
+    function (expression) {
+      return '=IFERROR(' + expression + ',"")';
+    },
+    function (expression) {
+      return '=IFERROR(' + expression + ';"")';
+    },
+    function (expression) {
+      return '=WENNFEHLER(GANZZAHL(' + expression + '*100+1/2)/100;"")';
+    },
+    function (expression) {
+      return '=WENNFEHLER(' + expression + ';"")';
+    }
+  ];
+}
+
+function restMetersValue_(densityRaw, restRaw) {
+  const density = numOrNull_(densityRaw);
+  const rest = numOrNull_(restRaw);
+  if (!density || rest == null) return null;
+  return Math.round((rest / (density * Math.PI * 49 / 64)) * 100) / 100;
+}
+
+/**
+ * Prüft die geschriebenen Zellen: keine Fehleranzeige und – wo Daten
+ * vorhanden sind – der erwartete Zahlenwert (auf zwei Nachkommastellen).
+ */
+function restMetersOutputOk_(displays, expected) {
+  for (let i = 0; i < displays.length; i++) {
+    const text = String(displays[i][0]);
+    if (text.charAt(0) === '#') return false;
+
+    const value = expected[i];
+    if (value == null) continue;
+
+    const shown = Number(text.replace(/\s/g, '').replace(',', '.'));
+    if (!isFinite(shown) || Math.abs(shown - value) > 0.02) return false;
   }
-  return '=IFERROR(' + expression + ',"")';
+  return true;
 }
 
 function writeRestMetersFormulas_(sheet, headerRow, densityColumn, restColumn, targetColumn) {
@@ -383,34 +432,64 @@ function writeRestMetersFormulas_(sheet, headerRow, densityColumn, restColumn, t
 }
 
 /**
- * Schreibt die Formeln und prüft das Ergebnis. Akzeptiert das Tabellen-Locale
- * die gerundete Variante nicht, wird automatisch die ungerundete Formel
- * verwendet – die Spalte zeigt über das Zahlenformat "0.00" trotzdem zwei
- * Nachkommastellen.
+ * Schreibt "Rest (m)" und prüft das Ergebnis gegen den erwarteten Wert.
+ * Passt keine Formelschreibweise zum Locale, werden berechnete Werte
+ * eingetragen, damit die Spalte nie mit #ERROR! endet. Die funktionierende
+ * Variante wird in den Skript-Eigenschaften gemerkt.
  */
 function writeRestMetersRange_(sheet, rows, densityColumn, restColumn, targetColumn) {
-  if (!rows.length) return false;
+  if (!rows.length) return '';
 
-  const variants = [true, false];
+  const range = sheet.getRange(rows[0], targetColumn, rows.length, 1);
+  const densities = sheet.getRange(rows[0], densityColumn, rows.length, 1).getValues();
+  const rests = sheet.getRange(rows[0], restColumn, rows.length, 1).getValues();
 
-  for (let i = 0; i < variants.length; i++) {
-    const rounded = variants[i];
-    const formulas = rows.map(function (row) {
-      return [restMetersFormula_(densityColumn, restColumn, row, rounded)];
-    });
+  const expected = rows.map(function (row, index) {
+    return restMetersValue_(densities[index][0], rests[index][0]);
+  });
 
-    const range = sheet.getRange(rows[0], targetColumn, rows.length, 1);
-    range.setFormulas(formulas);
-    range.setNumberFormat('0.00');
-    SpreadsheetApp.flush();
+  const properties = PropertiesService.getScriptProperties();
+  const mode = properties.getProperty('restMetersVariant') || '';
+  const variants = restMetersVariants_();
 
-    const broken = range.getDisplayValues().some(function (row) {
-      return String(row[0]).charAt(0) === '#';
-    });
-    if (!broken) return rounded;
+  if (mode !== 'value') {
+    const order = [];
+    for (let i = 0; i < variants.length; i++) order.push(i);
+
+    const preferred = mode === '' ? -1 : Number(mode);
+    if (preferred >= 0 && preferred < variants.length) {
+      order.splice(order.indexOf(preferred), 1);
+      order.unshift(preferred);
+    }
+
+    for (let i = 0; i < order.length; i++) {
+      const variant = variants[order[i]];
+      range.setFormulas(rows.map(function (row) {
+        return [variant(restMetersExpression_(densityColumn, restColumn, row))];
+      }));
+      range.setNumberFormat('0.00');
+      SpreadsheetApp.flush();
+
+      // Neuberechnung kann einen Moment dauern – kurz erneut prüfen.
+      let ok = false;
+      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+        ok = restMetersOutputOk_(range.getDisplayValues(), expected);
+        if (!ok) Utilities.sleep(400);
+      }
+
+      if (ok) {
+        properties.setProperty('restMetersVariant', String(order[i]));
+        return String(order[i]);
+      }
+    }
   }
 
-  return false;
+  range.setValues(expected.map(function (value) {
+    return [value == null ? '' : value];
+  }));
+  range.setNumberFormat('0.00');
+  properties.setProperty('restMetersVariant', 'value');
+  return 'value';
 }
 
 function findHeaderRow_(sheet) {

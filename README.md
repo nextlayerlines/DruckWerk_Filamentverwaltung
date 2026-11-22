@@ -114,11 +114,12 @@ Rest_m = Rest_g / (Dichte * PI() * 49/64)
 =IFERROR(INT(Rest_g/(Dichte*PI()*49/64*(Rest_g<>""))*100+1/2)/100,"")
 ```
 
-Beim Schreiben prüft das Backend das Ergebnis. Akzeptiert das Tabellen-Locale
-die Rundung nicht, wird automatisch die ungerundete Formel verwendet; die
-Spalte ist dann auf `0.00` formatiert und zeigt trotzdem zwei Nachkommastellen.
-Die App rechnet ebenfalls mit `PI() * 49/64` und zeigt/exportiert immer zwei
-Nachkommastellen.
+Beim Schreiben prüft das Backend das Ergebnis gegen den erwarteten Wert. Je
+nach Tabellen-Locale probiert es mehrere Schreibweisen (englische/lokalisierte
+Funktionsnamen, Komma/Semikolon) und merkt sich die funktionierende. Passt
+keine, trägt es den berechneten Wert ein; die Spalte ist dann auf `0.00`
+formatiert und zeigt trotzdem zwei Nachkommastellen. Die App rechnet ebenfalls
+mit `PI() * 49/64` und zeigt/exportiert immer zwei Nachkommastellen.
 
 Spalte Q ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
 
