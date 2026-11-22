@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -145,7 +145,7 @@ fun InventoryScreen(
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onScan,
-                icon = { Icon(Icons.Default.QrCodeScanner, contentDescription = null) },
+                icon = { Icon(Icons.Default.DocumentScanner, contentDescription = null) },
                 text = { Text("Scannen") },
             )
         },
@@ -424,7 +424,7 @@ private fun EmptyState(
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onScan) {
-                Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.DocumentScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Scannen")
             }
