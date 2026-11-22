@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Nur Debug: erlaubt den lokalen Mock-Server über http://127.0.0.1.
+         Release-Builds bleiben auf HTTPS beschränkt. -->
+    <application android:usesCleartextTraffic="true" />
+</manifest>

@@ -1,0 +1,526 @@
+package de.druckwerk.filament.ui
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.Camera
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.scan.SpoolIdParser
+import de.druckwerk.filament.scan.SpoolScanAnalyzer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
+
+@Composable
+fun ScanScreen(
+    onBack: () -> Unit,
+    findSpool: (String) -> Spool?,
+    onScanned: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+
+    var permissionGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> permissionGranted = granted }
+
+    LaunchedEffect(Unit) {
+        if (!permissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    var paused by remember { mutableStateOf(false) }
+    var detected by remember { mutableStateOf<String?>(null) }
+    var showManual by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        if (permissionGranted) {
+            CameraPreview(
+                paused = paused,
+                onIds = { ids ->
+                    if (!paused && ids.isNotEmpty()) {
+                        detected = ids.first()
+                        paused = true
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                },
+            )
+            ScanOverlay()
+        } else {
+            PermissionRequest(
+                onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                onOpenSettings = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:${context.packageName}"),
+                        ),
+                    )
+                },
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .background(Color.Black.copy(alpha = 0.38f))
+                .statusBarsPadding()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.Close, contentDescription = "Schließen", tint = Color.White)
+            }
+            Text(
+                text = "Spool-ID scannen",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp),
+        ) {
+            val detectedId = detected
+            if (detectedId != null) {
+                val spool = findSpool(detectedId)
+                DetectedCard(
+                    id = detectedId,
+                    spool = spool,
+                    onOpen = { onScanned(detectedId) },
+                    onContinue = {
+                        detected = null
+                        paused = false
+                    },
+                    onManual = { showManual = true },
+                )
+            } else {
+                HintCard(
+                    onManual = { showManual = true },
+                    visible = permissionGranted,
+                )
+            }
+        }
+    }
+
+    if (showManual) {
+        ManualEntryDialog(
+            onDismiss = { showManual = false },
+            onConfirm = { id ->
+                showManual = false
+                onScanned(id)
+            },
+        )
+    }
+}
+
+@Composable
+private fun CameraPreview(
+    paused: Boolean,
+    onIds: (List<String>) -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val previewView = remember {
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        }
+    }
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    val currentOnIds by rememberUpdatedState(onIds)
+    val analyzer = remember { SpoolScanAnalyzer { ids -> currentOnIds(ids) } }
+
+    var camera by remember { mutableStateOf<Camera?>(null) }
+    var torchOn by remember { mutableStateOf(false) }
+    var cameraError by remember { mutableStateOf<String?>(null) }
+
+    SideEffect { analyzer.enabled = !paused }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            executor.shutdown()
+            analyzer.close()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val provider = withContext(Dispatchers.IO) {
+                ProcessCameraProvider.getInstance(context).get()
+            }
+            val preview = Preview.Builder().build().also {
+                it.surfaceProvider = previewView.surfaceProvider
+            }
+            val analysis = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            analysis.setAnalyzer(executor, analyzer)
+
+            provider.unbindAll()
+            camera = provider.bindToLifecycle(
+                lifecycleOwner,
+                CameraSelector.DEFAULT_BACK_CAMERA,
+                preview,
+                analysis,
+            )
+        } catch (e: Exception) {
+            cameraError = "Kamera konnte nicht gestartet werden: ${e.message}"
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        SmallFloatingActionButton(
+            onClick = {
+                torchOn = !torchOn
+                camera?.cameraControl?.enableTorch(torchOn)
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 68.dp, end = 12.dp),
+            containerColor = Color.Black.copy(alpha = 0.45f),
+            contentColor = Color.White,
+        ) {
+            Icon(
+                imageVector = if (torchOn) Icons.Default.FlashOff else Icons.Default.FlashOn,
+                contentDescription = if (torchOn) "Licht aus" else "Licht an",
+            )
+        }
+
+        cameraError?.let { message ->
+            Card(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+            ) {
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanOverlay() {
+    val accent = MaterialTheme.colorScheme.primary
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val scrim = Color.Black.copy(alpha = 0.55f)
+        val holeWidth = size.width * 0.82f
+        val holeHeight = size.height * 0.16f
+        val left = (size.width - holeWidth) / 2f
+        val top = (size.height - holeHeight) / 2f - size.height * 0.04f
+
+        drawRect(scrim, Offset.Zero, Size(size.width, top))
+        drawRect(
+            scrim,
+            Offset(0f, top + holeHeight),
+            Size(size.width, size.height - top - holeHeight),
+        )
+        drawRect(scrim, Offset(0f, top), Size(left, holeHeight))
+        drawRect(
+            scrim,
+            Offset(left + holeWidth, top),
+            Size(size.width - left - holeWidth, holeHeight),
+        )
+
+        val corner = 30.dp.toPx()
+        val stroke = 4.dp.toPx()
+        val radius = CornerRadius(18.dp.toPx())
+
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.9f),
+            topLeft = Offset(left, top),
+            size = Size(holeWidth, holeHeight),
+            cornerRadius = radius,
+            style = Stroke(width = 2.dp.toPx()),
+        )
+
+        fun bracket(x: Float, y: Float, dx: Float, dy: Float) {
+            drawLine(accent, Offset(x, y), Offset(x + dx, y), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(accent, Offset(x, y), Offset(x, y + dy), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+
+        bracket(left, top, corner, corner)
+        bracket(left + holeWidth, top, -corner, corner)
+        bracket(left, top + holeHeight, corner, -corner)
+        bracket(left + holeWidth, top + holeHeight, -corner, -corner)
+    }
+}
+
+@Composable
+private fun HintCard(onManual: () -> Unit, visible: Boolean) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.62f)),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = if (visible) "ID in den Rahmen halten" else "Kamera nicht verfügbar",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = if (visible) {
+                    "Gedruckt oder mit kräftigem Stift als Druckbuchstaben, z. B. ID0001. " +
+                        "Die ID wird auch in Barcodes erkannt."
+                } else {
+                    "Du kannst die ID auch manuell eingeben."
+                },
+                color = Color.White.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = onManual) {
+                Icon(Icons.Default.Keyboard, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Manuell eingeben", color = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetectedCard(
+    id: String,
+    spool: Spool?,
+    onOpen: () -> Unit,
+    onContinue: () -> Unit,
+    onManual: () -> Unit,
+) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "ID erkannt",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = id,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                if (spool != null) {
+                    ColorSwatch(spool.colorHex, size = 38.dp)
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = spool?.let { "${it.displayName} · ${formatGrams(it.remaining)} Rest · ${it.locationLine()}" }
+                    ?: "Diese ID ist noch nicht in der Tabelle. Du kannst sie jetzt anlegen.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
+                    Text(if (spool != null) "Öffnen" else "Neu anlegen")
+                }
+                OutlinedButton(onClick = onContinue) {
+                    Text("Weiter")
+                }
+            }
+            TextButton(onClick = onManual) {
+                Text("Andere ID eingeben")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRequest(
+    onRequest: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Default.CameraAlt,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(56.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "Kamera-Zugriff nötig",
+            color = Color.White,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Zum Scannen der Spool-ID braucht die App Zugriff auf die Kamera. " +
+                "Bilder werden nur auf dem Gerät ausgewertet.",
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onRequest) { Text("Berechtigung erteilen") }
+        TextButton(onClick = onOpenSettings) {
+            Text("App-Einstellungen öffnen", color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun ManualEntryDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var input by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Spool-ID eingeben") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Zum Beispiel ID0001. Auch „0001“ wird zu ID0001 ergänzt.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it.uppercase()
+                        error = null
+                    },
+                    label = { Text("ID") },
+                    singleLine = true,
+                    isError = error != null,
+                    supportingText = error?.let { { Text(it) } },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val id = SpoolIdParser.normalizeManual(input)
+                    if (id == null) {
+                        error = "Bitte eine ID wie ID0001 eingeben."
+                    } else {
+                        onConfirm(id)
+                    }
+                },
+            ) {
+                Text("Öffnen")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+        },
+    )
+}

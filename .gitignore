@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+build/
+**/build/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration – contains endpoint + secret
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# APKs / bundles
+*.apk
+*.aab
+*.keystore
+*.jks

@@ -1,0 +1,442 @@
+package de.druckwerk.filament.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.Spool
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DetailScreen(
+    spool: Spool?,
+    loading: Boolean,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onEdit: () -> Unit,
+    onSaveWeight: (measured: String, spoolWeight: String) -> Unit,
+    onDelete: () -> Unit,
+    onCreateMissing: () -> Unit,
+) {
+    var showWeightDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(spool?.id ?: "Spule") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
+                    }
+                },
+                actions = {
+                    if (spool != null) {
+                        IconButton(onClick = onEdit) {
+                            Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
+                        }
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Löschen")
+                        }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        if (spool == null) {
+            if (loading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                MissingState(
+                    onRefresh = onRefresh,
+                    onCreate = onCreateMissing,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                )
+            }
+        } else {
+            DetailContent(
+                spool = spool,
+                onWeightClick = { showWeightDialog = true },
+                onEdit = onEdit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            )
+        }
+    }
+
+    if (spool != null && showWeightDialog) {
+        WeightDialog(
+            spool = spool,
+            onDismiss = { showWeightDialog = false },
+            onSave = { measured, spoolWeight ->
+                onSaveWeight(measured, spoolWeight)
+                showWeightDialog = false
+            },
+        )
+    }
+
+    if (spool != null && showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("Spule löschen?") },
+            text = { Text("${spool.id} (${spool.displayName}) wird aus der Tabelle entfernt. Das kann nicht rückgängig gemacht werden.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDelete()
+                    },
+                ) {
+                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("Abbrechen") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun DetailContent(
+    spool: Spool,
+    onWeightClick: () -> Unit,
+    onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            ElevatedCard {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ColorSwatch(spool.colorHex, size = 64.dp)
+                        Spacer(Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = spool.displayName,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            val meta = spool.shortMeta()
+                            if (meta.isNotBlank()) {
+                                Text(
+                                    text = meta,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                text = spool.id,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(18.dp))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            text = formatGrams(spool.remaining),
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Restfilament",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                    }
+                    if (spool.measuredWeight != null) {
+                        Text(
+                            text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
+                                (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = onWeightClick) {
+                            Icon(
+                                Icons.Default.Scale,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Gewicht erfassen")
+                        }
+                        OutlinedButton(onClick = onEdit) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Bearbeiten")
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            InfoCard(title = "Drucktemperaturen") {
+                InfoRow("Düse", formatTemperature(spool.nozzleMin, spool.nozzleMax))
+                InfoRow("Bett", formatTemperature(spool.bedMin, spool.bedMax))
+            }
+        }
+
+        item {
+            InfoCard(title = "Gewichte") {
+                InfoRow("Messwert", formatGrams(spool.measuredWeight))
+                InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
+                InfoRow("Rest", formatGrams(spool.remaining))
+            }
+        }
+
+        item {
+            InfoCard(title = "Lagerort") {
+                InfoRow("Ort", spool.location.ifBlank { "–" })
+                InfoRow("Regal", spool.shelf.ifBlank { "–" })
+                InfoRow("Fach", spool.compartment.ifBlank { "–" })
+            }
+        }
+
+        item {
+            InfoCard(title = "Artikel") {
+                InfoRow("Material", spool.material.ifBlank { "–" })
+                InfoRow("Hersteller", spool.manufacturer.ifBlank { "–" })
+                InfoRow("Artikelnummer", spool.articleNumber.ifBlank { "–" })
+                InfoRow("Farbe", spool.color.ifBlank { "–" })
+                InfoRow("Farbwert", spool.colorHex.ifBlank { "–" })
+                InfoRow("Dichte", formatDensity(spool.density))
+                InfoRow("Preis", spool.price.ifBlank { "–" })
+                InfoRow("Bezugsquelle", spool.source.ifBlank { "–" })
+            }
+        }
+
+        if (spool.note.isNotBlank()) {
+            item {
+                InfoCard(title = "Notizen") {
+                    Text(
+                        text = spool.note,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+        }
+
+        item { Spacer(Modifier.height(72.dp)) }
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        ),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.End,
+        )
+    }
+}
+
+@Composable
+private fun WeightDialog(
+    spool: Spool,
+    onDismiss: () -> Unit,
+    onSave: (measured: String, spoolWeight: String) -> Unit,
+) {
+    var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
+    var spoolWeight by remember { mutableStateOf(spool.spoolWeight?.toString().orEmpty()) }
+
+    val rest = measured.trim().toIntOrNull()?.let { m ->
+        spoolWeight.trim().toIntOrNull()?.let { s -> (m - s).coerceAtLeast(0) }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Gewicht erfassen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Wiege die volle Spule. Der Rest wird aus Messwert minus Leerspule berechnet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = measured,
+                    onValueChange = { measured = it.filter(Char::isDigit) },
+                    label = { Text("Messwert (g)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    value = spoolWeight,
+                    onValueChange = { spoolWeight = it.filter(Char::isDigit) },
+                    label = { Text("Leere Spule (g)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                HorizontalDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Rest",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = rest?.let { "$it g" } ?: "–",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(measured.trim(), spoolWeight.trim()) }) {
+                Text("Speichern")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+        },
+    )
+}
+
+@Composable
+private fun MissingState(
+    onRefresh: () -> Unit,
+    onCreate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Spule nicht gefunden",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "Die ID steht nicht in der Tabelle. Vielleicht wurde sie noch nicht angelegt.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(18.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onCreate) {
+                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Neu anlegen")
+            }
+            TextButton(onClick = onRefresh) {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Erneut laden")
+            }
+        }
+    }
+}

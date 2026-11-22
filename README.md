@@ -1,1 +1,323 @@
-# DruckWerk_Filamentverwaltung
+# DruckWerk Filament
+
+Android-App zur Verwaltung des Filamentbestands im Google-Sheet
+[DruckWerk Filamentverwaltung](https://docs.google.com/spreadsheets/d/1meYcRbc774-4PjgfArr2ZN8tx4-pWU0JfQP_TJ26z30/edit).
+
+Die App liest und schreibt direkt in das bestehende Sheet. Spulen werden über
+ihre aufgedruckte oder handgeschriebene **Spool ID** per Kamera erkannt –
+wahlweise als Barcode oder als Text (OCR). Alternativ ist die manuelle Eingabe
+möglich.
+
+- **Paket:** `de.druckwerk.filament`
+- **App-Name:** DruckWerk Filament
+- **minSdk:** 26 (Android 8.0) · **target/compileSdk:** 35
+- **Sprache:** Kotlin, Jetpack Compose, CameraX, ML Kit
+- **Backend:** Google Apps Script (`apps-script/Code.gs`)
+
+---
+
+## Funktionsumfang
+
+| Bereich | Funktion |
+| --- | --- |
+| Bestand | Liste aller Spulen mit Suche nach ID, Material, Hersteller, Farbe und Ort |
+| Filter | Schnellfilter nach Material |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
+| Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
+| Anlegen | Neue Spule mit Validierung der Pflichtfelder |
+| Bearbeiten | Stammdaten ändern |
+| Löschen | Mit Bestätigungsdialog |
+| Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
+| Einstellungen | Endpoint + Secret, Verbindungstest, Rücksetzen auf Build-Defaults |
+
+Das Feld **Rest (g)** ist im Sheet eine Formel (`M − L`). Die App liest den
+berechneten Wert und überschreibt die Formel nie. Beim Anlegen einer neuen
+Spule wird die Formel passend zur erkannten Spaltenposition gesetzt.
+
+---
+
+## Datenmodell
+
+Maßgeblich ist das **echte Sheet**, nicht das vereinfachte Schema aus dem
+Briefing. Die Kopfzeile steht in **Zeile 2**, die Daten beginnen in **Zeile 3**.
+Die App ermittelt die Spalten beim Start dynamisch über die Kopfzeile
+`Spool ID #` und ordnet alle weiteren Felder über ihre Bezeichnung zu. Dadurch
+funktioniert sie auch, wenn Spalten verschoben werden.
+
+| Spalte | Kopfzeile | App-Feld | Typ / Hinweis |
+| --- | --- | --- | --- |
+| A | `Spool ID #` | `id` | Schlüssel, z. B. `ID0001` |
+| B | `Material` | `material` | z. B. PLA, PETG, TPU |
+| C | `Hersteller` | `manufacturer` | |
+| D | `Artikelnummer` | `articleNumber` | |
+| E | `Farbe` | `color` | |
+| F | `Farbe HEX` | `colorHex` | z. B. `#F8DE00` |
+| G | `MIN (°C)` | `nozzleMin` | Düsentemperatur |
+| H | `MAX (°C)` | `nozzleMax` | Düsentemperatur |
+| I | `MIN (°C)` | `bedMin` | Bettemperatur |
+| J | `MAX (°C)` | `bedMax` | Bettemperatur |
+| K | `Dichte (g/cm³)` | `density` | Dezimalzahl |
+| L | `Spule (g)` | `spoolWeight` | Leergewicht |
+| M | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| N | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| O | `Ort` | `location` | |
+| P | `Regal` | `shelf` | |
+| Q | `Fach` | `compartment` | |
+| R | `Preis` | `price` | Text |
+| S | `Bezugsquelle` | `source` | |
+| T | `Notizen` | `note` | |
+
+Hinweis: Die beiden `MIN (°C)`/`MAX (°C)`-Paare werden über ihre Position
+unterschieden (Düse = Spalten G/H, Bett = Spalten I/J).
+
+---
+
+## Architektur
+
+```
+┌───────────────────────────── Android-App ─────────────────────────────┐
+│  Compose-UI (Inventory, Detail, Edit, Scan, Settings)                 │
+│        │                                                              │
+│  InventoryViewModel  ──  SettingsStore (SharedPreferences)            │
+│        │                                                              │
+│  RemoteInventoryRepository  ──  OkHttp + kotlinx.serialization        │
+└────────────────────────────────┬──────────────────────────────────────┘
+                                 │  HTTPS POST, JSON
+                                 ▼
+┌──────────────────────── Google Apps Script ───────────────────────────┐
+│  doPost / doGet → handle() → LockService                              │
+│  Aktionen: list · update · create · delete                            │
+│  dynamisches Spalten-Mapping über Kopfzeile                           │
+└────────────────────────────────┬──────────────────────────────────────┘
+                                 ▼
+                    Google Sheet „Tabellenblatt1“
+```
+
+### Projektstruktur
+
+```
+app/src/main/java/de/druckwerk/filament/
+├── MainActivity.kt
+├── InventoryViewModel.kt
+├── data/
+│   ├── Model.kt                 # Spool, RPC-Datentypen, withFields()
+│   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
+│   └── SettingsStore.kt         # Endpoint + Secret
+├── scan/
+│   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
+│   └── SpoolScanAnalyzer.kt     # ML Kit Barcode + OCR
+└── ui/                          # Compose-Screens
+apps-script/Code.gs              # Backend
+tools/mock-server.ps1            # lokaler Mock für Entwicklung
+```
+
+---
+
+## Backend einrichten (Google Apps Script)
+
+1. Google-Sheet öffnen → **Erweiterungen → Apps Script**.
+2. Inhalt von `apps-script/Code.gs` einfügen.
+3. Oben in der Datei `SECRET` durch ein **eigenes, zufälliges Secret**
+   (mindestens 40 Zeichen) ersetzen. Das Secret gehört **nicht** ins Git.
+4. **Bereitstellen → Neue Bereitstellung → Web-App**
+   - Ausführen als: **Ich**
+   - Zugriff: **Jeder** (die App authentifiziert sich über das Secret)
+5. Die angezeigte URL (endet auf `/exec`) in der App unter **Einstellungen**
+   eintragen – zusammen mit demselben Secret.
+6. Nach jeder Code-Änderung eine **neue Version** bereitstellen, sonst läuft
+   weiterhin die alte Version.
+
+Browser-Schnelltest:
+
+```
+https://script.google.com/macros/s/<DEPLOYMENT-ID>/exec?action=list&secret=<SECRET>
+```
+
+Unterstützte Aktionen: `list`, `update`, `create`, `delete`.
+
+---
+
+## App einrichten
+
+### Variante A: in der App (empfohlen für Testgeräte)
+
+**Einstellungen** öffnen → Endpoint und Secret eintragen → **Verbindung testen**.
+Die Werte werden in `SharedPreferences` gespeichert und haben Vorrang vor
+Build-Defaults.
+
+### Variante B: Build-Defaults über `local.properties`
+
+`local.properties` im Projektstamm (nicht in Git):
+
+```properties
+endpoint=https://script.google.com/macros/s/DEINE_DEPLOYMENT_ID/exec
+secret=DEIN_ZUFAELLIGES_SECRET
+```
+
+Diese Werte werden als `BuildConfig.ENDPOINT` / `BuildConfig.SECRET`
+eingebaut. In der App gespeicherte Werte überschreiben sie.
+
+---
+
+## Scannen
+
+Die Scan-Ansicht nutzt CameraX und analysiert Bilder mit ML Kit:
+
+- **Barcode-Scanner** für gedruckte Codes (z. B. QR, Code 128).
+- **Texterkennung (OCR)** für gedruckte oder handgeschriebene IDs.
+
+Erkannt werden IDs mit Präfix `ID`, z. B.:
+
+| Eingabe | Ergebnis |
+| --- | --- |
+| `ID0001` | `ID0001` |
+| `ID 0001` | `ID0001` |
+| `id0001` | `ID0001` |
+| `IDOOO1` (OCR: O statt 0) | `ID0001` |
+| `1D0001` (OCR: 1 statt I) | `ID0001` |
+| Barcode `0001` | `ID0001` |
+| Manuell `12` | `ID0012` |
+
+Häufige OCR-Verwechslungen (O/0, I/1, L/1, S/5, B/8, Z/2, G/6) werden
+korrigiert. Reine Zahlen ohne ID-Präfix werden im OCR-Text bewusst ignoriert,
+damit Temperaturen und Gewichte nicht als ID durchgehen. Bei Barcodes sind
+reine Ziffernfolgen erlaubt.
+
+Ein erkannter Treffer wird **nicht sofort** übernommen, sondern als Karte
+angezeigt und muss bestätigt werden. Schlägt die Erkennung fehl, kann die ID
+manuell eingegeben werden.
+
+**Berechtigung:** Die App fragt beim ersten Öffnen der Scan-Ansicht nach der
+Kamera-Berechtigung. Ohne Berechtigung bleibt die manuelle Eingabe nutzbar.
+
+---
+
+## Build & Installation
+
+Voraussetzungen: JDK 17, Android SDK 35, USB-Debugging am Gerät.
+
+```powershell
+# Debug-APK bauen
+.\gradlew.bat assembleDebug
+
+# Unit-Tests
+.\gradlew.bat testDebugUnitTest
+
+# Auf verbundenes Gerät installieren
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+APK-Pfad: `app\build\outputs\apk\debug\app-debug.apk`
+
+Für Release-Builds muss ein eigener Signing-Key hinterlegt werden (siehe
+`app/build.gradle.kts`); aktuell ist nur der Debug-Build konfiguriert.
+
+---
+
+## Lokaler Mock-Server (Entwicklung)
+
+`tools/mock-server.ps1` simuliert das Apps-Script-Backend mit Beispieldaten.
+Kein Internetzugang nötig, das echte Sheet bleibt unberührt.
+
+```powershell
+# Terminal 1: Mock starten (Port 8080, Secret "testsecret")
+powershell -ExecutionPolicy Bypass -File tools\mock-server.ps1
+
+# Terminal 2: Port aufs Gerät weiterleiten und App installieren
+adb reverse tcp:8080 tcp:8080
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+In der App unter **Einstellungen**:
+
+- Endpoint: `http://127.0.0.1:8080/exec`
+- Secret: `testsecret`
+
+Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
+(`app/src/debug/AndroidManifest.xml`). Der Release-Build bleibt HTTPS-only.
+
+---
+
+## Sicherheit
+
+- Das Secret wird serverseitig geprüft und liegt **nicht** im Repository.
+- Schreibzugriffe laufen über `LockService`, damit parallele Änderungen nicht
+  zu Datenverlust führen.
+- Die Web-App ist öffentlich erreichbar; der Schutz besteht ausschließlich aus
+  dem Secret. Es sollte lang und zufällig sein und nicht geteilt werden.
+- Das Secret liegt auf dem Gerät in `SharedPreferences` (nicht verschlüsselt).
+  Für höhere Anforderungen wäre `EncryptedSharedPreferences` sinnvoll.
+- Das Sheet sollte nach der Einrichtung **nicht mehr für „Jeder mit dem Link“
+  freigegeben** sein. Die Web-App läuft mit den Rechten des bereitstellenden
+  Kontos; andere Personen brauchen keinen direkten Sheet-Zugriff.
+
+---
+
+## Tests
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
+Getestet wird der `SpoolIdParser` (6 Tests): gedruckte IDs, Leerzeichen,
+OCR-Verwechslungen, ignorierte Zahlen, Barcodes und manuelle Eingabe.
+
+---
+
+## Troubleshooting
+
+### `{"ok":false,"error":"unauthorized"}`
+
+Das in der App gespeicherte Secret stimmt nicht mit `SECRET` im Apps Script
+überein. Ursache ist meist eine Änderung des Secrets nach der App-Einrichtung
+oder eine veraltete Bereitstellung.
+
+1. Aktuelles `SECRET` im Apps Script prüfen.
+2. Denselben Wert in der App unter **Einstellungen** eintragen.
+3. Bei Code-Änderungen eine **neue Bereitstellung** erzeugen.
+
+### `{"ok":false,"error":"secret not configured"}`
+
+`SECRET` steht noch auf dem Platzhalter. Eigenes Secret setzen und neu
+bereitstellen.
+
+### Leere Felder / Deserialisierungsfehler
+
+Leere Sheet-Zellen können als `null` ankommen. Der Client nutzt
+`coerceInputValues = true`, sodass String-Felder auf `""` und Zahlen auf ihre
+Defaults fallen.
+
+### Kamera erkennt nichts
+
+- Auf ausreichend Licht und Schärfe achten.
+- ID möglichst vollständig und gerade im Rahmen positionieren.
+- Handschriftliche IDs werden per OCR erkannt; bei sehr unleserlicher
+  Handschrift die manuelle Eingabe verwenden.
+- Kamera-Berechtigung prüfen (Android-Einstellungen → Apps → DruckWerk
+  Filament → Berechtigungen).
+
+### Installation schlägt fehl
+
+Das Gerät muss entsperrt sein, wenn „Installieren über USB“ aktiv ist. Bei
+Xiaomi/HyperOS zusätzlich USB-Debugging (Sicherheitseinstellungen) erlauben.
+
+---
+
+## Bekannte offene Punkte
+
+- **Secret-Abgleich:** Das zuletzt auf dem Testgerät hinterlegte Secret wurde
+  vom Backend mit `unauthorized` abgelehnt. Secret in App und Apps Script
+  angleichen (siehe Troubleshooting).
+- **Sheet-Freigabe:** Nach erfolgreicher Einrichtung auf „Betrachter“
+  einschränken.
+- **Release-Signierung:** Keystore und Signing-Config fehlen noch.
+- **Rest-Formel:** Die App schreibt `Rest (g)` nicht, sondern liest den
+  berechneten Wert. Beim Anlegen wird die Formel einmalig gesetzt.
+
+---
+
+## Lizenz / Herkunft
+
+Internes Projekt der DruckWerk-Filamentverwaltung. Das Briefing liegt unter
+`docs/BESTAND_APP_BRIEFING.md`; bei Abweichungen gilt das reale Sheet-Schema
+in diesem README.

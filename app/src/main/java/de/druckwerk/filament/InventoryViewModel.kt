@@ -1,0 +1,192 @@
+package de.druckwerk.filament
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import de.druckwerk.filament.data.InventoryRepository
+import de.druckwerk.filament.data.RemoteInventoryRepository
+import de.druckwerk.filament.data.SettingsStore
+import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.friendlyMessage
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class UiState(
+    val spools: List<Spool> = emptyList(),
+    val loading: Boolean = false,
+    val configured: Boolean = false,
+    val testing: Boolean = false,
+    val testResult: String? = null,
+    val error: String? = null,
+    val message: String? = null,
+)
+
+class InventoryViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val settings = SettingsStore(app)
+    private val repo: InventoryRepository = RemoteInventoryRepository(settings)
+
+    private val _state = MutableStateFlow(UiState(configured = settings.isConfigured))
+    val state: StateFlow<UiState> = _state.asStateFlow()
+
+    init {
+        if (settings.isConfigured) refresh()
+    }
+
+    fun find(id: String): Spool? =
+        _state.value.spools.firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+    fun currentEndpoint(): String = settings.endpoint
+
+    fun currentSecret(): String = settings.secret
+
+    fun refresh() {
+        if (!settings.isConfigured) {
+            _state.update { it.copy(configured = false, loading = false) }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            runCatching { repo.list() }
+                .onSuccess { list ->
+                    _state.update {
+                        it.copy(
+                            spools = list.sortedForDisplay(),
+                            loading = false,
+                            configured = true,
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loading = false, error = e.friendlyMessage()) }
+                }
+        }
+    }
+
+    /** Optimistisch: sofort lokal ändern, bei Serverfehler zurückrollen. */
+    fun updateSpool(id: String, fields: Map<String, String>, onSaved: (() -> Unit)? = null) {
+        val before = _state.value.spools
+        _state.update { current ->
+            current.copy(
+                spools = current.spools.map { spool ->
+                    if (spool.id.equals(id, ignoreCase = true)) spool.withFields(fields) else spool
+                },
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { repo.update(id, fields) }
+                .onSuccess {
+                    _state.update { it.copy(message = "Änderungen gespeichert") }
+                    onSaved?.invoke()
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(spools = before, error = e.friendlyMessage()) }
+                }
+        }
+    }
+
+    fun createSpool(id: String, fields: Map<String, String>, onCreated: (String) -> Unit) {
+        viewModelScope.launch {
+            _state.update { it.copy(loading = true, error = null) }
+            runCatching { repo.create(id, fields) }
+                .onSuccess { newId ->
+                    val list = runCatching { repo.list() }.getOrDefault(_state.value.spools)
+                    _state.update {
+                        it.copy(
+                            spools = list.sortedForDisplay(),
+                            loading = false,
+                            message = "Spule $newId angelegt",
+                        )
+                    }
+                    onCreated(newId)
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loading = false, error = e.friendlyMessage()) }
+                }
+        }
+    }
+
+    fun deleteSpool(id: String, onDeleted: () -> Unit) {
+        val before = _state.value.spools
+        _state.update { current ->
+            current.copy(
+                spools = current.spools.filterNot { it.id.equals(id, ignoreCase = true) },
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { repo.delete(id) }
+                .onSuccess {
+                    _state.update { it.copy(message = "Spule $id gelöscht") }
+                    onDeleted()
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(spools = before, error = e.friendlyMessage()) }
+                }
+        }
+    }
+
+    fun saveSettings(endpoint: String, secret: String) {
+        settings.endpoint = endpoint
+        settings.secret = secret
+        _state.update {
+            it.copy(
+                configured = settings.isConfigured,
+                testResult = null,
+                error = null,
+            )
+        }
+        if (settings.isConfigured) refresh()
+    }
+
+    fun testConnection(endpoint: String, secret: String) {
+        settings.endpoint = endpoint
+        settings.secret = secret
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    testing = true,
+                    testResult = null,
+                    configured = settings.isConfigured,
+                )
+            }
+            runCatching { repo.list() }
+                .onSuccess { list ->
+                    _state.update {
+                        it.copy(
+                            testing = false,
+                            spools = list.sortedForDisplay(),
+                            configured = true,
+                            testResult = "Verbindung OK – ${list.size} Spule(n) in der Tabelle gefunden.",
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            testing = false,
+                            testResult = "Fehler: ${e.friendlyMessage()}",
+                        )
+                    }
+                }
+        }
+    }
+
+    fun clearError() = _state.update { it.copy(error = null) }
+    fun clearMessage() = _state.update { it.copy(message = null) }
+    fun clearTestResult() = _state.update { it.copy(testResult = null) }
+}
+
+private fun List<Spool>.sortedForDisplay(): List<Spool> =
+    sortedWith(
+        compareBy(
+            { it.material.lowercase() },
+            { it.color.lowercase() },
+            { it.manufacturer.lowercase() },
+            { it.id.lowercase() },
+        ),
+    )

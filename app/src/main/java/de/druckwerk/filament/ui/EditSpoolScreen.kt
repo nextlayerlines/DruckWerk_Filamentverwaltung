@@ -1,0 +1,414 @@
+package de.druckwerk.filament.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.scan.SpoolIdParser
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EditSpoolScreen(
+    existing: Spool?,
+    initialId: String,
+    isNew: Boolean,
+    onBack: () -> Unit,
+    onSave: (id: String, fields: Map<String, String>) -> Unit,
+) {
+    val form = remember(existing?.id, initialId) { SpoolForm(existing, initialId) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun save() {
+        error = null
+        val id = if (isNew) SpoolIdParser.normalizeManual(form.id) else existing?.id
+        if (id.isNullOrBlank()) {
+            error = "Bitte eine Spool-ID wie ID0001 eingeben."
+            return
+        }
+        if (form.material.isBlank()) {
+            error = "Bitte ein Material angeben (z. B. PLA, PETG)."
+            return
+        }
+        if (form.colorHex.isNotBlank() && parseHexColor(form.colorHex) == null) {
+            error = "Der Farbwert muss ein Hex-Wert sein, z. B. #F8DE00."
+            return
+        }
+        val intFields = listOf(
+            "Düse MIN" to form.nozzleMin,
+            "Düse MAX" to form.nozzleMax,
+            "Bett MIN" to form.bedMin,
+            "Bett MAX" to form.bedMax,
+            "Leere Spule" to form.spoolWeight,
+            "Messwert" to form.measuredWeight,
+        )
+        val badInt = intFields.firstOrNull { (_, value) ->
+            value.isNotBlank() && value.trim().toIntOrNull() == null
+        }
+        if (badInt != null) {
+            error = "${badInt.first}: bitte eine ganze Zahl eingeben."
+            return
+        }
+        if (form.density.isNotBlank() &&
+            form.density.trim().replace(',', '.').toDoubleOrNull() == null
+        ) {
+            error = "Dichte: bitte eine Zahl eingeben, z. B. 1,24."
+            return
+        }
+        onSave(id, form.toFields())
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(if (isNew) "Neue Spule" else "Spule bearbeiten")
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            Surface(tonalElevation = 3.dp) {
+                Column(
+                    modifier = Modifier
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                ) {
+                    error?.let {
+                        Text(
+                            text = it,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Button(
+                        onClick = { save() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                    ) {
+                        Text(if (isNew) "Spule anlegen" else "Speichern")
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                Section("Identifikation") {
+                    FormField(
+                        label = "Spool-ID",
+                        value = form.id,
+                        onValueChange = { form.id = it.uppercase() },
+                        enabled = isNew,
+                        helper = if (isNew) "z. B. ID0001 – wird beim Speichern normalisiert." else null,
+                    )
+                    FormField(
+                        label = "Material",
+                        value = form.material,
+                        onValueChange = { form.material = it },
+                        helper = "PLA, PETG, ABS, TPU …",
+                    )
+                    FormField(
+                        label = "Hersteller",
+                        value = form.manufacturer,
+                        onValueChange = { form.manufacturer = it },
+                    )
+                    FormField(
+                        label = "Artikelnummer",
+                        value = form.articleNumber,
+                        onValueChange = { form.articleNumber = it },
+                    )
+                }
+            }
+
+            item {
+                Section("Farbe") {
+                    FormField(
+                        label = "Farbe",
+                        value = form.color,
+                        onValueChange = { form.color = it },
+                        helper = "z. B. gelb, schwarz, transparent",
+                    )
+                    FormField(
+                        label = "Farbe HEX",
+                        value = form.colorHex,
+                        onValueChange = { form.colorHex = it.uppercase() },
+                        helper = "#F8DE00",
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ColorSwatch(form.colorHex, size = 36.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = if (parseHexColor(form.colorHex) != null) {
+                                "Farbvorschau"
+                            } else {
+                                "Kein gültiger Hex-Wert"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item {
+                Section("Temperaturen (°C)") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Düse MIN",
+                            value = form.nozzleMin,
+                            onValueChange = { form.nozzleMin = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Düse MAX",
+                            value = form.nozzleMax,
+                            onValueChange = { form.nozzleMax = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Bett MIN",
+                            value = form.bedMin,
+                            onValueChange = { form.bedMin = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Bett MAX",
+                            value = form.bedMax,
+                            onValueChange = { form.bedMax = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Section("Gewichte") {
+                    FormField(
+                        label = "Dichte (g/cm³)",
+                        value = form.density,
+                        onValueChange = { form.density = it },
+                        keyboardType = KeyboardType.Decimal,
+                        helper = "z. B. 1,24",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Leere Spule (g)",
+                            value = form.spoolWeight,
+                            onValueChange = { form.spoolWeight = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Messwert (g)",
+                            value = form.measuredWeight,
+                            onValueChange = { form.measuredWeight = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    val rest = form.measuredWeight.trim().toIntOrNull()?.let { m ->
+                        form.spoolWeight.trim().toIntOrNull()?.let { s -> (m - s).coerceAtLeast(0) }
+                    }
+                    Text(
+                        text = "Rest: ${rest?.let { "$it g" } ?: "–"} (wird im Sheet berechnet)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            item {
+                Section("Lagerort") {
+                    FormField(
+                        label = "Ort",
+                        value = form.location,
+                        onValueChange = { form.location = it },
+                        helper = "z. B. Lager, Regal, Kiste",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Regal",
+                            value = form.shelf,
+                            onValueChange = { form.shelf = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Fach",
+                            value = form.compartment,
+                            onValueChange = { form.compartment = it },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Section("Bezug") {
+                    FormField(
+                        label = "Preis",
+                        value = form.price,
+                        onValueChange = { form.price = it },
+                    )
+                    FormField(
+                        label = "Bezugsquelle",
+                        value = form.source,
+                        onValueChange = { form.source = it },
+                    )
+                }
+            }
+
+            item {
+                Section("Notizen") {
+                    OutlinedTextField(
+                        value = form.note,
+                        onValueChange = { form.note = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Notizen") },
+                        minLines = 3,
+                    )
+                }
+            }
+
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            content()
+        }
+    }
+}
+
+@Composable
+private fun FormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    helper: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(label) },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        supportingText = helper?.let { { Text(it) } },
+    )
+}
+
+private class SpoolForm(existing: Spool?, initialId: String) {
+    var id by mutableStateOf(existing?.id ?: initialId)
+    var material by mutableStateOf(existing?.material.orEmpty())
+    var manufacturer by mutableStateOf(existing?.manufacturer.orEmpty())
+    var articleNumber by mutableStateOf(existing?.articleNumber.orEmpty())
+    var color by mutableStateOf(existing?.color.orEmpty())
+    var colorHex by mutableStateOf(existing?.colorHex.orEmpty())
+    var nozzleMin by mutableStateOf(existing?.nozzleMin?.toString().orEmpty())
+    var nozzleMax by mutableStateOf(existing?.nozzleMax?.toString().orEmpty())
+    var bedMin by mutableStateOf(existing?.bedMin?.toString().orEmpty())
+    var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
+    var density by mutableStateOf(existing?.density?.toString().orEmpty())
+    var spoolWeight by mutableStateOf(existing?.spoolWeight?.toString().orEmpty())
+    var measuredWeight by mutableStateOf(existing?.measuredWeight?.toString().orEmpty())
+    var location by mutableStateOf(existing?.location.orEmpty())
+    var shelf by mutableStateOf(existing?.shelf.orEmpty())
+    var compartment by mutableStateOf(existing?.compartment.orEmpty())
+    var price by mutableStateOf(existing?.price.orEmpty())
+    var source by mutableStateOf(existing?.source.orEmpty())
+    var note by mutableStateOf(existing?.note.orEmpty())
+
+    fun toFields(): Map<String, String> = mapOf(
+        "material" to material.trim(),
+        "manufacturer" to manufacturer.trim(),
+        "articleNumber" to articleNumber.trim(),
+        "color" to color.trim(),
+        "colorHex" to colorHex.trim(),
+        "nozzleMin" to nozzleMin.trim(),
+        "nozzleMax" to nozzleMax.trim(),
+        "bedMin" to bedMin.trim(),
+        "bedMax" to bedMax.trim(),
+        "density" to density.trim().replace(',', '.'),
+        "spoolWeight" to spoolWeight.trim(),
+        "measuredWeight" to measuredWeight.trim(),
+        "location" to location.trim(),
+        "shelf" to shelf.trim(),
+        "compartment" to compartment.trim(),
+        "price" to price.trim(),
+        "source" to source.trim(),
+        "note" to note,
+    )
+}

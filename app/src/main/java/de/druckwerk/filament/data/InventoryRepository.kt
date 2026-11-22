@@ -1,0 +1,119 @@
+package de.druckwerk.filament.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
+
+interface InventoryRepository {
+    suspend fun list(): List<Spool>
+    suspend fun update(id: String, fields: Map<String, String>)
+    suspend fun create(id: String, fields: Map<String, String>): String
+    suspend fun delete(id: String)
+}
+
+/**
+ * Die einzige Stelle, die das Apps-Script-Backend kennt.
+ * Ein späterer Wechsel auf OAuth/Sheets-API betrifft nur diese Klasse.
+ */
+class RemoteInventoryRepository(
+    private val settings: SettingsStore,
+    private val client: OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(40, TimeUnit.SECONDS)
+        .writeTimeout(40, TimeUnit.SECONDS)
+        .build(),
+) : InventoryRepository {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        explicitNulls = false
+        // Leere Sheet-Zellen können als null ankommen. Für String-Felder
+        // soll dann der Default (leerer String) verwendet werden.
+        coerceInputValues = true
+    }
+
+    private suspend fun rpc(request: RpcRequest): RpcResponse = withContext(Dispatchers.IO) {
+        val endpoint = settings.endpoint.trim()
+        val secret = settings.secret.trim()
+        if (endpoint.isBlank() || secret.isBlank()) {
+            error("Noch nicht verbunden. Bitte Endpoint und Secret in den Einstellungen eintragen.")
+        }
+
+        val payload = json.encodeToString(RpcRequest.serializer(), request.copy(secret = secret))
+        val body = payload.toRequestBody("application/json; charset=utf-8".toMediaType())
+        val httpRequest = Request.Builder()
+            .url(endpoint)
+            .post(body)
+            .build()
+
+        try {
+            client.newCall(httpRequest).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    error(
+                        "Server antwortet mit HTTP ${response.code}. " +
+                            "Prüfe, ob die URL auf /exec endet und der Zugriff auf \"Jeder\" steht.",
+                    )
+                }
+                val parsed = try {
+                    json.decodeFromString(RpcResponse.serializer(), text)
+                } catch (_: Exception) {
+                    error(
+                        "Die Antwort ist kein gültiges JSON. " +
+                            "Prüfe Deployment, Secret und ob die Web-App als \"Jeder\" freigegeben ist.",
+                    )
+                }
+                if (!parsed.ok) error(friendlyServerError(parsed.error))
+                parsed
+            }
+        } catch (e: IllegalArgumentException) {
+            error("Die Endpoint-URL ist ungültig. Sie muss mit https:// beginnen und auf /exec enden.")
+        }
+    }
+
+    override suspend fun list(): List<Spool> =
+        rpc(RpcRequest(secret = "", action = "list")).spools
+
+    override suspend fun update(id: String, fields: Map<String, String>) {
+        rpc(RpcRequest(secret = "", action = "update", id = id, fields = fields))
+    }
+
+    override suspend fun create(id: String, fields: Map<String, String>): String =
+        rpc(RpcRequest(secret = "", action = "create", id = id, fields = fields)).id
+            ?: error("Der Server hat keine Spool-ID zurückgegeben.")
+
+    override suspend fun delete(id: String) {
+        rpc(RpcRequest(secret = "", action = "delete", id = id))
+    }
+
+    private fun friendlyServerError(error: String?): String = when (error) {
+        "unauthorized" -> "Secret stimmt nicht (unauthorized). Bitte in den Einstellungen prüfen."
+        "busy" -> "Die Tabelle ist gerade belegt. Bitte kurz warten und erneut versuchen."
+        "not found" -> "Diese Spool-ID wurde in der Tabelle nicht gefunden."
+        "id already exists" -> "Diese Spool-ID existiert bereits."
+        "id required" -> "Bitte eine Spool-ID angeben."
+        "invalid id" -> "Ungültige Spool-ID. Erlaubt sind Buchstaben, Zahlen, - und _."
+        "header not found" -> "Im Sheet wurde die Kopfzeile \"Spool ID #\" nicht gefunden."
+        "secret not configured" -> "Im Apps-Script ist noch kein Secret eingetragen."
+        else -> error ?: "Unbekannter Serverfehler."
+    }
+}
+
+fun Throwable.friendlyMessage(): String = when (this) {
+    is UnknownHostException -> "Keine Internetverbindung."
+    is SocketTimeoutException -> "Der Server antwortet nicht (Timeout)."
+    is SSLException -> "Sichere Verbindung fehlgeschlagen."
+    is IOException -> message ?: "Netzwerkfehler."
+    else -> message ?: "Unbekannter Fehler."
+}

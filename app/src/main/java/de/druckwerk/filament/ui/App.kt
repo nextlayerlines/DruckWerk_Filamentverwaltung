@@ -1,0 +1,177 @@
+package de.druckwerk.filament.ui
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import de.druckwerk.filament.InventoryViewModel
+
+@Composable
+fun App(vm: InventoryViewModel = viewModel()) {
+    val navController = rememberNavController()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            snackbar.showSnackbar(it)
+            vm.clearError()
+        }
+    }
+    LaunchedEffect(state.message) {
+        state.message?.let {
+            snackbar.showSnackbar(it)
+            vm.clearMessage()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        NavHost(navController = navController, startDestination = "inventory") {
+
+            composable("inventory") {
+                InventoryScreen(
+                    state = state,
+                    onRefresh = vm::refresh,
+                    onScan = { navController.navigate("scan") },
+                    onAdd = { navController.navigate("create") },
+                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    onSettings = { navController.navigate("settings") },
+                )
+            }
+
+            composable("scan") {
+                ScanScreen(
+                    onBack = { navController.popBackStack() },
+                    findSpool = { id -> state.spools.firstOrNull { it.id.equals(id, true) } },
+                    onScanned = { id ->
+                        val exists = state.spools.any { it.id.equals(id, true) }
+                        if (exists) {
+                            navController.navigate("detail/${Uri.encode(id)}") {
+                                popUpTo("scan") { inclusive = true }
+                            }
+                        } else {
+                            navController.navigate("create?scanned=${Uri.encode(id)}") {
+                                popUpTo("scan") { inclusive = true }
+                            }
+                        }
+                    },
+                )
+            }
+
+            composable(
+                route = "detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val id = entry.arguments?.getString("id").orEmpty()
+                val spool = state.spools.firstOrNull { it.id.equals(id, true) }
+                DetailScreen(
+                    spool = spool,
+                    loading = state.loading,
+                    onBack = { navController.popBackStack() },
+                    onRefresh = vm::refresh,
+                    onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
+                    onSaveWeight = { measured, spoolWeight ->
+                        vm.updateSpool(
+                            id,
+                            mapOf(
+                                "measuredWeight" to measured,
+                                "spoolWeight" to spoolWeight,
+                            ),
+                        )
+                    },
+                    onDelete = {
+                        vm.deleteSpool(id) {
+                            navController.popBackStack("inventory", inclusive = false)
+                        }
+                    },
+                    onCreateMissing = {
+                        navController.navigate("create?scanned=${Uri.encode(id)}") {
+                            popUpTo("inventory")
+                        }
+                    },
+                )
+            }
+
+            composable(
+                route = "edit/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+            ) { entry ->
+                val id = entry.arguments?.getString("id").orEmpty()
+                val spool = state.spools.firstOrNull { it.id.equals(id, true) }
+                if (spool == null) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    EditSpoolScreen(
+                        existing = spool,
+                        initialId = spool.id,
+                        isNew = false,
+                        onBack = { navController.popBackStack() },
+                        onSave = { _, fields ->
+                            vm.updateSpool(spool.id, fields) { navController.popBackStack() }
+                        },
+                    )
+                }
+            }
+
+            composable(
+                route = "create?scanned={scanned}",
+                arguments = listOf(
+                    navArgument("scanned") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) { entry ->
+                val scanned = entry.arguments?.getString("scanned").orEmpty()
+                EditSpoolScreen(
+                    existing = null,
+                    initialId = scanned,
+                    isNew = true,
+                    onBack = { navController.popBackStack() },
+                    onSave = { id, fields ->
+                        vm.createSpool(id, fields) { newId ->
+                            navController.navigate("detail/${Uri.encode(newId)}") {
+                                popUpTo("inventory")
+                            }
+                        }
+                    },
+                )
+            }
+
+            composable("settings") {
+                SettingsScreen(
+                    state = state,
+                    initialEndpoint = vm.currentEndpoint(),
+                    initialSecret = vm.currentSecret(),
+                    onBack = { navController.popBackStack() },
+                    onSave = { endpoint, secret ->
+                        vm.saveSettings(endpoint, secret)
+                        navController.popBackStack()
+                    },
+                    onTest = vm::testConnection,
+                    onClearTest = vm::clearTestResult,
+                )
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
