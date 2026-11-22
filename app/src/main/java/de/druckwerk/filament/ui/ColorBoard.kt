@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -80,8 +81,18 @@ fun ColorBoard(
             .groupBy { it.material.ifBlank { "Ohne Material" } }
             .toSortedMap(String.CASE_INSENSITIVE_ORDER)
     }
+    // Doppel-Tipp irgendwo auf der Fläche setzt auf die Standardgröße zurück.
+    val updateColumns by rememberUpdatedState(onColumnsChange)
 
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                // Karten behandeln ihren eigenen Doppel-Tipp; hier kommen
+                // Überschriften, Lücken und freie Flächen an.
+                detectTapGestures(onDoubleTap = { updateColumns(DEFAULT_CARD_COLUMNS) })
+            },
+    ) {
         // Ohne Zoom 4–5 Karten nebeneinander auf dem Handy, mehr auf Tablets.
         val autoColumns = ((maxWidth + 8.dp) / 76.dp).toInt()
             .coerceIn(3, 6)
@@ -91,7 +102,6 @@ fun ColorBoard(
             autoColumns
         }
         val currentColumns by rememberUpdatedState(effectiveColumns)
-        val updateColumns by rememberUpdatedState(onColumnsChange)
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(effectiveColumns),
