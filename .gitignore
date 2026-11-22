@@ -13,6 +13,9 @@ captures/
 # Local configuration – contains endpoint + secret
 local.properties
 
+# Local Apps Script copy with the real secret
+apps-script/*.local.gs
+
 # OS
 .DS_Store
 Thumbs.db

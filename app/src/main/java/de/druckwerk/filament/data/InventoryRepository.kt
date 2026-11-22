@@ -113,7 +113,7 @@ class RemoteInventoryRepository(
         "id already exists" -> "Diese Spool-ID existiert bereits."
         "id required" -> "Bitte eine Spool-ID angeben."
         "invalid id" -> "Ungültige Spool-ID. Erlaubt sind Buchstaben, Zahlen, - und _."
-        "header not found" -> "Im Sheet wurde die Kopfzeile \"Spool ID #\" nicht gefunden."
+        "header not found" -> "Im Sheet fehlt die Kopfzeile \"Spool ID #\". Bitte in den Einstellungen „Tabelle vorbereiten“ ausführen – dafür muss das Apps-Script aktuell bereitgestellt sein."
         "secret not configured" -> "Im Apps-Script ist noch kein Secret eingetragen."
         "sheet not empty" -> "Das Blatt ist nicht leer. Bitte ein leeres Blatt verwenden oder die Kopfzeile manuell setzen."
         else -> error ?: "Unbekannter Serverfehler."
