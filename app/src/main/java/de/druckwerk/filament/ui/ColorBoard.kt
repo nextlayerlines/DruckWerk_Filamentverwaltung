@@ -1,8 +1,9 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +53,9 @@ private const val REST_REFERENCE_GRAMS = 1000f
 /** Grenzen für die Kartengröße beim Zoomen. */
 internal const val MIN_CARD_COLUMNS = 2
 internal const val MAX_CARD_COLUMNS = 8
+
+/** Standardgröße, auf die ein Doppel-Tipp zurücksetzt. */
+internal const val DEFAULT_CARD_COLUMNS = 5
 
 /** Erlaubt die Kartengröße per Zwei-Finger-Zoom. */
 internal fun zoomedColumnCount(baseline: Int, zoom: Float): Int {
@@ -132,7 +136,11 @@ fun ColorBoard(
                     ),
                     key = { it.id },
                 ) { spool ->
-                    ColorCard(spool = spool, onClick = { onOpen(spool.id) })
+                    ColorCard(
+                        spool = spool,
+                        onClick = { onOpen(spool.id) },
+                        onDoubleClick = { onColumnsChange(DEFAULT_CARD_COLUMNS) },
+                    )
                 }
             }
         }
@@ -167,8 +175,13 @@ private fun ColorGroupHeader(material: String, spools: List<Spool>) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ColorCard(spool: Spool, onClick: () -> Unit) {
+private fun ColorCard(
+    spool: Spool,
+    onClick: () -> Unit,
+    onDoubleClick: () -> Unit,
+) {
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
     val description = listOf(
@@ -191,7 +204,11 @@ private fun ColorCard(spool: Spool, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
                 shape = shape,
             )
-            .clickable(onClickLabel = "Details öffnen", onClick = onClick)
+            .combinedClickable(
+                onClickLabel = "Details öffnen",
+                onDoubleClick = onDoubleClick,
+                onClick = onClick,
+            )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
