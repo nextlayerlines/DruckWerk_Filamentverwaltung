@@ -19,7 +19,7 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort |
+| Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf 5 pro Reihe zurück; Tippen öffnet die Details |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |

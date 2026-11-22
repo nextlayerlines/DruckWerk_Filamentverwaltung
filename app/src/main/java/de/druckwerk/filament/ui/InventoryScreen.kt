@@ -90,6 +90,7 @@ fun InventoryScreen(
                 spool.material,
                 spool.manufacturer,
                 spool.color,
+                colorSearchText(spool.color),
                 spool.articleNumber,
                 spool.location,
                 spool.shelf,
