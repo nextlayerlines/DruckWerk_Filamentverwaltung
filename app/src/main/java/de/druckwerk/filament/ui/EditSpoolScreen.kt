@@ -77,8 +77,28 @@ fun EditSpoolScreen(
             error = "Bitte ein Material angeben (z. B. PLA, PETG)."
             return
         }
-        if (form.colorHex.isNotBlank() && parseHexColor(form.colorHex) == null) {
+        if (form.manufacturer.isBlank()) {
+            error = "Bitte einen Hersteller angeben."
+            return
+        }
+        if (form.color.isBlank()) {
+            error = "Bitte eine Farbe angeben."
+            return
+        }
+        if (form.colorHex.isBlank()) {
+            error = "Bitte einen Farbwert angeben, z. B. #F8DE00."
+            return
+        }
+        if (parseHexColor(form.colorHex) == null) {
             error = "Der Farbwert muss ein Hex-Wert sein, z. B. #F8DE00."
+            return
+        }
+        if (form.spoolWeight.isBlank()) {
+            error = "Bitte das Gewicht der leeren Spule angeben."
+            return
+        }
+        if (form.measuredWeight.isBlank()) {
+            error = "Bitte den Messwert angeben."
             return
         }
         val intFields = listOf(
@@ -178,11 +198,13 @@ fun EditSpoolScreen(
                         value = form.material,
                         onValueChange = { form.material = it },
                         helper = "PLA, PETG, ABS, TPU …",
+                        required = true,
                     )
                     FormField(
                         label = "Hersteller",
                         value = form.manufacturer,
                         onValueChange = { form.manufacturer = it },
+                        required = true,
                     )
                     FormField(
                         label = "Artikelnummer",
@@ -199,12 +221,14 @@ fun EditSpoolScreen(
                         value = form.color,
                         onValueChange = { form.color = it },
                         helper = "z. B. gelb, schwarz, transparent",
+                        required = true,
                     )
                     FormField(
                         label = "Farbe HEX",
                         value = form.colorHex,
                         onValueChange = { form.colorHex = it.uppercase() },
                         helper = "#F8DE00",
+                        required = true,
                         trailingIcon = {
                             IconButton(onClick = { showColorPicker = true }) {
                                 Icon(
@@ -281,6 +305,7 @@ fun EditSpoolScreen(
                             onValueChange = { form.spoolWeight = it.filter(Char::isDigit) },
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
+                            required = true,
                         )
                         FormField(
                             label = "Messwert (g)",
@@ -288,6 +313,7 @@ fun EditSpoolScreen(
                             onValueChange = { form.measuredWeight = it.filter(Char::isDigit) },
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
+                            required = true,
                         )
                     }
                     val rest = form.measuredWeight.trim().toIntOrNull()?.let { m ->
@@ -429,13 +455,14 @@ private fun FormField(
     enabled: Boolean = true,
     helper: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
+    required: Boolean = false,
     trailingIcon: (@Composable () -> Unit)? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        label = { Text(label) },
+        label = { Text(if (required) "$label *" else label) },
         enabled = enabled,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

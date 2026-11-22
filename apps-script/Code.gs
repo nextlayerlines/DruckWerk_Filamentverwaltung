@@ -387,14 +387,13 @@ function create_(sheet, req) {
   const targetRow = sheet.getLastRow() + 1;
   sheet.getRange(targetRow, 1, 1, width).setValues([row]);
 
-  // Rest (g) als Formel, damit sie auch beim direkten Bearbeiten im Sheet stimmt.
+  // Rest (g) als einfache Differenz, damit sie auch beim direkten
+  // Bearbeiten im Sheet korrekt weiterrechnet.
   const measuredCol = colLetter_(meta.cols.measuredWeight + 1);
   const spoolCol = colLetter_(meta.cols.spoolWeight + 1);
   const restCol = meta.cols.remainingWeight + 1;
   sheet.getRange(targetRow, restCol).setFormula(
-    '=IF(AND(ISNUMBER(' + measuredCol + targetRow + '),ISNUMBER(' +
-    spoolCol + targetRow + ')),' +
-    measuredCol + targetRow + '-' + spoolCol + targetRow + ',"")'
+    '=' + measuredCol + targetRow + '-' + spoolCol + targetRow
   );
 
   return { ok: true, id: id };
