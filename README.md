@@ -185,6 +185,12 @@ Unter **Einstellungen → Darstellung** lässt sich wählen:
 Die Auswahl wird in den App-Einstellungen gespeichert und gilt sofort für die
 gesamte App.
 
+Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
+Es wird passend zum Theme eingefärbt: im Hellmodus dunkles Teal, im Dunkelmodus
+Mint. Die Datei liegt unter
+`app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und kann durch ein
+anderes transparentes WebP/PNG ersetzt werden.
+
 ### Farbpicker
 
 Beim Anlegen oder Bearbeiten einer Spule öffnet das Paletten-Symbol neben dem
