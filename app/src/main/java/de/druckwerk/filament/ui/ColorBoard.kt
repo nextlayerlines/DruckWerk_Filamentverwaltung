@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,12 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.Spool
+
+/** Bezugsgröße für den Füllstandsbalken: typische 1-kg-Spule. */
+private const val REST_REFERENCE_GRAMS = 1000f
 
 /**
  * Farbkarten-Ansicht: nach Filamenttyp gruppiert, je Spule eine quadratische
@@ -111,7 +118,13 @@ private fun ColorGroupHeader(material: String, spools: List<Spool>) {
 private fun ColorCard(spool: Spool, onClick: () -> Unit) {
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
-    val description = listOf(spool.material, spool.color, spool.id)
+    val description = listOf(
+        spool.material,
+        spool.color,
+        spool.id,
+        spool.remaining?.let { "$it g Rest" },
+    )
+        .filterNotNull()
         .filter { it.isNotBlank() }
         .joinToString(", ")
 
@@ -137,5 +150,38 @@ private fun ColorCard(spool: Spool, onClick: () -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         }
+
+        spool.remaining?.let { remaining ->
+            RestBar(
+                fraction = (remaining / REST_REFERENCE_GRAMS).coerceIn(0f, 1f),
+                darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+/** Dezenter Füllstandsbalken unten auf der Farbkarte. */
+@Composable
+private fun RestBar(fraction: Float, darkOverlay: Boolean, modifier: Modifier = Modifier) {
+    val track = if (darkOverlay) Color.Black.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
+    val fill = if (darkOverlay) Color.Black.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.85f)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(track),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(2.dp))
+                .background(fill),
+        )
     }
 }
