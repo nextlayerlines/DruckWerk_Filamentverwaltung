@@ -248,7 +248,6 @@ private fun DetailContent(
             InfoCard(title = "Gewichte") {
                 InfoRow("Messwert", formatGrams(spool.measuredWeight))
                 InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
-                InfoRow("Füllgewicht", formatGrams(spool.fillWeight))
                 InfoRow("Rest", formatGrams(spool.remaining))
                 InfoRow("Rest (m)", formatMeters(spool.restMeters))
             }
@@ -269,6 +268,7 @@ private fun DetailContent(
                 InfoRow("Artikelnummer", spool.articleNumber.ifBlank { "–" })
                 InfoRow("Farbe", spool.color.ifBlank { "–" })
                 InfoRow("Farbwert", spool.colorHex.ifBlank { "–" })
+                InfoRow("Füllgewicht", formatGrams(spool.fillWeight))
                 InfoRow("Dichte", formatDensity(spool.density))
                 InfoRow("Preis", spool.price.ifBlank { "–" })
                 InfoRow("Bezugsquelle", spool.source.ifBlank { "–" })
