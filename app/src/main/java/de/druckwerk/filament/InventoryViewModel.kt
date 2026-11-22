@@ -297,9 +297,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                                         "Die Kopfzeile steht in Zeile 2." + versionInfo
                                 result.migrated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
-                                        "eindeutige Temperaturspalten und Spalten für " +
-                                        "hohe Geschwindigkeit sind jetzt vorhanden." +
-                                        versionInfo
+                                        "fehlende Spalten (Temperatur, Rest (m), " +
+                                        "Füllgewicht) sind jetzt vorhanden." + versionInfo
                                 else ->
                                     "Die Tabelle „${result.sheet}“ ist bereits vorbereitet." +
                                         versionInfo

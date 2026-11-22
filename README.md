@@ -205,6 +205,10 @@ Antwort mitgeliefert; die App zeigt sie beim **Verbindungstest** und nach
 **Tabelle vorbereiten** an. Bei jeder funktionalen Änderung die Version
 erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
+| Version | Änderungen |
+| --- | --- |
+| 1.1.0 | Füllgewicht (g), Versionsabfrage `version`, Version in jeder Antwort |
+
 ### Leere Tabelle vorbereiten
 
 Für ein neues, noch leeres Google-Sheet gibt es in der App unter
