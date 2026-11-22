@@ -44,12 +44,16 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
+        val painter = painterResource(R.drawable.logo_loading)
+        val intrinsic = painter.intrinsicSize
+        val ratio = if (intrinsic.height > 0f) intrinsic.width / intrinsic.height else 0.67f
+
         Image(
-            painter = painterResource(R.drawable.logo_loading),
+            painter = painter,
             contentDescription = "Filament-Bestand wird geladen",
             modifier = Modifier
-                .fillMaxWidth(0.6f)
-                .aspectRatio(936f / 938f)
+                .fillMaxWidth(0.7f)
+                .aspectRatio(ratio)
                 .alpha(pulse),
             contentScale = ContentScale.Fit,
             colorFilter = ColorFilter.tint(
