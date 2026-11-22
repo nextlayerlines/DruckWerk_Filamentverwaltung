@@ -32,7 +32,7 @@ möglich.
 | Einstellungen | Endpoint + Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
-Das Feld **Rest (g)** ist im Sheet eine Formel (`=M3-L3`, also Messwert minus
+Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
 leere Spule). Die App liest den berechneten Wert und überschreibt die Formel
 nie. Beim Anlegen einer neuen Spule wird die einfache Differenz passend zur
 erkannten Spaltenposition gesetzt.
@@ -43,16 +43,27 @@ gescannte ID übernommen. Während des Speicherns zeigt die App einen
 blockierenden Fortschrittsdialog („Spule wird angelegt …“), damit ein
 langsamer Schreibvorgang nicht wie ein hängender Bildschirm wirkt.
 
-### CSV-Import
+### CSV-Import und -Export
 
-Das Import-Symbol in der Bestandsliste öffnet die Dateiauswahl. Erwartet werden
-Spalten wie `Spool ID #`, `Material`, `Hersteller`, `Farbe`, `MIN (°C)` /
-`MAX (°C)` (zweimal: Düse, Bett), `Dichte (g/cm³)`, `Spule (g)`,
-`Messwert (g)`, `Lager`, `Preis` und `Bezugsquelle`. Eine Titelzeile über der
-Kopfzeile ist erlaubt; leere Platzhalterzeilen werden übersprungen. Vor dem
-Schreiben erscheint eine Vorschau mit Anzahl und Hinweisen. Fehlt `Farbe HEX`,
-wird ein Wert aus dem Farbnamen geschätzt. IDs aus der Datei werden übernommen,
-fehlende IDs vergibt das Backend automatisch.
+Beide Funktionen liegen unter **Einstellungen → Daten**. Der Import öffnet die
+Dateiauswahl, zeigt eine Vorschau mit Anzahl und Hinweisen und schreibt die
+Spulen anschließend in die Tabelle. Erwartet werden Spalten wie `Spool ID #`,
+`Material`, `Hersteller`, `Farbe`, `Düse MIN (°C)` / `Düse MAX (°C)`,
+`Düse MIN schnell (°C)` / `Düse MAX schnell (°C)`, `Bett MIN (°C)` /
+`Bett MAX (°C)`, `Dichte (g/cm³)`, `Spule (g)`, `Messwert (g)`, `Lager`,
+`Preis` und `Bezugsquelle`. Eine Titelzeile über der Kopfzeile ist erlaubt;
+leere Platzhalterzeilen werden übersprungen. Ältere Dateien mit doppelten
+`MIN (°C)`/`MAX (°C)`-Spalten werden weiterhin gelesen. Stehen dort die
+Schnellwerte in Klammern (z. B. `205(215)`), wird der erste Wert als
+Basistemperatur und der Wert in Klammern als Schnellwert übernommen. Fehlt
+`Farbe HEX`, wird ein Wert aus dem Farbnamen geschätzt. IDs aus der Datei werden
+übernommen, fehlende IDs vergibt das Backend automatisch.
+
+Der Export schreibt den aktuellen Bestand als CSV mit Semikolon, Dezimalkomma
+und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 23
+Spalten wie das Sheet und lässt sich mit dem Import wieder einlesen. Ein
+mitgelieferter Wert für `Rest (m)` wird beim Import übernommen; sobald Dichte
+und Restgewicht vorhanden sind, berechnet das Sheet den Wert über die Formel.
 
 ---
 
@@ -72,23 +83,44 @@ funktioniert sie auch, wenn Spalten verschoben werden.
 | D | `Artikelnummer` | `articleNumber` | |
 | E | `Farbe` | `color` | |
 | F | `Farbe HEX` | `colorHex` | z. B. `#F8DE00` |
-| G | `MIN (°C)` | `nozzleMin` | Düsentemperatur |
-| H | `MAX (°C)` | `nozzleMax` | Düsentemperatur |
-| I | `MIN (°C)` | `bedMin` | Bettemperatur |
-| J | `MAX (°C)` | `bedMax` | Bettemperatur |
-| K | `Dichte (g/cm³)` | `density` | Dezimalzahl |
-| L | `Spule (g)` | `spoolWeight` | Leergewicht |
-| M | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
-| N | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
-| O | `Ort` | `location` | |
-| P | `Regal` | `shelf` | |
-| Q | `Fach` | `compartment` | |
-| R | `Preis` | `price` | Text |
-| S | `Bezugsquelle` | `source` | |
-| T | `Notizen` | `note` | |
+| G | `Düse MIN (°C)` | `nozzleMin` | Düsentemperatur |
+| H | `Düse MAX (°C)` | `nozzleMax` | Düsentemperatur |
+| I | `Düse MIN schnell (°C)` | `nozzleFastMin` | Düsentemperatur, hohe Geschwindigkeit |
+| J | `Düse MAX schnell (°C)` | `nozzleFastMax` | Düsentemperatur, hohe Geschwindigkeit |
+| K | `Bett MIN (°C)` | `bedMin` | Bettemperatur |
+| L | `Bett MAX (°C)` | `bedMax` | Bettemperatur |
+| M | `Dichte (g/cm³)` | `density` | Dezimalzahl |
+| N | `Spule (g)` | `spoolWeight` | Leergewicht |
+| O | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| P | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| Q | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
+| R | `Ort` | `location` | |
+| S | `Regal` | `shelf` | |
+| T | `Fach` | `compartment` | |
+| U | `Preis` | `price` | Text |
+| V | `Bezugsquelle` | `source` | |
+| W | `Notizen` | `note` | |
 
-Hinweis: Die beiden `MIN (°C)`/`MAX (°C)`-Paare werden über ihre Position
-unterschieden (Düse = Spalten G/H, Bett = Spalten I/J).
+Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
+mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
+vorbereiten“ automatisch umbenannt und um die beiden Schnellwert-Spalten
+ergänzt; die App liest sie übergangsweise auch über die alten Namen.
+
+`Rest (m)` wird ebenfalls als Formel geführt und nur berechnet, wenn Restgewicht
+und Dichte vorhanden sind (1,75-mm-Filament):
+
+```
+Rest_m = Rest_g / (Dichte * PI() * 49/64)
+=IFERROR(INT(Rest_g/(Dichte*PI()*49/64*(Rest_g<>""))*100+1/2)/100,"")
+```
+
+Beim Schreiben prüft das Backend das Ergebnis. Akzeptiert das Tabellen-Locale
+die Rundung nicht, wird automatisch die ungerundete Formel verwendet; die
+Spalte ist dann auf `0.00` formatiert und zeigt trotzdem zwei Nachkommastellen.
+Die App rechnet ebenfalls mit `PI() * 49/64` und zeigt/exportiert immer zwei
+Nachkommastellen.
+
+Spalte Q ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
 
 ---
 
@@ -164,12 +196,13 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App unter
 **Einstellungen → Leere Tabelle vorbereiten** einen Assistenten. Er legt an:
 
 - Titel „DruckWerk Filamentverwaltung“ in Zeile 1
-- die 20 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
+- die 23 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
 - passende Spaltenbreiten
 
 Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
-`Spool ID #`, meldet der Server „bereits vorbereitet“. Ist das Blatt nicht leer,
-bricht der Vorgang mit einer Meldung ab, statt Daten zu überschreiben.
+`Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperaturspalten
+und meldet die Aktualisierung. Ist das Blatt nicht leer, bricht der Vorgang mit
+einer Meldung ab, statt Daten zu überschreiben.
 
 ---
 

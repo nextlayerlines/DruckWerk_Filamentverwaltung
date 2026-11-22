@@ -29,6 +29,12 @@ object CsvImport {
         "articleNumber" to setOf("artikelnummer", "artikel", "articlenumber", "sku"),
         "color" to setOf("farbe", "color"),
         "colorHex" to setOf("farbehex", "farbeentspricht", "hex", "colorhex"),
+        "nozzleMin" to setOf("düseminc", "düsemin", "nozzlemin"),
+        "nozzleMax" to setOf("düsemaxc", "düsemax", "nozzlemax"),
+        "nozzleFastMin" to setOf("düseminschnellc", "düseminschnell", "minschnell", "nozzlefastmin"),
+        "nozzleFastMax" to setOf("düsemaxschnellc", "düsemaxschnell", "maxschnell", "nozzlefastmax"),
+        "bedMin" to setOf("bettminc", "bettmin", "bedmin"),
+        "bedMax" to setOf("bettmaxc", "bettmax", "bedmax"),
         "density" to setOf("dichtegcm3", "dichte", "density"),
         "spoolWeight" to setOf("spuleg", "spule", "leerespuleg", "spoolweight"),
         "measuredWeight" to setOf("messwertg", "messwert", "measuredweight"),
@@ -74,6 +80,7 @@ object CsvImport {
         val columnOf = mutableMapOf<String, Int>()
         listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
+            "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
             "density", "spoolWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
         ).forEach { key ->
@@ -81,13 +88,17 @@ object CsvImport {
             if (index >= 0) columnOf[key] = index
         }
 
-        // MIN/MAX gibt es doppelt: erst Düse, dann Bett.
-        val minColumns = header.withIndex().filter { it.value.startsWith("min") }.map { it.index }
-        val maxColumns = header.withIndex().filter { it.value.startsWith("max") }.map { it.index }
-        columnOf["nozzleMin"] = minColumns.getOrElse(0) { -1 }
-        columnOf["nozzleMax"] = maxColumns.getOrElse(0) { -1 }
-        columnOf["bedMin"] = minColumns.getOrElse(1) { -1 }
-        columnOf["bedMax"] = maxColumns.getOrElse(1) { -1 }
+        // Ältere Dateien haben "MIN (°C)" / "MAX (°C)" doppelt: erst Düse, dann Bett.
+        val minLegacy = header.withIndex()
+            .filter { it.value == "minc" || it.value == "min" }
+            .map { it.index }
+        val maxLegacy = header.withIndex()
+            .filter { it.value == "maxc" || it.value == "max" }
+            .map { it.index }
+        if (columnOf["nozzleMin"] == null) columnOf["nozzleMin"] = minLegacy.getOrElse(0) { -1 }
+        if (columnOf["nozzleMax"] == null) columnOf["nozzleMax"] = maxLegacy.getOrElse(0) { -1 }
+        if (columnOf["bedMin"] == null) columnOf["bedMin"] = minLegacy.getOrElse(1) { -1 }
+        if (columnOf["bedMax"] == null) columnOf["bedMax"] = maxLegacy.getOrElse(1) { -1 }
 
         val required = listOf("material", "spoolWeight", "measuredWeight")
         val missingColumns = required.filter { columnOf[it] == null || columnOf[it]!! < 0 }
@@ -147,11 +158,6 @@ object CsvImport {
                 ?: estimateHex(color)
 
             val restMeters = cell("restMeters")
-            val noteParts = buildList {
-                val note = cell("note")
-                if (note.isNotBlank()) add(note)
-                if (restMeters.isNotBlank()) add("Rest (m): $restMeters")
-            }
 
             val fields = mutableMapOf(
                 "material" to material,
@@ -166,14 +172,33 @@ object CsvImport {
                 "compartment" to cell("compartment"),
                 "price" to normalizePrice(cell("price")),
                 "source" to cell("source"),
-                "note" to noteParts.joinToString(" · "),
+                "note" to cell("note"),
             )
             val density = cell("density")
             if (density.isNotBlank()) fields["density"] = density
-            firstInt(cell("nozzleMin"))?.let { fields["nozzleMin"] = it.toString() }
-            lastInt(cell("nozzleMax"))?.let { fields["nozzleMax"] = it.toString() }
+            if (restMeters.isNotBlank()) fields["restMeters"] = restMeters
+            val nozzleMinCell = cell("nozzleMin")
+            val nozzleMaxCell = cell("nozzleMax")
+            firstInt(nozzleMinCell)?.let { fields["nozzleMin"] = it.toString() }
+            firstInt(nozzleMaxCell)?.let { fields["nozzleMax"] = it.toString() }
+
+            // In älteren Dateien steht der Wert für hohe Geschwindigkeit in
+            // Klammern hinter dem Basiswert, z. B. 205(215).
+            val fastMin = if (columnOf["nozzleFastMin"] != null) {
+                firstInt(cell("nozzleFastMin"))
+            } else {
+                ints(nozzleMinCell).getOrNull(1)
+            }
+            val fastMax = if (columnOf["nozzleFastMax"] != null) {
+                firstInt(cell("nozzleFastMax"))
+            } else {
+                ints(nozzleMaxCell).getOrNull(1)
+            }
+            fastMin?.let { fields["nozzleFastMin"] = it.toString() }
+            fastMax?.let { fields["nozzleFastMax"] = it.toString() }
+
             firstInt(cell("bedMin"))?.let { fields["bedMin"] = it.toString() }
-            lastInt(cell("bedMax"))?.let { fields["bedMax"] = it.toString() }
+            firstInt(cell("bedMax"))?.let { fields["bedMax"] = it.toString() }
 
             rows += CsvSpool(id = id, fields = fields)
         }
@@ -277,15 +302,10 @@ object CsvImport {
         }
     }
 
-    private fun firstInt(value: String): Int? {
-        val match = Regex("""\d+""").find(value) ?: return null
-        return match.value.toIntOrNull()
-    }
+    private fun ints(value: String): List<Int> =
+        Regex("""\d+""").findAll(value).mapNotNull { it.value.toIntOrNull() }.toList()
 
-    private fun lastInt(value: String): Int? {
-        val matches = Regex("""\d+""").findAll(value).toList()
-        return matches.lastOrNull()?.value?.toIntOrNull()
-    }
+    private fun firstInt(value: String): Int? = ints(value).firstOrNull()
 
     /** RFC-4180-Parser: Anführungszeichen, doppelte Anführungszeichen, CRLF. */
     private fun parseRecords(text: String, delimiter: Char): List<List<String>> {

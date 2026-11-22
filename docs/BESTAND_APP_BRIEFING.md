@@ -2,7 +2,7 @@
 
 > **Hinweis:** Dieses Briefing ist historisch. Maßgeblich für die
 > Implementierung ist das reale Sheet-Schema, dokumentiert in `README.md`
-> (Kopfzeile Zeile 2, Daten ab Zeile 3, 20 Spalten A–T, Schlüssel
+> (Kopfzeile Zeile 2, Daten ab Zeile 3, 23 Spalten A–W, Schlüssel
 > `Spool ID #`).
 
 Stand: 2026-11-21 · Ziel: Ein-Personen-Eingabe-App, Google-Tabelle als Datenspeicher, alle anderen nur Leser.

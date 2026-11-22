@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 
@@ -108,6 +109,8 @@ fun EditSpoolScreen(
         val intFields = listOf(
             "Düse MIN" to form.nozzleMin,
             "Düse MAX" to form.nozzleMax,
+            "Düse MIN schnell" to form.nozzleFastMin,
+            "Düse MAX schnell" to form.nozzleFastMax,
             "Bett MIN" to form.bedMin,
             "Bett MAX" to form.bedMax,
             "Leere Spule" to form.spoolWeight,
@@ -278,6 +281,22 @@ fun EditSpoolScreen(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FormField(
+                            label = "Düse MIN schnell",
+                            value = form.nozzleFastMin,
+                            onValueChange = { form.nozzleFastMin = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Düse MAX schnell",
+                            value = form.nozzleFastMax,
+                            onValueChange = { form.nozzleFastMax = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
                             label = "Bett MIN",
                             value = form.bedMin,
                             onValueChange = { form.bedMin = it.filter(Char::isDigit) },
@@ -325,8 +344,14 @@ fun EditSpoolScreen(
                     val rest = form.measuredWeight.trim().toIntOrNull()?.let { m ->
                         form.spoolWeight.trim().toIntOrNull()?.let { s -> (m - s).coerceAtLeast(0) }
                     }
+                    val meters = rest?.let { grams ->
+                        form.density.trim().replace(',', '.').toDoubleOrNull()
+                            ?.takeIf { it > 0 }
+                            ?.let { density -> grams / (density * FILAMENT_CM3_PER_METER) }
+                    }
                     Text(
-                        text = "Rest: ${rest?.let { "$it g" } ?: "–"} (wird im Sheet berechnet)",
+                        text = "Rest: ${rest?.let { "$it g" } ?: "–"} · " +
+                            "${formatMeters(meters)} (wird im Sheet berechnet)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -500,6 +525,8 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var colorHex by mutableStateOf(existing?.colorHex.orEmpty())
     var nozzleMin by mutableStateOf(existing?.nozzleMin?.toString().orEmpty())
     var nozzleMax by mutableStateOf(existing?.nozzleMax?.toString().orEmpty())
+    var nozzleFastMin by mutableStateOf(existing?.nozzleFastMin?.toString().orEmpty())
+    var nozzleFastMax by mutableStateOf(existing?.nozzleFastMax?.toString().orEmpty())
     var bedMin by mutableStateOf(existing?.bedMin?.toString().orEmpty())
     var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
     var density by mutableStateOf(existing?.density?.toString().orEmpty())
@@ -520,6 +547,8 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "colorHex" to colorHex.trim(),
         "nozzleMin" to nozzleMin.trim(),
         "nozzleMax" to nozzleMax.trim(),
+        "nozzleFastMin" to nozzleFastMin.trim(),
+        "nozzleFastMax" to nozzleFastMax.trim(),
         "bedMin" to bedMin.trim(),
         "bedMax" to bedMax.trim(),
         "density" to density.trim().replace(',', '.'),

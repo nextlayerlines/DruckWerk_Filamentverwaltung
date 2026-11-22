@@ -103,6 +103,7 @@ class RemoteInventoryRepository(
         return PrepareResult(
             prepared = response.prepared == true,
             sheet = response.sheet.orEmpty(),
+            migrated = response.migrated == true,
         )
     }
 

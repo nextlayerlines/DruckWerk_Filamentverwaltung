@@ -40,14 +40,81 @@ class CsvImportTest {
         assertEquals("75", first.fields["bedMax"])
         assertEquals("1.25", first.fields["density"])
         assertEquals("13,99", first.fields["price"])
-        assertEquals("Rest (m): 332.60", first.fields["note"])
+        assertEquals("332.60", first.fields["restMeters"])
 
         val second = result.rows[1]
         assertEquals("205", second.fields["nozzleMin"])
-        assertEquals("245", second.fields["nozzleMax"])
+        assertEquals("215", second.fields["nozzleMax"])
+        assertEquals("215", second.fields["nozzleFastMin"])
+        assertEquals("245", second.fields["nozzleFastMax"])
         assertEquals("#000000", second.fields["colorHex"])
         assertEquals("7,60", second.fields["price"])
         assertEquals("kleines Regal", second.fields["location"])
+    }
+
+    @Test
+    fun `liest neue eindeutige Temperaturspalten`() {
+        val text = listOf(
+            "Spool ID #;Material;Hersteller;Farbe;Farbe HEX;Düse MIN (°C);Düse MAX (°C);" +
+                "Düse MIN schnell (°C);Düse MAX schnell (°C);Bett MIN (°C);Bett MAX (°C);" +
+                "Spule (g);Messwert (g)",
+            "ID0010;PLA;Test;Schwarz;#000000;205;215;215;245;50;60;130;400",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parse(text)
+
+        assertNull(result.error)
+        assertEquals(1, result.rows.size)
+        val fields = result.rows[0].fields
+        assertEquals("205", fields["nozzleMin"])
+        assertEquals("215", fields["nozzleMax"])
+        assertEquals("215", fields["nozzleFastMin"])
+        assertEquals("245", fields["nozzleFastMax"])
+        assertEquals("50", fields["bedMin"])
+        assertEquals("60", fields["bedMax"])
+    }
+
+    @Test
+    fun `Export laesst sich wieder importieren`() {
+        val csv = CsvExport.build(
+            listOf(
+                Spool(
+                    id = "ID0042",
+                    material = "PETG",
+                    manufacturer = "Test",
+                    color = "Schwarz",
+                    colorHex = "#000000",
+                    nozzleMin = 230,
+                    nozzleMax = 250,
+                    nozzleFastMin = 240,
+                    nozzleFastMax = 260,
+                    bedMin = 70,
+                    bedMax = 80,
+                    density = 1.27,
+                    spoolWeight = 200,
+                    measuredWeight = 800,
+                    remainingWeight = 600,
+                    location = "Regal A",
+                    price = "19,99",
+                ),
+            ),
+        )
+
+        val result = CsvImport.parse(csv)
+
+        assertNull(result.error)
+        assertEquals(1, result.rows.size)
+        val fields = result.rows[0].fields
+        assertEquals("ID0042", result.rows[0].id)
+        assertEquals("230", fields["nozzleMin"])
+        assertEquals("250", fields["nozzleMax"])
+        assertEquals("240", fields["nozzleFastMin"])
+        assertEquals("260", fields["nozzleFastMax"])
+        assertEquals("70", fields["bedMin"])
+        assertEquals("80", fields["bedMax"])
+        assertEquals("1,27", fields["density"]?.replace('.', ','))
+        assertEquals("19,99", fields["price"])
+        assertEquals("196,42", fields["restMeters"])
     }
 
     @Test

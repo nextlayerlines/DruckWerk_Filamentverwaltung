@@ -103,20 +103,27 @@ const COLUMN_SPECS = [
   { key: 'articleNumber',   header: 'artikelnummer', title: 'Artikelnummer',  fallback: 3 },
   { key: 'color',           header: 'farbe',        title: 'Farbe',           fallback: 4 },
   { key: 'colorHex',        header: 'farbe hex',    title: 'Farbe HEX',       fallback: 5 },
-  { key: 'nozzleMin',       header: 'min (°c)',     title: 'MIN (°C)',        fallback: 6,  occurrence: 1 },
-  { key: 'nozzleMax',       header: 'max (°c)',     title: 'MAX (°C)',        fallback: 7,  occurrence: 1 },
-  { key: 'bedMin',          header: 'min (°c)',     title: 'MIN (°C)',        fallback: 8,  occurrence: 2 },
-  { key: 'bedMax',          header: 'max (°c)',     title: 'MAX (°C)',        fallback: 9,  occurrence: 2 },
-  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 10, prefix: true },
-  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 11 },
-  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 12 },
-  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 13 },
-  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 14 },
-  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 15 },
-  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 16 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 17 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 18 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 19 },
+  { key: 'nozzleMin',       header: 'düse min (°c)', title: 'Düse MIN (°C)',  fallback: 6,
+    legacy: [{ header: 'min (°c)', occurrence: 1 }] },
+  { key: 'nozzleMax',       header: 'düse max (°c)', title: 'Düse MAX (°C)',  fallback: 7,
+    legacy: [{ header: 'max (°c)', occurrence: 1 }] },
+  { key: 'nozzleFastMin',   header: 'düse min schnell (°c)', title: 'Düse MIN schnell (°C)', fallback: -1 },
+  { key: 'nozzleFastMax',   header: 'düse max schnell (°c)', title: 'Düse MAX schnell (°C)', fallback: -1 },
+  { key: 'bedMin',          header: 'bett min (°c)', title: 'Bett MIN (°C)',  fallback: 10,
+    legacy: [{ header: 'min (°c)', occurrence: 2 }] },
+  { key: 'bedMax',          header: 'bett max (°c)', title: 'Bett MAX (°C)',  fallback: 11,
+    legacy: [{ header: 'max (°c)', occurrence: 2 }] },
+  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 12, prefix: true },
+  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 13 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 14 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 15 },
+  { key: 'restMeters',      header: 'rest (m)',     title: 'Rest (m)',        fallback: -1 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 17 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 18 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 19 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 20 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 21 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 22 },
 ];
 
 function getSheet_() {
@@ -154,15 +161,19 @@ function getOrCreateSheet_() {
 function prepare_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // Gibt es bereits ein passendes Blatt, ist nichts zu tun.
+  // Gibt es bereits ein passendes Blatt, ist nichts zu tun – außer neue
+  // Spalten zu ergänzen, falls die Tabelle aus einer älteren Version stammt.
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
     if (findHeaderRow_(sheets[i]) > 0) {
+      const existing = sheets[i];
+      const migration = ensureFastColumns_(existing);
       return {
         ok: true,
         prepared: false,
-        sheet: sheets[i].getName(),
-        message: 'already prepared',
+        migrated: migration.migrated,
+        sheet: existing.getName(),
+        message: migration.migrated ? 'columns added' : 'already prepared',
       };
     }
   }
@@ -189,12 +200,217 @@ function prepare_() {
   sheet.setFrozenRows(headerRow);
   sheet.setRowHeight(headerRow, 32);
 
-  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 80, 80, 100, 90, 100, 90, 100, 80, 70, 80, 120, 220];
+  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 100, 90, 100, 90, 90, 100, 80, 70, 80, 120, 220];
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
 
   return { ok: true, prepared: true, sheet: sheet.getName() };
+}
+
+/**
+ * Führt alle Schema-Erweiterungen aus: eindeutige Temperaturüberschriften,
+ * Schnellwert-Spalten und "Rest (m)" hinter "Rest (g)".
+ */
+function ensureFastColumns_(sheet) {
+  const fast = ensureFastColumnSet_(sheet);
+  const rest = ensureRestMetersColumn_(sheet);
+  return { migrated: fast.migrated || rest };
+}
+
+/**
+ * Ergänzt in einer bestehenden Tabelle die Spalten für hohe Geschwindigkeit
+ * direkt nach dem Düsen-MAX. Vorhandene Daten und Formeln verschieben sich
+ * dabei automatisch mit.
+ */
+function ensureFastColumnSet_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) return { migrated: false };
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(headerRow, 1, 1, width).getValues()[0];
+  const normalized = headers.map(norm_);
+  let migrated = false;
+
+  // 1) Alte, doppelte Kopfzeilen "MIN (°C)" / "MAX (°C)" eindeutig benennen.
+  //    Die Positionen werden vor dem ersten Umbenennen bestimmt, damit die
+  //    Zählung der zweiten Vorkommen noch stimmt.
+  const renames = [];
+  COLUMN_SPECS.forEach(function (spec) {
+    (spec.legacy || []).forEach(function (legacy) {
+      let seen = 0;
+      for (let i = 0; i < normalized.length; i++) {
+        if (normalized[i] === norm_(legacy.header)) {
+          seen++;
+          if (seen === (legacy.occurrence || 1)) {
+            renames.push({ column: i + 1, title: spec.title });
+            break;
+          }
+        }
+      }
+    });
+  });
+  renames.forEach(function (item) {
+    sheet.getRange(headerRow, item.column).setValue(item.title);
+    migrated = true;
+  });
+
+  // 2) Fehlende Spalten für hohe Geschwindigkeit direkt nach dem Düsen-MAX
+  //    einfügen. Bestehende Daten und Formeln rutschen dabei mit.
+  if (migrated) {
+    for (let i = 0; i < normalized.length; i++) {
+      const match = renames.filter(function (item) { return item.column === i + 1; })[0];
+      if (match) normalized[i] = norm_(match.title);
+    }
+  }
+
+  const fastSpecs = COLUMN_SPECS.filter(function (spec) {
+    return spec.key === 'nozzleFastMin' || spec.key === 'nozzleFastMax';
+  });
+  const missing = fastSpecs.filter(function (spec) {
+    return normalized.indexOf(norm_(spec.title)) < 0;
+  });
+  if (!missing.length) return { migrated: migrated };
+
+  const nozzleMax = normalized.indexOf(norm_('Düse MAX (°C)'));
+  if (nozzleMax < 0) return { migrated: migrated };
+
+  const template = sheet.getRange(headerRow, nozzleMax + 1);
+  let insertAt = nozzleMax + 2;
+
+  missing.forEach(function (spec) {
+    sheet.insertColumnBefore(insertAt);
+    template.copyTo(
+      sheet.getRange(headerRow, insertAt),
+      SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+      false
+    );
+    sheet.getRange(headerRow, insertAt).setValue(spec.title);
+    sheet.setColumnWidth(insertAt, 95);
+    insertAt++;
+  });
+
+  return { migrated: true };
+}
+
+/**
+ * Fügt "Rest (m)" direkt hinter "Rest (g)" ein und hinterlegt für alle
+ * Datenzeilen eine Formel. Sie rechnet nur, wenn Restgewicht und Dichte
+ * vorhanden sind, sonst bleibt die Zelle leer.
+ */
+function ensureRestMetersColumn_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) return false;
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
+
+  const restIndex = normalized.indexOf(norm_('Rest (g)'));
+  const densitySpec = COLUMN_SPECS.filter(function (spec) {
+    return spec.key === 'density';
+  })[0];
+  const densityIndex = findHeader_(normalized, densitySpec);
+  if (restIndex < 0 || densityIndex < 0) return false;
+
+  const existing = normalized.indexOf(norm_('Rest (m)'));
+  if (existing >= 0) {
+    return repairRestMetersFormulas_(
+      sheet, headerRow, densityIndex + 1, restIndex + 1, existing + 1
+    );
+  }
+
+  const targetColumn = restIndex + 2; // 1-basiert direkt hinter Rest (g)
+  sheet.insertColumnBefore(targetColumn);
+  sheet.getRange(headerRow, restIndex + 1).copyTo(
+    sheet.getRange(headerRow, targetColumn),
+    SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+    false
+  );
+  sheet.getRange(headerRow, targetColumn).setValue('Rest (m)');
+  sheet.setColumnWidth(targetColumn, 90);
+
+  writeRestMetersFormulas_(
+    sheet, headerRow, densityIndex + 1, restIndex + 1, targetColumn
+  );
+  return true;
+}
+
+/**
+ * Repariert fehlerhafte Formeln (z. B. aus einer älteren Fassung, deren
+ * Rundung das Tabellen-Locale nicht akzeptiert).
+ */
+function repairRestMetersFormulas_(sheet, headerRow, densityColumn, restColumn, targetColumn) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= headerRow) return false;
+
+  const range = sheet.getRange(
+    headerRow + 1, targetColumn, lastRow - headerRow, 1
+  );
+  const values = range.getValues();
+
+  const broken = values.some(function (row) {
+    return typeof row[0] === 'string' && row[0].charAt(0) === '#';
+  });
+
+  range.setNumberFormat('0.00');
+  if (!broken) return false;
+
+  const rows = [];
+  for (let row = headerRow + 1; row <= lastRow; row++) rows.push(row);
+  writeRestMetersRange_(sheet, rows, densityColumn, restColumn, targetColumn);
+  return true;
+}
+
+function restMetersFormula_(densityColumn, restColumn, row, rounded) {
+  const density = colLetter_(densityColumn);
+  const rest = colLetter_(restColumn);
+  const expression = rest + row + '/(' + density + row +
+    '*PI()*49/64*(' + rest + row + '<>""))';
+
+  if (rounded) {
+    return '=IFERROR(INT(' + expression + '*100+1/2)/100,"")';
+  }
+  return '=IFERROR(' + expression + ',"")';
+}
+
+function writeRestMetersFormulas_(sheet, headerRow, densityColumn, restColumn, targetColumn) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= headerRow) return;
+
+  const rows = [];
+  for (let row = headerRow + 1; row <= lastRow; row++) rows.push(row);
+  writeRestMetersRange_(sheet, rows, densityColumn, restColumn, targetColumn);
+}
+
+/**
+ * Schreibt die Formeln und prüft das Ergebnis. Akzeptiert das Tabellen-Locale
+ * die gerundete Variante nicht, wird automatisch die ungerundete Formel
+ * verwendet – die Spalte zeigt über das Zahlenformat "0.00" trotzdem zwei
+ * Nachkommastellen.
+ */
+function writeRestMetersRange_(sheet, rows, densityColumn, restColumn, targetColumn) {
+  if (!rows.length) return false;
+
+  const variants = [true, false];
+
+  for (let i = 0; i < variants.length; i++) {
+    const rounded = variants[i];
+    const formulas = rows.map(function (row) {
+      return [restMetersFormula_(densityColumn, restColumn, row, rounded)];
+    });
+
+    const range = sheet.getRange(rows[0], targetColumn, rows.length, 1);
+    range.setFormulas(formulas);
+    range.setNumberFormat('0.00');
+    SpreadsheetApp.flush();
+
+    const broken = range.getDisplayValues().some(function (row) {
+      return String(row[0]).charAt(0) === '#';
+    });
+    if (!broken) return rounded;
+  }
+
+  return false;
 }
 
 function findHeaderRow_(sheet) {
@@ -227,28 +443,40 @@ function resolveColumns_(headers) {
   const cols = {};
 
   COLUMN_SPECS.forEach(function (spec) {
-    const occurrence = spec.occurrence || 1;
-    let seen = 0;
-    let found = -1;
+    let found = findHeader_(normalized, spec);
 
-    for (let i = 0; i < normalized.length; i++) {
-      const h = normalized[i];
-      const matches = spec.prefix
-        ? h.indexOf(spec.header) === 0
-        : h === spec.header;
-
-      if (matches) {
-        seen++;
-        if (seen === occurrence) {
-          found = i;
-          break;
-        }
-      }
+    // Ältere Tabellen haben noch "MIN (°C)" / "MAX (°C)" doppelt. Die
+    // Alias-Einträge ordnen sie der richtigen Düsen-/Bett-Spalte zu.
+    if (found < 0) {
+      (spec.legacy || []).forEach(function (legacy) {
+        if (found >= 0) return;
+        found = findOccurrence_(normalized, norm_(legacy.header), legacy.occurrence || 1);
+      });
     }
+
     cols[spec.key] = found >= 0 ? found : spec.fallback;
   });
 
   return cols;
+}
+
+function findHeader_(normalized, spec) {
+  for (let i = 0; i < normalized.length; i++) {
+    const h = normalized[i];
+    if (spec.prefix ? h.indexOf(spec.header) === 0 : h === spec.header) return i;
+  }
+  return -1;
+}
+
+function findOccurrence_(normalized, header, occurrence) {
+  let seen = 0;
+  for (let i = 0; i < normalized.length; i++) {
+    if (normalized[i] === header) {
+      seen++;
+      if (seen === occurrence) return i;
+    }
+  }
+  return -1;
 }
 
 /** ---- Lesen -------------------------------------------------------- */
@@ -281,12 +509,15 @@ function rowToSpool_(row, c) {
     colorHex: str_(row[c.colorHex]),
     nozzleMin: intOrNull_(row[c.nozzleMin]),
     nozzleMax: intOrNull_(row[c.nozzleMax]),
+    nozzleFastMin: intOrNull_(row[c.nozzleFastMin]),
+    nozzleFastMax: intOrNull_(row[c.nozzleFastMax]),
     bedMin: intOrNull_(row[c.bedMin]),
     bedMax: intOrNull_(row[c.bedMax]),
     density: numOrNull_(row[c.density]),
     spoolWeight: intOrNull_(row[c.spoolWeight]),
     measuredWeight: intOrNull_(row[c.measuredWeight]),
     remainingWeight: intOrNull_(row[c.remainingWeight]),
+    restMeters: numOrNull_(row[c.restMeters]),
     location: str_(row[c.location]),
     shelf: str_(row[c.shelf]),
     compartment: str_(row[c.compartment]),
@@ -324,11 +555,14 @@ function update_(sheet, req) {
   if (!found) return { ok: false, error: 'not found' };
 
   const fields = req.fields || {};
-  const intKeys = ['nozzleMin', 'nozzleMax', 'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight'];
+  const intKeys = [
+    'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
+    'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight',
+  ];
   const numKeys = ['density'];
 
   Object.keys(fields).forEach(function (key) {
-    if (key === 'id' || key === 'remainingWeight') return;
+    if (key === 'id' || key === 'remainingWeight' || key === 'restMeters') return;
 
     const col = found.cols[key];
     if (col === undefined || col < 0) return;
@@ -346,6 +580,21 @@ function update_(sheet, req) {
 
     sheet.getRange(found.row, col + 1).setValue(value);
   });
+
+  // Rest (m) hängt an Dichte und Restgewicht: Formel nach jedem Update
+  // sicherstellen, sobald eine Dichte vorhanden ist.
+  if (found.cols.density >= 0 && found.cols.restMeters >= 0) {
+    const density = sheet.getRange(found.row, found.cols.density + 1).getValue();
+    if (density !== '' && density != null) {
+      writeRestMetersRange_(
+        sheet,
+        [found.row],
+        found.cols.density + 1,
+        found.cols.remainingWeight + 1,
+        found.cols.restMeters + 1
+      );
+    }
+  }
 
   return { ok: true, id: id };
 }
@@ -368,7 +617,10 @@ function create_(sheet, req) {
     'material', 'manufacturer', 'articleNumber', 'color', 'colorHex',
     'location', 'shelf', 'compartment', 'price', 'source', 'note',
   ];
-  const intKeys = ['nozzleMin', 'nozzleMax', 'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight'];
+  const intKeys = [
+    'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
+    'bedMin', 'bedMax', 'spoolWeight', 'measuredWeight',
+  ];
 
   textKeys.forEach(function (key) {
     if (fields[key] !== undefined && meta.cols[key] >= 0) {
@@ -395,6 +647,23 @@ function create_(sheet, req) {
   sheet.getRange(targetRow, restCol).setFormula(
     '=' + measuredCol + targetRow + '-' + spoolCol + targetRow
   );
+
+  // Rest (m) aus Restgewicht und Dichte, sofern beide Werte vorhanden sind.
+  const hasDensity = meta.cols.density >= 0 &&
+    row[meta.cols.density] !== '' && row[meta.cols.density] != null;
+  if (meta.cols.restMeters >= 0 && hasDensity) {
+    writeRestMetersRange_(
+      sheet,
+      [targetRow],
+      meta.cols.density + 1,
+      restCol,
+      meta.cols.restMeters + 1
+    );
+  } else if (meta.cols.restMeters >= 0 && fields.restMeters !== undefined) {
+    sheet.getRange(targetRow, meta.cols.restMeters + 1)
+      .setValue(numOrEmpty_(fields.restMeters));
+    sheet.getRange(targetRow, meta.cols.restMeters + 1).setNumberFormat('0.00');
+  }
 
   return { ok: true, id: id };
 }

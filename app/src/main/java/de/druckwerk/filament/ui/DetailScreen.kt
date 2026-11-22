@@ -246,6 +246,12 @@ private fun DetailContent(
         item {
             InfoCard(title = "Drucktemperaturen") {
                 InfoRow("Düse", formatTemperature(spool.nozzleMin, spool.nozzleMax))
+                if (spool.nozzleFastMin != null || spool.nozzleFastMax != null) {
+                    InfoRow(
+                        "Düse schnell",
+                        formatTemperature(spool.nozzleFastMin, spool.nozzleFastMax),
+                    )
+                }
                 InfoRow("Bett", formatTemperature(spool.bedMin, spool.bedMax))
             }
         }
@@ -255,6 +261,7 @@ private fun DetailContent(
                 InfoRow("Messwert", formatGrams(spool.measuredWeight))
                 InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
                 InfoRow("Rest", formatGrams(spool.remaining))
+                InfoRow("Rest (m)", formatMeters(spool.restMeters))
             }
         }
 

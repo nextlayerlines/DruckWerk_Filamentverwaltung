@@ -18,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -40,21 +42,31 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
+import de.druckwerk.filament.data.CsvExport
+import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.ThemeMode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,11 +81,49 @@ fun SettingsScreen(
     onPrepare: (endpoint: String, secret: String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onClearTest: () -> Unit,
+    onImport: (List<CsvSpool>) -> Unit,
+    onMessage: (String) -> Unit,
 ) {
     var endpoint by rememberSaveable { mutableStateOf(initialEndpoint) }
     var secret by rememberSaveable { mutableStateOf(initialSecret) }
     var secretVisible by rememberSaveable { mutableStateOf(false) }
     var showPrepareConfirm by rememberSaveable { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importAction = rememberCsvImportAction(
+        importing = state.importing,
+        importDone = state.importDone,
+        importTotal = state.importTotal,
+        onImport = onImport,
+    )
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            exporting = true
+            val problem = withContext(Dispatchers.IO) {
+                runCatching {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("Datei konnte nicht geschrieben werden.")
+                    output.use { stream ->
+                        stream.write(CsvExport.encode(state.spools))
+                    }
+                    null
+                }.getOrElse { it.message ?: "Unbekannter Fehler" }
+            }
+            exporting = false
+            onMessage(
+                if (problem == null) {
+                    "CSV mit ${state.spools.size} Spulen exportiert"
+                } else {
+                    "Export fehlgeschlagen: $problem"
+                },
+            )
+        }
+    }
 
     if (showPrepareConfirm) {
         AlertDialog(
@@ -356,6 +406,66 @@ fun SettingsScreen(
                                     Spacer(Modifier.width(6.dp))
                                 }
                                 Text("Tabelle vorbereiten")
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        ),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "Daten",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "CSV-Import schreibt Spulen aus einer Datei in die Tabelle. " +
+                                    "Der Export speichert den aktuellen Bestand als CSV " +
+                                    "(Semikolon, Dezimalkomma, UTF-8 – passt direkt für Excel).",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedButton(
+                                onClick = { importAction() },
+                                enabled = state.configured && !state.importing && !exporting,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Icon(
+                                    Icons.Default.UploadFile,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text("CSV importieren")
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(
+                                onClick = { exportLauncher.launch(CsvExport.fileName()) },
+                                enabled = state.spools.isNotEmpty() && !exporting && !state.importing,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                if (exporting) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Default.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (exporting) "Export läuft …" else "CSV exportieren")
                             }
                         }
                     }

@@ -70,7 +70,6 @@ fun App(
                     onAdd = { navController.navigate("create") },
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                     onSettings = { navController.navigate("settings") },
-                    onImport = vm::importSpools,
                 )
             }
 
@@ -190,6 +189,8 @@ fun App(
                     onPrepare = vm::prepareTable,
                     onThemeModeChange = onThemeModeChange,
                     onClearTest = vm::clearTestResult,
+                    onImport = vm::importSpools,
+                    onMessage = vm::showMessage,
                 )
             }
         }

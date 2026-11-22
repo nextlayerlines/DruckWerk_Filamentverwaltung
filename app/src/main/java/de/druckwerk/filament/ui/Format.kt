@@ -17,6 +17,9 @@ fun parseHexColor(hex: String): Color? {
 
 fun formatGrams(value: Int?): String = value?.let { "$it g" } ?: "–"
 
+fun formatMeters(value: Double?): String =
+    value?.let { String.format(Locale.GERMAN, "%.2f m", it) } ?: "–"
+
 fun formatTemperature(min: Int?, max: Int?): String = when {
     min != null && max != null -> "$min–$max °C"
     min != null -> "ab $min °C"

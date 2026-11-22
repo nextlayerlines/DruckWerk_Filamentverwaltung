@@ -2,6 +2,9 @@ package de.druckwerk.filament.data
 
 import kotlinx.serialization.Serializable
 
+/** Volumen pro Meter 1,75-mm-Filament in cm³: π · (0,175/2)² · 100 = π · 49/64. */
+val FILAMENT_CM3_PER_METER = Math.PI * 49.0 / 64.0
+
 /**
  * Eine Filamentspule. Die Feldnamen entsprechen 1:1 den Spalten im Google-Sheet
  * (siehe apps-script/Code.gs und README.md).
@@ -16,12 +19,15 @@ data class Spool(
     val colorHex: String = "",
     val nozzleMin: Int? = null,
     val nozzleMax: Int? = null,
+    val nozzleFastMin: Int? = null,
+    val nozzleFastMax: Int? = null,
     val bedMin: Int? = null,
     val bedMax: Int? = null,
     val density: Double? = null,
     val spoolWeight: Int? = null,
     val measuredWeight: Int? = null,
     val remainingWeight: Int? = null,
+    val restMeters: Double? = null,
     val location: String = "",
     val shelf: String = "",
     val compartment: String = "",
@@ -61,10 +67,19 @@ data class Spool(
 
         val newMeasured = int("measuredWeight", measuredWeight)
         val newSpool = int("spoolWeight", spoolWeight)
+        val newDensity = double("density", density)
         val newRemaining = when {
             newMeasured != null && newSpool != null -> (newMeasured - newSpool).coerceAtLeast(0)
             fields.containsKey("measuredWeight") || fields.containsKey("spoolWeight") -> null
             else -> remainingWeight
+        }
+        val newRestMeters = when {
+            newRemaining != null && newDensity != null && newDensity > 0 ->
+                newRemaining / (newDensity * FILAMENT_CM3_PER_METER)
+            fields.containsKey("density") ||
+                fields.containsKey("measuredWeight") ||
+                fields.containsKey("spoolWeight") -> null
+            else -> restMeters
         }
 
         return copy(
@@ -75,12 +90,15 @@ data class Spool(
             colorHex = text("colorHex", colorHex),
             nozzleMin = int("nozzleMin", nozzleMin),
             nozzleMax = int("nozzleMax", nozzleMax),
+            nozzleFastMin = int("nozzleFastMin", nozzleFastMin),
+            nozzleFastMax = int("nozzleFastMax", nozzleFastMax),
             bedMin = int("bedMin", bedMin),
             bedMax = int("bedMax", bedMax),
             density = double("density", density),
             spoolWeight = newSpool,
             measuredWeight = newMeasured,
             remainingWeight = newRemaining,
+            restMeters = newRestMeters,
             location = text("location", location),
             shelf = text("shelf", shelf),
             compartment = text("compartment", compartment),
@@ -106,6 +124,7 @@ data class RpcResponse(
     val id: String? = null,
     val spools: List<Spool> = emptyList(),
     val prepared: Boolean? = null,
+    val migrated: Boolean? = null,
     val sheet: String? = null,
     val message: String? = null,
 )
@@ -113,4 +132,5 @@ data class RpcResponse(
 data class PrepareResult(
     val prepared: Boolean,
     val sheet: String,
+    val migrated: Boolean = false,
 )

@@ -256,6 +256,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearError() = _state.update { it.copy(error = null) }
     fun clearMessage() = _state.update { it.copy(message = null) }
+    fun showMessage(text: String) = _state.update { it.copy(message = text) }
     fun clearTestResult() = _state.update { it.copy(testResult = null) }
 
     /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
@@ -276,11 +277,16 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update {
                         it.copy(
                             preparing = false,
-                            testResult = if (result.prepared) {
-                                "Tabelle „${result.sheet}“ wurde vorbereitet. " +
-                                    "Die Kopfzeile steht in Zeile 2."
-                            } else {
-                                "Die Tabelle „${result.sheet}“ ist bereits vorbereitet."
+                            testResult = when {
+                                result.prepared ->
+                                    "Tabelle „${result.sheet}“ wurde vorbereitet. " +
+                                        "Die Kopfzeile steht in Zeile 2."
+                                result.migrated ->
+                                    "Tabelle „${result.sheet}“ wurde aktualisiert: " +
+                                        "eindeutige Temperaturspalten und Spalten für " +
+                                        "hohe Geschwindigkeit sind jetzt vorhanden."
+                                else ->
+                                    "Die Tabelle „${result.sheet}“ ist bereits vorbereitet."
                             },
                         )
                     }
