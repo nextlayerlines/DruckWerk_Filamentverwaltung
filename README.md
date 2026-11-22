@@ -1,7 +1,6 @@
 # DruckWerk Filament
 
-Android-App zur Verwaltung des Filamentbestands im Google-Sheet
-[DruckWerk Filamentverwaltung](https://docs.google.com/spreadsheets/d/1meYcRbc774-4PjgfArr2ZN8tx4-pWU0JfQP_TJ26z30/edit).
+Android-App zur Verwaltung des Filamentbestands in einem Google-Sheet.
 
 Die App liest und schreibt direkt in das bestehende Sheet. Spulen werden über
 ihre aufgedruckte oder handgeschriebene **Spool ID** per Kamera erkannt –
