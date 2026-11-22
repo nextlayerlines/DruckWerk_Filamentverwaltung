@@ -357,7 +357,9 @@ fun EditSpoolScreen(
                     FormField(
                         label = "Preis",
                         value = form.price,
-                        onValueChange = { form.price = it },
+                        onValueChange = { form.price = sanitizeDecimal(it) },
+                        keyboardType = KeyboardType.Decimal,
+                        helper = "z. B. 14,99",
                     )
                     FormField(
                         label = "Bezugsquelle",
@@ -469,6 +471,18 @@ private fun FormField(
         supportingText = helper?.let { { Text(it) } },
         trailingIcon = trailingIcon,
     )
+}
+
+/** Erlaubt nur Ziffern und ein Dezimaltrennzeichen (deutsch: Komma). */
+private fun sanitizeDecimal(raw: String): String {
+    val normalized = raw.replace('.', ',')
+    val firstComma = normalized.indexOf(',')
+    return if (firstComma < 0) {
+        normalized.filter(Char::isDigit)
+    } else {
+        normalized.substring(0, firstComma + 1).filter { it.isDigit() || it == ',' } +
+            normalized.substring(firstComma + 1).filter(Char::isDigit)
+    }
 }
 
 private class SpoolForm(existing: Spool?, initialId: String) {
