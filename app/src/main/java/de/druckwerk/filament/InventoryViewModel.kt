@@ -24,6 +24,7 @@ data class UiState(
     val profiles: List<TableProfile> = emptyList(),
     val activeProfileId: String? = null,
     val startView: StartView = StartView.LIST,
+    val cardResetColumns: Int = 5,
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
@@ -63,6 +64,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             profiles = settings.profiles,
             activeProfileId = settings.activeProfileId,
             startView = settings.startView,
+            cardResetColumns = settings.cardResetColumns,
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -81,12 +83,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         profiles = settings.profiles,
         activeProfileId = settings.activeProfileId,
         startView = settings.startView,
+        cardResetColumns = settings.cardResetColumns,
         configured = settings.isConfigured,
     )
 
     fun setStartView(view: StartView) {
         settings.startView = view
         _state.update { it.copy(startView = view) }
+    }
+
+    fun setCardResetColumns(columns: Int) {
+        settings.cardResetColumns = columns
+        _state.update { it.copy(cardResetColumns = settings.cardResetColumns) }
     }
 
     fun refresh() {

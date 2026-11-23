@@ -20,7 +20,7 @@ möglich.
 | Bereich | Funktion |
 | --- | --- |
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
-| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf 5 pro Reihe zurück; Tippen öffnet die Details |
+| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); Tippen öffnet die Details |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht oder aus dem Scan-Dialog |
@@ -29,7 +29,7 @@ möglich.
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten) |
+| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -181,7 +181,7 @@ app/src/main/java/de/druckwerk/filament/
 ├── data/
 │   ├── Model.kt                 # Spool, RPC-Datentypen, withFields()
 │   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
-│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung + Startansicht
+│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung + Startansicht + Kartengröße
 │   ├── StartView.kt             # Startansicht: Liste / Farbkarten
 │   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
@@ -293,8 +293,8 @@ Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
   testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
   Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
   sitzen in der Kopfzeile der jeweiligen Karte.
-- **Darstellung** – Design (System/Hell/Dunkel) und Startansicht
-  (Liste/Farbkarten).
+- **Darstellung** – Design (System/Hell/Dunkel), Startansicht
+  (Liste/Farbkarten) und Kartengröße für den Doppel-Tipp.
 
 Die Übersicht zeigt jeweils eine kurze Zusammenfassung (z. B. aktive Tabelle,
 gewähltes Design und Startansicht).
@@ -329,6 +329,13 @@ Unter **Einstellungen → Darstellung → Startansicht** lässt sich wählen, ob
 wird gespeichert und gilt beim nächsten Start; wird sie während einer Sitzung
 geändert, übernimmt die bereits geöffnete Übersicht sie beim Zurückkehren.
 Unabhängig davon lässt sich die Ansicht jederzeit oben rechts umschalten.
+
+### Farbkarten-Größe
+
+Unter **Einstellungen → Darstellung → Farbkarten** lässt sich mit einem Regler
+festlegen, auf welche Kartengröße ein **Doppel-Tipp** in der Farbkarten-Ansicht
+zurücksetzt (2–8 Karten pro Zeile, Standard 5). Die Einstellung wird gespeichert
+und gilt sofort; der Zwei-Finger-Zoom funktioniert unabhängig davon weiter.
 
 Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
 Es wird passend zum Theme eingefärbt: im Hellmodus dunkles Teal, im Dunkelmodus

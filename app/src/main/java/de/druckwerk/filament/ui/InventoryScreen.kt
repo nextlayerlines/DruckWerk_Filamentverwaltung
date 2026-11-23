@@ -316,6 +316,7 @@ fun InventoryScreen(
                             onOpen = onOpen,
                             columns = cardColumns,
                             onColumnsChange = { cardColumns = it },
+                            resetColumns = state.cardResetColumns,
                             modifier = Modifier.weight(1f),
                         )
                     } else {

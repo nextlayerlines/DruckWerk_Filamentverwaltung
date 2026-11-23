@@ -48,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -86,6 +87,7 @@ import de.druckwerk.filament.data.friendlyMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 /** Übersicht der Einstellungen mit Verweisen auf die Unterseiten. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -912,9 +914,11 @@ private fun CsvTableDialog(
 fun AppearanceSettingsScreen(
     themeMode: ThemeMode,
     startView: StartView,
+    cardResetColumns: Int,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onStartViewChange: (StartView) -> Unit,
+    onCardResetColumnsChange: (Int) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -1012,6 +1016,60 @@ fun AppearanceSettingsScreen(
                                     },
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                    ),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Farbkarten",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Kartengröße, auf die ein Doppel-Tipp in der " +
+                                "Farbkarten-Ansicht zurücksetzt. Mit zwei Fingern " +
+                                "lässt sich weiter zoomen.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Doppel-Tipp: $cardResetColumns Karten pro Zeile",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Slider(
+                            value = cardResetColumns.toFloat(),
+                            onValueChange = {
+                                onCardResetColumnsChange(it.roundToInt())
+                            },
+                            valueRange = MIN_CARD_COLUMNS.toFloat()..MAX_CARD_COLUMNS.toFloat(),
+                            steps = MAX_CARD_COLUMNS - MIN_CARD_COLUMNS - 1,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "größer",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "kleiner",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
                     }
                 }

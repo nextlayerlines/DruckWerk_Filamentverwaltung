@@ -74,6 +74,7 @@ fun ColorBoard(
     onOpen: (String) -> Unit,
     columns: Int = 0,
     onColumnsChange: (Int) -> Unit = {},
+    resetColumns: Int = DEFAULT_CARD_COLUMNS,
     modifier: Modifier = Modifier,
 ) {
     val groups = remember(spools) {
@@ -81,8 +82,11 @@ fun ColorBoard(
             .groupBy { it.material.ifBlank { "Ohne Material" } }
             .toSortedMap(String.CASE_INSENSITIVE_ORDER)
     }
-    // Doppel-Tipp irgendwo auf der Fläche setzt auf die Standardgröße zurück.
+    // Doppel-Tipp irgendwo auf der Fläche setzt auf die eingestellte Größe zurück.
     val updateColumns by rememberUpdatedState(onColumnsChange)
+    val resetTo by rememberUpdatedState(
+        resetColumns.coerceIn(MIN_CARD_COLUMNS, MAX_CARD_COLUMNS),
+    )
 
     BoxWithConstraints(
         modifier = modifier
@@ -90,7 +94,7 @@ fun ColorBoard(
             .pointerInput(Unit) {
                 // Karten behandeln ihren eigenen Doppel-Tipp; hier kommen
                 // Überschriften, Lücken und freie Flächen an.
-                detectTapGestures(onDoubleTap = { updateColumns(DEFAULT_CARD_COLUMNS) })
+                detectTapGestures(onDoubleTap = { updateColumns(resetTo) })
             },
     ) {
         // Ohne Zoom 4–5 Karten nebeneinander auf dem Handy, mehr auf Tablets.
@@ -149,7 +153,7 @@ fun ColorBoard(
                     ColorCard(
                         spool = spool,
                         onClick = { onOpen(spool.id) },
-                        onDoubleClick = { onColumnsChange(DEFAULT_CARD_COLUMNS) },
+                        onDoubleClick = { onColumnsChange(resetTo) },
                     )
                 }
             }

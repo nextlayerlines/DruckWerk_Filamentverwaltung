@@ -226,9 +226,11 @@ fun App(
                 AppearanceSettingsScreen(
                     themeMode = themeMode,
                     startView = state.startView,
+                    cardResetColumns = state.cardResetColumns,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onStartViewChange = vm::setStartView,
+                    onCardResetColumnsChange = vm::setCardResetColumns,
                 )
             }
         }

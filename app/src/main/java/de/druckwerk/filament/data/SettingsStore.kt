@@ -76,6 +76,22 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_START_VIEW, value.storageValue).apply()
         }
 
+    /**
+     * Kartengröße (Spalten pro Zeile), auf die ein Doppel-Tipp in den
+     * Farbkarten zurücksetzt. Gültig sind 2 bis 8 Karten.
+     */
+    var cardResetColumns: Int
+        get() = prefs.getInt(KEY_CARD_RESET_COLUMNS, DEFAULT_CARD_RESET_COLUMNS)
+            .coerceIn(MIN_CARD_RESET_COLUMNS, MAX_CARD_RESET_COLUMNS)
+        set(value) {
+            prefs.edit()
+                .putInt(
+                    KEY_CARD_RESET_COLUMNS,
+                    value.coerceIn(MIN_CARD_RESET_COLUMNS, MAX_CARD_RESET_COLUMNS),
+                )
+                .apply()
+        }
+
     val isConfigured: Boolean
         get() = endpoint.trim().startsWith("http") && secret.isNotBlank()
 
@@ -166,7 +182,11 @@ class SettingsStore(context: Context) {
         const val KEY_SECRET = "secret"
         const val KEY_THEME = "theme"
         const val KEY_START_VIEW = "start_view"
+        const val KEY_CARD_RESET_COLUMNS = "card_reset_columns"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"
+        const val MIN_CARD_RESET_COLUMNS = 2
+        const val MAX_CARD_RESET_COLUMNS = 8
+        const val DEFAULT_CARD_RESET_COLUMNS = 5
     }
 }
