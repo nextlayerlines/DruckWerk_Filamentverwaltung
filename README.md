@@ -29,7 +29,7 @@ möglich.
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | **Mehrere Tabellen** mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel), **Startansicht** (Liste oder Farbkarten) |
+| Einstellungen | In drei Unterseiten gegliedert – **Tabellen** (mehrere Tabellen mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**), **Daten** (CSV-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -226,7 +226,8 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 ### Leere Tabelle vorbereiten
 
 Für ein neues, noch leeres Google-Sheet gibt es in der App unter
-**Einstellungen → Leere Tabelle vorbereiten** einen Assistenten. Er legt an:
+**Einstellungen → Tabellen → Leere Tabelle vorbereiten** einen Assistenten. Er
+legt an:
 
 - Titel „DruckWerk Filamentverwaltung“ in Zeile 1
 - die 24 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
@@ -273,6 +274,20 @@ Beim ersten Start nach dem Update wird die bisherige Einzelkonfiguration
 automatisch als Tabelle **„Standard“** übernommen – aus den gespeicherten
 Einstellungen oder, falls leer, aus `BuildConfig`.
 
+### Aufbau der Einstellungen
+
+Die Einstellungen sind in eine Übersicht mit drei Unterseiten gegliedert:
+
+- **Tabellen** – Tabellen anlegen, auswählen und löschen, Verbindungsdaten
+  (Name, Web-App-URL, Secret) bearbeiten, Verbindung testen, leere Tabelle
+  vorbereiten; unten steht die Einrichtung in Kurzform.
+- **Daten** – CSV-Import und -Export für die aktive Tabelle.
+- **Darstellung** – Design (System/Hell/Dunkel) und Startansicht
+  (Liste/Farbkarten).
+
+Die Übersicht zeigt jeweils eine kurze Zusammenfassung (z. B. aktive Tabelle,
+gewähltes Design und Startansicht).
+
 ### Variante B: Build-Defaults über `local.properties`
 
 `local.properties` im Projektstamm (nicht in Git):
@@ -298,8 +313,8 @@ gesamte App.
 
 ### Startansicht
 
-Unter **Einstellungen → Startansicht** lässt sich wählen, ob die Übersicht nach
-dem Öffnen als **Liste** oder als **Farbkarten** (Raster) startet. Die Auswahl
+Unter **Einstellungen → Darstellung → Startansicht** lässt sich wählen, ob die
+Übersicht nach dem Öffnen als **Liste** oder als **Farbkarten** (Raster) startet. Die Auswahl
 wird gespeichert und gilt beim nächsten Start; wird sie während einer Sitzung
 geändert, übernimmt die bereits geöffnete Übersicht sie beim Zurückkehren.
 Unabhängig davon lässt sich die Ansicht jederzeit oben rechts umschalten.

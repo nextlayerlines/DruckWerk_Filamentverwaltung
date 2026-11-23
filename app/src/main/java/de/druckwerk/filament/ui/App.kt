@@ -202,7 +202,16 @@ fun App(
                     state = state,
                     themeMode = themeMode,
                     startView = state.startView,
-                    onStartViewChange = vm::setStartView,
+                    onBack = { navController.popBackStack() },
+                    onTables = { navController.navigate("settings/tables") },
+                    onData = { navController.navigate("settings/data") },
+                    onAppearance = { navController.navigate("settings/appearance") },
+                )
+            }
+
+            composable("settings/tables") {
+                TableSettingsScreen(
+                    state = state,
                     onBack = { navController.popBackStack() },
                     onSave = { name, endpoint, secret ->
                         vm.saveSettings(name, endpoint, secret)
@@ -213,10 +222,26 @@ fun App(
                     onAddProfile = vm::addProfile,
                     onSelectProfile = vm::selectProfile,
                     onDeleteProfile = vm::deleteProfile,
-                    onThemeModeChange = onThemeModeChange,
                     onClearTest = vm::clearTestResult,
+                )
+            }
+
+            composable("settings/data") {
+                DataSettingsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
                     onImport = vm::importSpools,
                     onMessage = vm::showMessage,
+                )
+            }
+
+            composable("settings/appearance") {
+                AppearanceSettingsScreen(
+                    themeMode = themeMode,
+                    startView = state.startView,
+                    onBack = { navController.popBackStack() },
+                    onThemeModeChange = onThemeModeChange,
+                    onStartViewChange = vm::setStartView,
                 )
             }
         }
