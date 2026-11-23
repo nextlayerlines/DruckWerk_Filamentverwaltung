@@ -204,7 +204,6 @@ fun App(
                     startView = state.startView,
                     onBack = { navController.popBackStack() },
                     onTables = { navController.navigate("settings/tables") },
-                    onData = { navController.navigate("settings/data") },
                     onAppearance = { navController.navigate("settings/appearance") },
                 )
             }
@@ -213,24 +212,15 @@ fun App(
                 TableSettingsScreen(
                     state = state,
                     onBack = { navController.popBackStack() },
-                    onSave = { name, endpoint, secret ->
-                        vm.saveSettings(name, endpoint, secret)
-                        navController.popBackStack()
-                    },
-                    onTest = vm::testConnection,
-                    onPrepare = vm::prepareTable,
+                    onSaveProfile = vm::updateProfileSettings,
+                    onTestProfile = vm::testProfile,
+                    onPrepareProfile = vm::prepareProfile,
                     onAddProfile = vm::addProfile,
                     onSelectProfile = vm::selectProfile,
                     onDeleteProfile = vm::deleteProfile,
                     onClearTest = vm::clearTestResult,
-                )
-            }
-
-            composable("settings/data") {
-                DataSettingsScreen(
-                    state = state,
-                    onBack = { navController.popBackStack() },
-                    onImport = vm::importSpools,
+                    onImportFor = vm::importSpools,
+                    onLoadSpools = vm::loadSpools,
                     onMessage = vm::showMessage,
                 )
             }

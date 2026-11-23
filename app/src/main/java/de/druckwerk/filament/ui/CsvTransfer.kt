@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,7 +119,7 @@ fun rememberCsvImportAction(
                 }
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         val rows = result.rows
                         pending = null
@@ -129,7 +130,7 @@ fun rememberCsvImportAction(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pending = null }) { Text("Abbrechen") }
+                OutlinedButton(onClick = { pending = null }) { Text("Abbrechen") }
             },
         )
     }
@@ -140,7 +141,7 @@ fun rememberCsvImportAction(
             title = { Text("Import nicht möglich") },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = { problem = null }) { Text("OK") }
+                Button(onClick = { problem = null }) { Text("OK") }
             },
         )
     }

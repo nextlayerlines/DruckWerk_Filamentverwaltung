@@ -24,20 +24,22 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -50,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,13 +73,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
+import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeMode
+import de.druckwerk.filament.data.friendlyMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -90,7 +96,6 @@ fun SettingsScreen(
     startView: StartView,
     onBack: () -> Unit,
     onTables: () -> Unit,
-    onData: () -> Unit,
     onAppearance: () -> Unit,
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
@@ -160,15 +165,6 @@ fun SettingsScreen(
 
             item {
                 SettingsEntry(
-                    icon = Icons.Default.ImportExport,
-                    title = "Daten",
-                    subtitle = "CSV importieren und exportieren",
-                    onClick = onData,
-                )
-            }
-
-            item {
-                SettingsEntry(
                     icon = Icons.Default.Palette,
                     title = "Darstellung",
                     subtitle = appearanceSummary,
@@ -229,58 +225,65 @@ private fun SettingsEntry(
     }
 }
 
-/** Unterseite: Tabellen, Verbindung und Einrichtung. */
+/**
+ * Unterseite: Einrichtung, Tabelle(n) und je Tabelle die Bereiche Daten,
+ * Vorbereiten und CSV. Die Tabellen lassen sich aufklappen, ohne die aktive
+ * Tabelle zu wechseln.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TableSettingsScreen(
     state: UiState,
     onBack: () -> Unit,
-    onSave: (name: String, endpoint: String, secret: String) -> Unit,
-    onTest: (endpoint: String, secret: String) -> Unit,
-    onPrepare: (endpoint: String, secret: String) -> Unit,
+    onSaveProfile: (id: String, name: String, endpoint: String, secret: String) -> Unit,
+    onTestProfile: (TableProfile, String, String) -> Unit,
+    onPrepareProfile: (TableProfile) -> Unit,
     onAddProfile: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     onClearTest: () -> Unit,
+    onImportFor: (String, List<CsvSpool>) -> Unit,
+    onLoadSpools: suspend (String) -> List<Spool>,
+    onMessage: (String) -> Unit,
 ) {
-    val activeProfile = state.activeProfile
-    var name by rememberSaveable(state.activeProfileId) {
-        mutableStateOf(activeProfile?.name.orEmpty())
-    }
-    var endpoint by rememberSaveable(state.activeProfileId) {
-        mutableStateOf(activeProfile?.endpoint.orEmpty())
-    }
-    var secret by rememberSaveable(state.activeProfileId) {
-        mutableStateOf(activeProfile?.secret.orEmpty())
-    }
-    var secretVisible by rememberSaveable { mutableStateOf(false) }
-    var showPrepareConfirm by rememberSaveable { mutableStateOf(false) }
+    var expandedId by rememberSaveable { mutableStateOf<String?>(state.activeProfileId) }
+    var prepareProfile by remember { mutableStateOf<TableProfile?>(null) }
+    var csvProfile by remember { mutableStateOf<TableProfile?>(null) }
     var profileToDelete by remember { mutableStateOf<TableProfile?>(null) }
 
-    if (showPrepareConfirm) {
+    // Neu angelegte Tabellen direkt aufklappen.
+    var knownIds by remember { mutableStateOf(state.profiles.map { it.id }.toSet()) }
+    LaunchedEffect(state.profiles) {
+        val ids = state.profiles.map { it.id }.toSet()
+        val added = ids - knownIds
+        if (added.size == 1) expandedId = added.first()
+        knownIds = ids
+    }
+
+    prepareProfile?.let { profile ->
         AlertDialog(
-            onDismissRequest = { showPrepareConfirm = false },
+            onDismissRequest = { prepareProfile = null },
             title = { Text("Leere Tabelle vorbereiten?") },
             text = {
                 Text(
-                    "Im verbundenen Google-Sheet werden ein Titel und die Kopfzeile " +
+                    "In der Tabelle „${profile.name}“ werden ein Titel und die Kopfzeile " +
                         "mit allen benötigten Spalten in Zeile 2 angelegt. Vorhandene Daten " +
                         "werden nicht verändert. Ist bereits eine Kopfzeile vorhanden, " +
                         "passiert nichts.",
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
-                        showPrepareConfirm = false
-                        onPrepare(endpoint, secret)
+                        prepareProfile = null
+                        onPrepareProfile(profile)
                     },
                 ) {
                     Text("Vorbereiten")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showPrepareConfirm = false }) {
+                OutlinedButton(onClick = { prepareProfile = null }) {
                     Text("Abbrechen")
                 }
             },
@@ -298,20 +301,35 @@ fun TableSettingsScreen(
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         onDeleteProfile(profile.id)
                         profileToDelete = null
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
                     Text("Löschen")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { profileToDelete = null }) {
+                OutlinedButton(onClick = { profileToDelete = null }) {
                     Text("Abbrechen")
                 }
             },
+        )
+    }
+
+    csvProfile?.let { profile ->
+        CsvTableDialog(
+            profile = profile,
+            state = state,
+            onDismiss = { csvProfile = null },
+            onImport = { rows -> onImportFor(profile.id, rows) },
+            onLoadSpools = onLoadSpools,
+            onMessage = onMessage,
         )
     }
 
@@ -333,12 +351,8 @@ fun TableSettingsScreen(
                 .padding(padding)
                 .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.testing || state.preparing) {
-                item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-            }
-
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -347,181 +361,39 @@ fun TableSettingsScreen(
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Tabellen",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = onAddProfile) {
-                                Icon(
-                                    Icons.Default.Add,
-                                    contentDescription = "Tabelle hinzufügen",
-                                )
-                            }
-                        }
                         Text(
-                            text = "Mit + eine weitere Tabelle anlegen. Die aktive " +
-                                "Tabelle lässt sich in der Übersicht über " +
-                                "„Aktueller Bestand“ wechseln.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        state.profiles.forEach { profile ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onSelectProfile(profile.id) }
-                                    .padding(vertical = 2.dp),
-                            ) {
-                                RadioButton(
-                                    selected = profile.id == state.activeProfileId,
-                                    onClick = null,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = profile.name,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (state.profiles.size > 1) {
-                                    IconButton(onClick = { profileToDelete = profile }) {
-                                        Icon(
-                                            Icons.Default.Delete,
-                                            contentDescription = "Tabelle löschen",
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    ),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Verbindung zur Tabelle",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Einrichtung in Kurzform",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.primary,
                         )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Jede Tabelle hat ihre eigene Apps-Script-Web-App " +
-                                "mit URL und Secret. Die App schreibt direkt in das " +
-                                "jeweilige Google-Sheet. Du brauchst dafür keinen " +
-                                "Login in der App.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        listOf(
+                            "1. Google-Sheet öffnen → Erweiterungen → Apps Script.",
+                            "2. Code aus apps-script/Code.gs einfügen und SECRET ändern.",
+                            "3. Bereitstellen → Neue Bereitstellung → Web-App.",
+                            "4. Ausführen als: Ich · Zugriff: Jeder.",
+                            "5. Die /exec-URL je Tabelle unter „Daten“ eintragen und testen.",
+                            "6. Für ein neues Sheet: „Tabelle vorbereiten“ antippen.",
+                            "7. Sheet-Freigabe für Leser auf „Betrachter“ stellen.",
+                        ).forEach { line ->
+                            Text(
+                                text = line,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(vertical = 2.dp),
+                            )
+                        }
                     }
                 }
             }
 
-            item {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Name der Tabelle") },
-                    placeholder = { Text("z. B. Werkstatt oder Lager") },
-                    singleLine = true,
-                )
-            }
-
-            item {
-                OutlinedTextField(
-                    value = endpoint,
-                    onValueChange = { endpoint = it.trim() },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Web-App-URL (/exec)") },
-                    placeholder = { Text("https://script.google.com/macros/s/…/exec") },
-                    singleLine = false,
-                    maxLines = 3,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                )
-            }
-
-            item {
-                OutlinedTextField(
-                    value = secret,
-                    onValueChange = { secret = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Secret") },
-                    singleLine = true,
-                    visualTransformation = if (secretVisible) {
-                        VisualTransformation.None
-                    } else {
-                        PasswordVisualTransformation()
-                    },
-                    trailingIcon = {
-                        IconButton(onClick = { secretVisible = !secretVisible }) {
-                            Icon(
-                                imageVector = if (secretVisible) {
-                                    Icons.Default.VisibilityOff
-                                } else {
-                                    Icons.Default.Visibility
-                                },
-                                contentDescription = if (secretVisible) {
-                                    "Secret verbergen"
-                                } else {
-                                    "Secret anzeigen"
-                                },
-                            )
-                        }
-                    },
-                )
-            }
-
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = { onTest(endpoint, secret) },
-                        enabled = !state.testing && !state.preparing,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        if (state.testing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text("Verbindung testen")
-                    }
-                    OutlinedButton(
-                        onClick = { onSave(name, endpoint, secret) },
-                        enabled = !state.preparing && name.isNotBlank(),
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(
-                            Icons.Default.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Speichern")
-                    }
-                }
+            if (state.testing || state.preparing) {
+                item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             }
 
             state.testResult?.let { result ->
                 item {
-                    val isError = result.startsWith("Fehler")
+                    val isError = result.contains("Fehler")
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -551,83 +423,47 @@ fun TableSettingsScreen(
             }
 
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                    ),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Leere Tabelle vorbereiten",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Tabellen",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onAddProfile) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
                         )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Für ein neues, leeres Google-Sheet: legt den Titel " +
-                                "und die Kopfzeile mit allen Spalten in Zeile 2 an. " +
-                                "Vorhandene Daten bleiben unberührt.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { showPrepareConfirm = true },
-                            enabled = !state.testing && !state.preparing &&
-                                endpoint.isNotBlank() && secret.isNotBlank(),
-                        ) {
-                            if (state.preparing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            } else {
-                                Icon(
-                                    Icons.Default.Build,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                            }
-                            Text("Tabelle vorbereiten")
-                        }
+                        Spacer(Modifier.width(4.dp))
+                        Text("Neu")
                     }
                 }
             }
 
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                    ),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Einrichtung in Kurzform",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        listOf(
-                            "1. Google-Sheet öffnen → Erweiterungen → Apps Script.",
-                            "2. Code aus apps-script/Code.gs einfügen und SECRET ändern.",
-                            "3. Bereitstellen → Neue Bereitstellung → Web-App.",
-                            "4. Ausführen als: Ich · Zugriff: Jeder.",
-                            "5. Die /exec-URL oben eintragen und testen.",
-                            "6. Für ein neues Sheet: „Tabelle vorbereiten“ antippen.",
-                            "7. Sheet-Freigabe für Leser auf „Betrachter“ stellen.",
-                        ).forEach { line ->
-                            Text(
-                                text = line,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(vertical = 2.dp),
-                            )
-                        }
-                    }
+            state.profiles.forEach { profile ->
+                item(key = profile.id) {
+                    TableCard(
+                        profile = profile,
+                        active = profile.id == state.activeProfileId,
+                        expanded = expandedId == profile.id,
+                        canDelete = state.profiles.size > 1,
+                        busy = state.testing || state.preparing,
+                        onToggle = {
+                            expandedId = if (expandedId == profile.id) null else profile.id
+                        },
+                        onSelect = { onSelectProfile(profile.id) },
+                        onDelete = { profileToDelete = profile },
+                        onSave = { name, endpoint, secret ->
+                            onSaveProfile(profile.id, name, endpoint, secret)
+                        },
+                        onTest = { endpoint, secret ->
+                            onTestProfile(profile, endpoint, secret)
+                        },
+                        onPrepare = { prepareProfile = profile },
+                        onCsv = { csvProfile = profile },
+                    )
                 }
             }
 
@@ -636,18 +472,287 @@ fun TableSettingsScreen(
     }
 }
 
-/** Unterseite: CSV-Import und -Export. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DataSettingsScreen(
+private fun TableCard(
+    profile: TableProfile,
+    active: Boolean,
+    expanded: Boolean,
+    canDelete: Boolean,
+    busy: Boolean,
+    onToggle: () -> Unit,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit,
+    onSave: (name: String, endpoint: String, secret: String) -> Unit,
+    onTest: (endpoint: String, secret: String) -> Unit,
+    onPrepare: () -> Unit,
+    onCsv: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+        ),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle)
+                    .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(
+                    selected = active,
+                    onClick = onSelect,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = profile.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = when {
+                            active -> "Aktiv · in der Übersicht sichtbar"
+                            profile.endpoint.isBlank() || profile.secret.isBlank() ->
+                                "Noch nicht eingerichtet"
+                            else -> "Bereit"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                if (canDelete) {
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Tabelle löschen",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Zuklappen" else "Aufklappen",
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TableDataSection(
+                        profile = profile,
+                        busy = busy,
+                        onSave = onSave,
+                        onTest = onTest,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    TablePrepareSection(
+                        profile = profile,
+                        busy = busy,
+                        onPrepare = onPrepare,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    TableCsvSection(
+                        profile = profile,
+                        busy = busy,
+                        onCsv = onCsv,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableDataSection(
+    profile: TableProfile,
+    busy: Boolean,
+    onSave: (name: String, endpoint: String, secret: String) -> Unit,
+    onTest: (endpoint: String, secret: String) -> Unit,
+) {
+    var name by rememberSaveable(profile.id) { mutableStateOf(profile.name) }
+    var endpoint by rememberSaveable(profile.id) { mutableStateOf(profile.endpoint) }
+    var secret by rememberSaveable(profile.id) { mutableStateOf(profile.secret) }
+    var secretVisible by rememberSaveable(profile.id) { mutableStateOf(false) }
+
+    Text(
+        text = "Daten",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = "Name, Web-App-URL und Secret dieser Tabelle.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedTextField(
+        value = name,
+        onValueChange = { name = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Name der Tabelle") },
+        placeholder = { Text("z. B. Werkstatt oder Lager") },
+        singleLine = true,
+    )
+    OutlinedTextField(
+        value = endpoint,
+        onValueChange = { endpoint = it.trim() },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Web-App-URL (/exec)") },
+        placeholder = { Text("https://script.google.com/macros/s/…/exec") },
+        singleLine = false,
+        maxLines = 3,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+    )
+    OutlinedTextField(
+        value = secret,
+        onValueChange = { secret = it },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text("Secret") },
+        singleLine = true,
+        visualTransformation = if (secretVisible) {
+            VisualTransformation.None
+        } else {
+            PasswordVisualTransformation()
+        },
+        trailingIcon = {
+            IconButton(onClick = { secretVisible = !secretVisible }) {
+                Icon(
+                    imageVector = if (secretVisible) {
+                        Icons.Default.VisibilityOff
+                    } else {
+                        Icons.Default.Visibility
+                    },
+                    contentDescription = if (secretVisible) {
+                        "Secret verbergen"
+                    } else {
+                        "Secret anzeigen"
+                    },
+                )
+            }
+        },
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+            onClick = { onTest(endpoint, secret) },
+            enabled = !busy && endpoint.isNotBlank(),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text("Verbindung testen")
+        }
+        OutlinedButton(
+            onClick = { onSave(name, endpoint, secret) },
+            enabled = !busy && name.isNotBlank(),
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text("Speichern")
+        }
+    }
+}
+
+@Composable
+private fun TablePrepareSection(
+    profile: TableProfile,
+    busy: Boolean,
+    onPrepare: () -> Unit,
+) {
+    val configured = profile.endpoint.isNotBlank() && profile.secret.isNotBlank()
+    Text(
+        text = "Tabelle vorbereiten",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = "Legt Titel und Kopfzeile in Zeile 2 an. Vorhandene Daten bleiben " +
+            "unberührt.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (!configured) {
+        Text(
+            text = "Zuerst die Verbindungsdaten oben speichern.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    OutlinedButton(
+        onClick = onPrepare,
+        enabled = !busy && configured,
+    ) {
+        Icon(
+            Icons.Default.Build,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Tabelle vorbereiten")
+    }
+}
+
+@Composable
+private fun TableCsvSection(
+    profile: TableProfile,
+    busy: Boolean,
+    onCsv: () -> Unit,
+) {
+    Text(
+        text = "CSV",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = "Spulen in diese Tabelle importieren oder ihren Bestand exportieren.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(
+        onClick = onCsv,
+        enabled = !busy,
+    ) {
+        Icon(
+            Icons.Default.ImportExport,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("CSV öffnen")
+    }
+}
+
+@Composable
+private fun CsvTableDialog(
+    profile: TableProfile,
     state: UiState,
-    onBack: () -> Unit,
+    onDismiss: () -> Unit,
     onImport: (List<CsvSpool>) -> Unit,
+    onLoadSpools: suspend (String) -> List<Spool>,
     onMessage: (String) -> Unit,
 ) {
-    var exporting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var exporting by remember { mutableStateOf(false) }
+    var loadingExport by remember { mutableStateOf(false) }
+    var exportSpools by remember { mutableStateOf<List<Spool>?>(null) }
+    val configured = profile.endpoint.isNotBlank() && profile.secret.isNotBlank()
+
     val importAction = rememberCsvImportAction(
         importing = state.importing,
         importDone = state.importDone,
@@ -658,7 +763,9 @@ fun DataSettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        val rows = exportSpools
+        exportSpools = null
+        if (uri == null || rows == null) return@rememberLauncherForActivityResult
         scope.launch {
             exporting = true
             val problem = withContext(Dispatchers.IO) {
@@ -666,7 +773,7 @@ fun DataSettingsScreen(
                     val output = context.contentResolver.openOutputStream(uri)
                         ?: error("Datei konnte nicht geschrieben werden.")
                     output.use { stream ->
-                        stream.write(CsvExport.encode(state.spools))
+                        stream.write(CsvExport.encode(rows))
                     }
                     null
                 }.getOrElse { it.message ?: "Unbekannter Fehler" }
@@ -674,7 +781,7 @@ fun DataSettingsScreen(
             exporting = false
             onMessage(
                 if (problem == null) {
-                    "CSV mit ${state.spools.size} Spulen exportiert"
+                    "CSV mit ${rows.size} Spulen aus „${profile.name}“ exportiert"
                 } else {
                     "Export fehlgeschlagen: $problem"
                 },
@@ -682,95 +789,107 @@ fun DataSettingsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Daten") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
-                    }
-                },
-            )
+    Dialog(
+        onDismissRequest = {
+            if (!exporting && !loadingExport && !state.importing) onDismiss()
         },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+            ),
         ) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
-                    ),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "CSV-Austausch",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "CSV-Import schreibt Spulen aus einer Datei in die Tabelle. " +
-                                "Der Export speichert den aktuellen Bestand als CSV " +
-                                "(Semikolon, Dezimalkomma, UTF-8 – passt direkt für Excel).",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = { importAction() },
-                            enabled = state.configured && !state.importing && !exporting,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                Icons.Default.UploadFile,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("CSV importieren")
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedButton(
-                            onClick = { exportLauncher.launch(CsvExport.fileName()) },
-                            enabled = state.spools.isNotEmpty() && !exporting && !state.importing,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            if (exporting) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    Icons.Default.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (exporting) "Export läuft …" else "CSV exportieren")
-                        }
-                    }
-                }
-            }
-
-            item {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
-                    text = "Der Import ist nur für die aktive Tabelle verfügbar. " +
-                        "Der Export enthält den aktuell geladenen Bestand.",
+                    text = "CSV – ${profile.name}",
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = if (profile.id == state.activeProfileId) {
+                        "Diese Tabelle ist aktiv."
+                    } else {
+                        "Die Aktionen gelten nur für diese Tabelle. Die aktive " +
+                            "Tabelle bleibt unverändert."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (!configured) {
+                    Text(
+                        text = "Zuerst die Verbindungsdaten unter „Daten“ speichern.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                OutlinedButton(
+                    onClick = { importAction() },
+                    enabled = configured && !state.importing && !exporting && !loadingExport,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        Icons.Default.ImportExport,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("CSV importieren")
+                }
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            loadingExport = true
+                            val rows = runCatching { onLoadSpools(profile.id) }
+                                .onFailure {
+                                    onMessage("Export fehlgeschlagen: ${it.friendlyMessage()}")
+                                }
+                                .getOrNull()
+                            loadingExport = false
+                            if (rows != null) {
+                                if (rows.isEmpty()) {
+                                    onMessage("Keine Spulen in „${profile.name}“ vorhanden")
+                                } else {
+                                    exportSpools = rows
+                                    exportLauncher.launch(CsvExport.fileName())
+                                }
+                            }
+                        }
+                    },
+                    enabled = configured && !state.importing && !exporting && !loadingExport,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    if (exporting || loadingExport) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.ImportExport,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        when {
+                            exporting -> "Export läuft …"
+                            loadingExport -> "Tabelle wird geladen …"
+                            else -> "CSV exportieren"
+                        },
+                    )
+                }
+                OutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !exporting && !loadingExport && !state.importing,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Schließen")
+                }
             }
-
-            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }

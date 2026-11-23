@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -33,6 +34,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -137,17 +139,21 @@ fun DetailScreen(
             title = { Text("Spule löschen?") },
             text = { Text("${spool.id} (${spool.displayName}) wird aus der Tabelle entfernt. Das kann nicht rückgängig gemacht werden.") },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showDeleteDialog = false
                         onDelete()
                     },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
                 ) {
-                    Text("Löschen", color = MaterialTheme.colorScheme.error)
+                    Text("Löschen")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Abbrechen") }
+                OutlinedButton(onClick = { showDeleteDialog = false }) { Text("Abbrechen") }
             },
         )
     }
@@ -391,12 +397,12 @@ private fun WeightDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(measured.trim(), spoolWeight.trim()) }) {
+            Button(onClick = { onSave(measured.trim(), spoolWeight.trim()) }) {
                 Text("Speichern")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            OutlinedButton(onClick = onDismiss) { Text("Abbrechen") }
         },
     )
 }

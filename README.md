@@ -29,7 +29,7 @@ möglich.
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | In drei Unterseiten gegliedert – **Tabellen** (mehrere Tabellen mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**), **Daten** (CSV-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten) |
+| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -53,7 +53,10 @@ entstehen.
 
 ### CSV-Import und -Export
 
-Beide Funktionen liegen unter **Einstellungen → Daten**. Der Import öffnet die
+Beide Funktionen liegen je Tabelle unter **Einstellungen → Tabellen → Tabelle
+aufklappen → CSV**. Import und Export gelten immer für genau diese Tabelle –
+auch dann, wenn sie gerade nicht die aktive ist; die aktive Tabelle und die
+sichtbare Spulenliste bleiben dabei unverändert. Der Import öffnet die
 Dateiauswahl, zeigt eine Vorschau mit Anzahl und Hinweisen und schreibt die
 Spulen anschließend in die Tabelle. Erwartet werden Spalten wie `Spool ID #`,
 `Material`, `Hersteller`, `Farbe`, `Düse MIN (°C)` / `Düse MAX (°C)`,
@@ -225,9 +228,9 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 ### Leere Tabelle vorbereiten
 
-Für ein neues, noch leeres Google-Sheet gibt es in der App unter
-**Einstellungen → Tabellen → Leere Tabelle vorbereiten** einen Assistenten. Er
-legt an:
+Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
+Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
+vorbereiten**. Er legt an:
 
 - Titel „DruckWerk Filamentverwaltung“ in Zeile 1
 - die 24 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
@@ -245,8 +248,9 @@ Blatt nicht leer, bricht der Vorgang mit einer Meldung ab, statt Daten zu
 
 ### Variante A: in der App (empfohlen für Testgeräte)
 
-**Einstellungen** öffnen → Tabelle auswählen oder mit **+** eine neue anlegen →
-Endpoint und Secret eintragen → **Verbindung testen**.
+**Einstellungen → Tabellen** öffnen → Tabelle aufklappen (oder mit **+ Neu**
+eine neue anlegen) → unter **Daten** Endpoint und Secret eintragen →
+**Verbindung testen** → **Speichern**.
 Die Werte werden in `SharedPreferences` gespeichert und haben Vorrang vor
 Build-Defaults.
 
@@ -257,10 +261,16 @@ Testtabelle. Jede Tabelle ist ein eigenes Profil mit Name, Web-App-URL und
 Secret; genau eine Tabelle ist aktiv. Die Daten werden lokal als JSON in den
 `SharedPreferences` gespeichert, das Backend bleibt unverändert.
 
-- **Anlegen:** In den Einstellungen unter **Tabellen** auf **+** tippen. Es
-  entsteht automatisch eine eindeutig benannte „Tabelle N“, die sofort aktiv
-  ist. Name, URL und Secret werden in den Feldern darunter eingetragen und mit
-  **Speichern** übernommen.
+- **Anlegen:** In den Einstellungen unter **Tabellen** auf **+ Neu** tippen. Es
+  entsteht automatisch eine eindeutig benannte „Tabelle N“, die aufgeklappt
+  wird. Die bisher aktive Tabelle bleibt aktiv und die sichtbare Spulenliste
+  wird nicht neu geladen.
+- **Bearbeiten:** Jede Tabelle ist eine aufklappbare Karte mit den Bereichen
+  **Daten** (Name, Web-App-URL, Secret, Verbindung testen, Speichern),
+  **Tabelle vorbereiten** und **CSV**. Änderungen an einer Tabelle wirken nur
+  auf diese Tabelle – die aktive Tabelle muss dafür nicht gewechselt werden.
+  Ein Verbindungstest speichert die eingegebenen Werte nicht; erst
+  **Speichern** übernimmt sie.
 - **Wechseln:** In der Übersicht auf die Kopfzeile **„Aktueller Bestand“**
   tippen und die gewünschte Tabelle auswählen. Die Liste wird neu geladen;
   Suche und Materialfilter werden dabei zurückgesetzt. Bei mehreren Tabellen
@@ -276,12 +286,13 @@ Einstellungen oder, falls leer, aus `BuildConfig`.
 
 ### Aufbau der Einstellungen
 
-Die Einstellungen sind in eine Übersicht mit drei Unterseiten gegliedert:
+Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
 
-- **Tabellen** – Tabellen anlegen, auswählen und löschen, Verbindungsdaten
-  (Name, Web-App-URL, Secret) bearbeiten, Verbindung testen, leere Tabelle
-  vorbereiten; unten steht die Einrichtung in Kurzform.
-- **Daten** – CSV-Import und -Export für die aktive Tabelle.
+- **Tabellen** – oben die Einrichtung in Kurzform, darunter je Tabelle eine
+  aufklappbare Karte mit **Daten** (Name, Web-App-URL, Secret, Verbindung
+  testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
+  Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
+  sitzen in der Kopfzeile der jeweiligen Karte.
 - **Darstellung** – Design (System/Hell/Dunkel) und Startansicht
   (Liste/Farbkarten).
 

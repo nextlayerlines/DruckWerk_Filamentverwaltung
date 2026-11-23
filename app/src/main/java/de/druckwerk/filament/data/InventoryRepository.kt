@@ -35,6 +35,11 @@ class RemoteInventoryRepository(
         .readTimeout(40, TimeUnit.SECONDS)
         .writeTimeout(40, TimeUnit.SECONDS)
         .build(),
+    /**
+     * Optionale Zugangsdaten, um eine andere als die aktive Tabelle
+     * anzusprechen (z. B. Verbindungstest oder CSV-Export).
+     */
+    private val credentials: (() -> Pair<String, String>)? = null,
 ) : InventoryRepository {
 
     private val json = Json {
@@ -46,8 +51,9 @@ class RemoteInventoryRepository(
     }
 
     private suspend fun rpc(request: RpcRequest): RpcResponse = withContext(Dispatchers.IO) {
-        val endpoint = settings.endpoint.trim()
-        val secret = settings.secret.trim()
+        val override = credentials?.invoke()
+        val endpoint = (override?.first ?: settings.endpoint).trim()
+        val secret = (override?.second ?: settings.secret).trim()
         if (endpoint.isBlank() || secret.isBlank()) {
             error("Noch nicht verbunden. Bitte Endpoint und Secret in den Einstellungen eintragen.")
         }

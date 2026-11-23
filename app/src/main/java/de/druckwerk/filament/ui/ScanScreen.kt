@@ -258,7 +258,7 @@ fun ScanScreen(
                     ) {
                         Text("Nächste freie ID")
                     }
-                    TextButton(
+                    OutlinedButton(
                         onClick = { createId = null },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -625,7 +625,7 @@ private fun ManualEntryDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     val id = SpoolIdParser.normalizeManual(input)
                     if (id == null) {
@@ -639,7 +639,7 @@ private fun ManualEntryDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            OutlinedButton(onClick = onDismiss) { Text("Abbrechen") }
         },
     )
 }

@@ -83,7 +83,7 @@ class SettingsStore(context: Context) {
         if (profiles.any { it.id == id }) activeProfileId = id
     }
 
-    /** Fügt eine Tabelle hinzu und macht sie aktiv. */
+    /** Fügt eine Tabelle hinzu, ohne die aktive Tabelle zu wechseln. */
     fun addProfile(name: String, endpoint: String, secret: String = ""): TableProfile {
         val profile = TableProfile(
             id = UUID.randomUUID().toString(),
@@ -92,7 +92,7 @@ class SettingsStore(context: Context) {
             secret = secret.trim(),
         )
         writeProfiles(profiles + profile)
-        activeProfileId = profile.id
+        if (activeProfileId.isBlank()) activeProfileId = profile.id
         return profile
     }
 

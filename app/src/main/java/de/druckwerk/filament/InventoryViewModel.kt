@@ -48,6 +48,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val repo: InventoryRepository = RemoteInventoryRepository(settings)
     private var refreshJob: Job? = null
 
+    /** Repository für eine bestimmte Tabelle, auch wenn sie nicht aktiv ist. */
+    private fun repoFor(profile: TableProfile): InventoryRepository =
+        if (profile.id == settings.activeProfileId) {
+            repo
+        } else {
+            RemoteInventoryRepository(settings) { profile.endpoint to profile.secret }
+        }
+
     private val _state = MutableStateFlow(
         UiState(
             profiles = settings.profiles,
@@ -173,8 +181,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importSpools(rows: List<CsvSpool>) {
+    fun importSpools(profileId: String, rows: List<CsvSpool>) {
         if (rows.isEmpty()) return
+        val profile = settings.profiles.firstOrNull { it.id == profileId } ?: return
+        val isActive = profile.id == settings.activeProfileId
+        val targetRepo = repoFor(profile)
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -189,7 +200,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             var imported = 0
             val failures = mutableListOf<String>()
             rows.forEachIndexed { index, row ->
-                runCatching { repo.create(row.id, row.fields) }
+                runCatching { targetRepo.create(row.id, row.fields) }
                     .onSuccess { imported++ }
                     .onFailure { e ->
                         val label = listOf(
@@ -200,18 +211,23 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 _state.update { it.copy(importDone = index + 1) }
             }
-            val list = runCatching { repo.list() }.getOrDefault(_state.value.spools)
+            val list = if (isActive) {
+                runCatching { repo.list() }.getOrDefault(_state.value.spools)
+            } else {
+                _state.value.spools
+            }
             val failed = rows.size - imported
             _state.update {
                 it.copy(
-                    spools = list.sortedForDisplay(),
+                    spools = if (isActive) list.sortedForDisplay() else it.spools,
                     importing = false,
                     loading = false,
                     initialLoadComplete = true,
                     message = if (failed == 0) {
-                        "$imported Spule(n) importiert"
+                        "$imported Spule(n) in „${profile.name}“ importiert"
                     } else {
-                        "$imported von ${rows.size} Spulen importiert, $failed fehlgeschlagen"
+                        "$imported von ${rows.size} Spulen in „${profile.name}“ importiert, " +
+                            "$failed fehlgeschlagen"
                     },
                     error = failures.firstOrNull()?.let { first ->
                         if (failed > 1) "$first (und ${failed - 1} weitere)" else first
@@ -241,27 +257,32 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveSettings(name: String, endpoint: String, secret: String) {
+    /** Speichert die Verbindungsdaten einer Tabelle, ohne sie zu aktivieren. */
+    fun updateProfileSettings(id: String, name: String, endpoint: String, secret: String) {
         settings.updateProfile(
-            settings.activeProfileId,
+            id,
             name = name,
             endpoint = endpoint,
             secret = secret,
         )
+        val isActive = id == settings.activeProfileId
         _state.update {
             it.withSettings().copy(
                 testResult = null,
                 error = null,
+                message = "Tabelle gespeichert",
             )
         }
-        if (settings.isConfigured) {
-            refresh()
-        } else {
-            _state.update { it.copy(loading = false, initialLoadComplete = true) }
+        if (isActive) {
+            if (settings.isConfigured) {
+                refresh()
+            } else {
+                _state.update { it.copy(loading = false, initialLoadComplete = true) }
+            }
         }
     }
 
-    /** Legt eine neue Tabelle an und wählt sie aus. */
+    /** Legt eine neue Tabelle an, ohne die aktive Tabelle zu wechseln. */
     fun addProfile() {
         val existing = settings.profiles
         var number = existing.size + 1
@@ -271,12 +292,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         settings.addProfile("Tabelle $number", "")
         _state.update {
             it.withSettings().copy(
-                spools = emptyList(),
-                loading = false,
-                initialLoadComplete = true,
                 error = null,
                 testResult = null,
-                message = null,
+                message = "Tabelle angelegt – oben die Verbindungsdaten eintragen",
             )
         }
     }
@@ -315,8 +333,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         if (wasActive && configured) refresh()
     }
 
-    fun testConnection(endpoint: String, secret: String) {
-        settings.updateActiveCredentials(endpoint, secret)
+    /**
+     * Testet die Verbindung einer Tabelle mit den eingegebenen Werten.
+     * Die Werte werden dabei nicht gespeichert und die aktive Tabelle
+     * bleibt unverändert.
+     */
+    fun testProfile(profile: TableProfile, endpoint: String, secret: String) {
         viewModelScope.launch {
             _state.update {
                 it.withSettings().copy(
@@ -324,17 +346,23 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     testResult = null,
                 )
             }
-            runCatching { repo.list() to repo.version() }
+            val sameAsActive = profile.id == settings.activeProfileId &&
+                endpoint.trim() == settings.endpoint.trim() &&
+                secret.trim() == settings.secret.trim()
+            val testRepo = if (sameAsActive) {
+                repo
+            } else {
+                RemoteInventoryRepository(settings) { endpoint to secret }
+            }
+            runCatching { testRepo.list() to testRepo.version() }
                 .onSuccess { (list, version) ->
                     _state.update {
                         it.withSettings().copy(
                             testing = false,
-                            spools = list.sortedForDisplay(),
-                            initialLoadComplete = true,
                             testResult = buildString {
                                 append(
-                                    "Verbindung OK – ${list.size} Spule(n) in der " +
-                                        "Tabelle gefunden.",
+                                    "Tabelle „${profile.name}“: Verbindung OK – " +
+                                        "${list.size} Spule(n) gefunden.",
                                 )
                                 if (!version.isNullOrBlank()) {
                                     append(" Backend-Version $version.")
@@ -349,7 +377,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update {
                         it.copy(
                             testing = false,
-                            testResult = "Fehler: ${e.friendlyMessage()}",
+                            testResult = "Fehler bei „${profile.name}“: ${e.friendlyMessage()}",
                         )
                     }
                 }
@@ -362,8 +390,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun clearTestResult() = _state.update { it.copy(testResult = null) }
 
     /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
-    fun prepareTable(endpoint: String, secret: String) {
-        settings.updateActiveCredentials(endpoint, secret)
+    fun prepareProfile(profile: TableProfile) {
         viewModelScope.launch {
             _state.update {
                 it.withSettings().copy(
@@ -372,7 +399,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     error = null,
                 )
             }
-            runCatching { repo.prepare() }
+            runCatching { repoFor(profile).prepare() }
                 .onSuccess { result ->
                     val versionInfo = result.version
                         ?.takeIf { it.isNotBlank() }
@@ -395,7 +422,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             },
                         )
                     }
-                    if (settings.isConfigured) refresh()
+                    if (profile.id == settings.activeProfileId && settings.isConfigured) {
+                        refresh()
+                    }
                 }
                 .onFailure { e ->
                     _state.update {
@@ -406,6 +435,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
         }
+    }
+
+    /** Lädt die Spulen einer Tabelle für den CSV-Export. */
+    suspend fun loadSpools(profileId: String): List<Spool> {
+        val profile = settings.profiles.firstOrNull { it.id == profileId }
+            ?: error("Tabelle nicht gefunden.")
+        val list = if (profile.id == settings.activeProfileId && _state.value.spools.isNotEmpty()) {
+            _state.value.spools
+        } else {
+            repoFor(profile).list()
+        }
+        return list.sortedForDisplay()
     }
 }
 
