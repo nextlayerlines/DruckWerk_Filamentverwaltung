@@ -35,6 +35,8 @@ data class UiState(
     val testing: Boolean = false,
     val preparing: Boolean = false,
     val testResult: String? = null,
+    /** Tabelle, zu der Test-/Vorbereiten-Ergebnis gehört. */
+    val testProfileId: String? = null,
     val error: String? = null,
     val message: String? = null,
 ) {
@@ -269,6 +271,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         _state.update {
             it.withSettings().copy(
                 testResult = null,
+                testProfileId = null,
                 error = null,
                 message = "Tabelle gespeichert",
             )
@@ -294,6 +297,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             it.withSettings().copy(
                 error = null,
                 testResult = null,
+                testProfileId = null,
                 message = "Tabelle angelegt – oben die Verbindungsdaten eintragen",
             )
         }
@@ -311,6 +315,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 error = null,
                 message = null,
                 testResult = null,
+                testProfileId = null,
             )
         }
         if (configured) refresh()
@@ -327,6 +332,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 initialLoadComplete = !(wasActive && configured),
                 error = null,
                 testResult = null,
+                testProfileId = null,
                 message = null,
             )
         }
@@ -344,6 +350,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 it.withSettings().copy(
                     testing = true,
                     testResult = null,
+                    testProfileId = profile.id,
                 )
             }
             val sameAsActive = profile.id == settings.activeProfileId &&
@@ -387,7 +394,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun clearError() = _state.update { it.copy(error = null) }
     fun clearMessage() = _state.update { it.copy(message = null) }
     fun showMessage(text: String) = _state.update { it.copy(message = text) }
-    fun clearTestResult() = _state.update { it.copy(testResult = null) }
+    fun clearTestResult() = _state.update {
+        it.copy(testResult = null, testProfileId = null)
+    }
 
     /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
     fun prepareProfile(profile: TableProfile) {
@@ -396,6 +405,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 it.withSettings().copy(
                     preparing = true,
                     testResult = null,
+                    testProfileId = profile.id,
                     error = null,
                 )
             }

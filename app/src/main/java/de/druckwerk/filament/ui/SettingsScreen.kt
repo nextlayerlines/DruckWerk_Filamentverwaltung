@@ -387,41 +387,6 @@ fun TableSettingsScreen(
                 }
             }
 
-            if (state.testing || state.preparing) {
-                item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
-            }
-
-            state.testResult?.let { result ->
-                item {
-                    val isError = result.contains("Fehler")
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isError) {
-                                MaterialTheme.colorScheme.errorContainer
-                            } else {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            },
-                        ),
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = result,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (isError) {
-                                    MaterialTheme.colorScheme.onErrorContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                },
-                            )
-                            OutlinedButton(onClick = onClearTest) {
-                                Text("Ausblenden")
-                            }
-                        }
-                    }
-                }
-            }
-
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -450,6 +415,10 @@ fun TableSettingsScreen(
                         expanded = expandedId == profile.id,
                         canDelete = state.profiles.size > 1,
                         busy = state.testing || state.preparing,
+                        running = (state.testing || state.preparing) &&
+                            state.testProfileId == profile.id,
+                        testResult = state.testResult
+                            ?.takeIf { state.testProfileId == profile.id },
                         onToggle = {
                             expandedId = if (expandedId == profile.id) null else profile.id
                         },
@@ -463,6 +432,7 @@ fun TableSettingsScreen(
                         },
                         onPrepare = { prepareProfile = profile },
                         onCsv = { csvProfile = profile },
+                        onClearTest = onClearTest,
                     )
                 }
             }
@@ -479,6 +449,8 @@ private fun TableCard(
     expanded: Boolean,
     canDelete: Boolean,
     busy: Boolean,
+    running: Boolean,
+    testResult: String?,
     onToggle: () -> Unit,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
@@ -486,6 +458,7 @@ private fun TableCard(
     onTest: (endpoint: String, secret: String) -> Unit,
     onPrepare: () -> Unit,
     onCsv: () -> Unit,
+    onClearTest: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -549,6 +522,12 @@ private fun TableCard(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    if (running) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    testResult?.let { result ->
+                        TestResultCard(result = result, onClear = onClearTest)
+                    }
                     TableDataSection(
                         profile = profile,
                         busy = busy,
@@ -568,6 +547,37 @@ private fun TableCard(
                         onCsv = onCsv,
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TestResultCard(result: String, onClear: () -> Unit) {
+    val isError = result.contains("Fehler")
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isError) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = result,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (isError) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                },
+            )
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(onClick = onClear) {
+                Text("Ausblenden")
             }
         }
     }
@@ -795,17 +805,19 @@ private fun CsvTableDialog(
         },
     ) {
         Card(
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
+                modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
                     text = "CSV – ${profile.name}",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(
                     text = if (profile.id == state.activeProfileId) {
