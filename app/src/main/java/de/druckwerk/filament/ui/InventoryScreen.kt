@@ -2,6 +2,7 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.GridView
@@ -30,6 +32,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -42,6 +45,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,11 +76,13 @@ fun InventoryScreen(
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
+    onSelectProfile: (String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var colorBoard by rememberSaveable { mutableStateOf(false) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
+    var showTablePicker by rememberSaveable { mutableStateOf(false) }
 
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
@@ -109,12 +115,34 @@ fun InventoryScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("Aktueller Bestand", fontWeight = FontWeight.SemiBold)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable(
+                                onClickLabel = "Tabelle wechseln",
+                                onClick = { showTablePicker = true },
+                            ),
+                        ) {
+                            Text("Aktueller Bestand", fontWeight = FontWeight.SemiBold)
+                            Icon(
+                                Icons.Default.ArrowDropDown,
+                                contentDescription = "Tabelle wechseln",
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                         Text(
-                            text = if (state.spools.isEmpty()) {
-                                "Noch keine Spulen"
-                            } else {
-                                "${state.spools.size} Spulen · ${formatGrams(allRemaining)} Rest"
+                            text = buildString {
+                                val tableName = state.activeProfile?.name.orEmpty()
+                                if (state.profiles.size > 1 && tableName.isNotBlank()) {
+                                    append("$tableName · ")
+                                }
+                                if (state.spools.isEmpty()) {
+                                    append("Noch keine Spulen")
+                                } else {
+                                    append(
+                                        "${state.spools.size} Spulen · " +
+                                            "${formatGrams(allRemaining)} Rest",
+                                    )
+                                }
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -291,6 +319,59 @@ fun InventoryScreen(
                 }
             }
         }
+    }
+
+    if (showTablePicker) {
+        AlertDialog(
+            onDismissRequest = { showTablePicker = false },
+            title = { Text("Tabelle wählen") },
+            text = {
+                Column {
+                    state.profiles.forEach { profile ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (profile.id != state.activeProfileId) {
+                                        query = ""
+                                        materialFilter = null
+                                        onSelectProfile(profile.id)
+                                    }
+                                    showTablePicker = false
+                                }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(
+                                selected = profile.id == state.activeProfileId,
+                                onClick = null,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = profile.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showTablePicker = false
+                        onSettings()
+                    },
+                ) {
+                    Text("Tabellen verwalten")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTablePicker = false }) {
+                    Text("Schließen")
+                }
+            },
+        )
     }
 }
 

@@ -2,29 +2,67 @@ package de.druckwerk.filament.data
 
 import android.content.Context
 import de.druckwerk.filament.BuildConfig
+import java.util.UUID
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+/** Eine verbundene Tabelle mit eigener Apps-Script-Web-App. */
+@Serializable
+data class TableProfile(
+    val id: String,
+    val name: String,
+    val endpoint: String = "",
+    val secret: String = "",
+)
 
 /**
- * Endpoint + Secret. Reihenfolge:
+ * Tabelle + Secret. Es können mehrere Tabellen gespeichert werden; genau eine
+ * ist aktiv. Reihenfolge beim ersten Start:
  * 1. In der App gespeicherter Wert (Einstellungen)
  * 2. BuildConfig aus local.properties
  *
- * Das Secret liegt damit nicht im Git, aber natürlich weiterhin auf dem Gerät.
+ * Die Secrets liegen damit nicht im Git, aber natürlich weiterhin auf dem Gerät.
  */
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext
         .getSharedPreferences("druckwerk_settings", Context.MODE_PRIVATE)
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
 
-    var endpoint: String
-        get() = prefs.getString(KEY_ENDPOINT, null) ?: BuildConfig.ENDPOINT
+    init {
+        migrateSingleTable()
+    }
+
+    val profiles: List<TableProfile>
+        get() = readProfiles()
+
+    var activeProfileId: String
+        get() {
+            val stored = prefs.getString(KEY_ACTIVE_PROFILE, null)
+            val list = readProfiles()
+            return list.firstOrNull { it.id == stored }?.id
+                ?: list.firstOrNull()?.id
+                .orEmpty()
+        }
         set(value) {
-            prefs.edit().putString(KEY_ENDPOINT, value.trim()).apply()
+            prefs.edit().putString(KEY_ACTIVE_PROFILE, value).apply()
         }
 
-    var secret: String
-        get() = prefs.getString(KEY_SECRET, null) ?: BuildConfig.SECRET
-        set(value) {
-            prefs.edit().putString(KEY_SECRET, value.trim()).apply()
+    val activeProfile: TableProfile?
+        get() {
+            val list = readProfiles()
+            return list.firstOrNull { it.id == activeProfileId } ?: list.firstOrNull()
         }
+
+    val endpoint: String
+        get() = activeProfile?.endpoint.orEmpty()
+
+    val secret: String
+        get() = activeProfile?.secret.orEmpty()
 
     var themeMode: ThemeMode
         get() = ThemeMode.fromStorage(prefs.getString(KEY_THEME, null))
@@ -35,7 +73,85 @@ class SettingsStore(context: Context) {
     val isConfigured: Boolean
         get() = endpoint.trim().startsWith("http") && secret.isNotBlank()
 
-    fun clearOverrides() {
+    fun selectProfile(id: String) {
+        if (profiles.any { it.id == id }) activeProfileId = id
+    }
+
+    /** Fügt eine Tabelle hinzu und macht sie aktiv. */
+    fun addProfile(name: String, endpoint: String, secret: String = ""): TableProfile {
+        val profile = TableProfile(
+            id = UUID.randomUUID().toString(),
+            name = name.trim().ifBlank { "Tabelle" },
+            endpoint = endpoint.trim(),
+            secret = secret.trim(),
+        )
+        writeProfiles(profiles + profile)
+        activeProfileId = profile.id
+        return profile
+    }
+
+    /** Aktualisiert eine Tabelle; Defaults behalten bestehende Werte. */
+    fun updateProfile(
+        id: String,
+        name: String? = null,
+        endpoint: String? = null,
+        secret: String? = null,
+    ) {
+        writeProfiles(
+            profiles.map { profile ->
+                if (profile.id != id) {
+                    profile
+                } else {
+                    profile.copy(
+                        name = name?.trim()?.ifBlank { profile.name } ?: profile.name,
+                        endpoint = endpoint?.trim() ?: profile.endpoint,
+                        secret = secret?.trim() ?: profile.secret,
+                    )
+                }
+            },
+        )
+    }
+
+    fun updateActiveCredentials(endpoint: String, secret: String) {
+        val id = activeProfile?.id ?: return
+        updateProfile(id, endpoint = endpoint, secret = secret)
+    }
+
+    /** Löscht eine Tabelle; die letzte verbleibende kann nicht gelöscht werden. */
+    fun deleteProfile(id: String) {
+        val current = profiles
+        if (current.size <= 1) return
+        val remaining = current.filterNot { it.id == id }
+        writeProfiles(remaining)
+        if (activeProfileId == id) {
+            activeProfileId = remaining.firstOrNull()?.id.orEmpty()
+        }
+    }
+
+    private fun readProfiles(): List<TableProfile> {
+        val raw = prefs.getString(KEY_PROFILES, null) ?: return emptyList()
+        return runCatching {
+            json.decodeFromString<List<TableProfile>>(raw)
+        }.getOrDefault(emptyList())
+    }
+
+    private fun writeProfiles(list: List<TableProfile>) {
+        prefs.edit().putString(KEY_PROFILES, json.encodeToString(list)).apply()
+    }
+
+    /** Übernimmt die bisherige Einzel-Tabelle als erstes Profil. */
+    private fun migrateSingleTable() {
+        if (prefs.contains(KEY_PROFILES)) return
+        val oldEndpoint = prefs.getString(KEY_ENDPOINT, null) ?: BuildConfig.ENDPOINT
+        val oldSecret = prefs.getString(KEY_SECRET, null) ?: BuildConfig.SECRET
+        val profile = TableProfile(
+            id = "default",
+            name = "Standard",
+            endpoint = oldEndpoint.trim(),
+            secret = oldSecret.trim(),
+        )
+        writeProfiles(listOf(profile))
+        activeProfileId = profile.id
         prefs.edit().remove(KEY_ENDPOINT).remove(KEY_SECRET).apply()
     }
 
@@ -43,5 +159,7 @@ class SettingsStore(context: Context) {
         const val KEY_ENDPOINT = "endpoint"
         const val KEY_SECRET = "secret"
         const val KEY_THEME = "theme"
+        const val KEY_PROFILES = "table_profiles"
+        const val KEY_ACTIVE_PROFILE = "active_table_profile"
     }
 }

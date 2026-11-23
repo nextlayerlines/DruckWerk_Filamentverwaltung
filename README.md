@@ -29,7 +29,7 @@ möglich.
 | Bearbeiten | Stammdaten ändern |
 | Löschen | Mit Bestätigungsdialog |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Endpoint + Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel) |
+| Einstellungen | **Mehrere Tabellen** mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -235,9 +235,34 @@ Blatt nicht leer, bricht der Vorgang mit einer Meldung ab, statt Daten zu
 
 ### Variante A: in der App (empfohlen für Testgeräte)
 
-**Einstellungen** öffnen → Endpoint und Secret eintragen → **Verbindung testen**.
+**Einstellungen** öffnen → Tabelle auswählen oder mit **+** eine neue anlegen →
+Endpoint und Secret eintragen → **Verbindung testen**.
 Die Werte werden in `SharedPreferences` gespeichert und haben Vorrang vor
 Build-Defaults.
+
+### Mehrere Tabellen
+
+Die App kann mehrere Tabellen verwalten, z. B. „Mein Lager“ und eine
+Testtabelle. Jede Tabelle ist ein eigenes Profil mit Name, Web-App-URL und
+Secret; genau eine Tabelle ist aktiv. Die Daten werden lokal als JSON in den
+`SharedPreferences` gespeichert, das Backend bleibt unverändert.
+
+- **Anlegen:** In den Einstellungen unter **Tabellen** auf **+** tippen. Es
+  entsteht automatisch eine eindeutig benannte „Tabelle N“, die sofort aktiv
+  ist. Name, URL und Secret werden in den Feldern darunter eingetragen und mit
+  **Speichern** übernommen.
+- **Wechseln:** In der Übersicht auf die Kopfzeile **„Aktueller Bestand“**
+  tippen und die gewünschte Tabelle auswählen. Die Liste wird neu geladen;
+  Suche und Materialfilter werden dabei zurückgesetzt. Bei mehreren Tabellen
+  zeigt die Unterzeile den Tabellennamen vor der Spulenanzahl.
+- **Löschen:** In den Einstellungen auf das Papierkorb-Symbol neben der Tabelle
+  tippen und bestätigen. Die Google-Tabelle selbst bleibt unverändert. Die
+  letzte verbleibende Tabelle kann nicht gelöscht werden; wird die aktive
+  Tabelle gelöscht, wechselt die App automatisch zur ersten verbleibenden.
+
+Beim ersten Start nach dem Update wird die bisherige Einzelkonfiguration
+automatisch als Tabelle **„Standard“** übernommen – aus den gespeicherten
+Einstellungen oder, falls leer, aus `BuildConfig`.
 
 ### Variante B: Build-Defaults über `local.properties`
 

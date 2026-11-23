@@ -1,6 +1,7 @@
 package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Visibility
@@ -35,6 +38,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
@@ -56,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -63,6 +69,7 @@ import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
+import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -72,22 +79,32 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SettingsScreen(
     state: UiState,
-    initialEndpoint: String,
-    initialSecret: String,
     themeMode: ThemeMode,
     onBack: () -> Unit,
-    onSave: (endpoint: String, secret: String) -> Unit,
+    onSave: (name: String, endpoint: String, secret: String) -> Unit,
     onTest: (endpoint: String, secret: String) -> Unit,
     onPrepare: (endpoint: String, secret: String) -> Unit,
+    onAddProfile: () -> Unit,
+    onSelectProfile: (String) -> Unit,
+    onDeleteProfile: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onClearTest: () -> Unit,
     onImport: (List<CsvSpool>) -> Unit,
     onMessage: (String) -> Unit,
 ) {
-    var endpoint by rememberSaveable { mutableStateOf(initialEndpoint) }
-    var secret by rememberSaveable { mutableStateOf(initialSecret) }
+    val activeProfile = state.activeProfile
+    var name by rememberSaveable(state.activeProfileId) {
+        mutableStateOf(activeProfile?.name.orEmpty())
+    }
+    var endpoint by rememberSaveable(state.activeProfileId) {
+        mutableStateOf(activeProfile?.endpoint.orEmpty())
+    }
+    var secret by rememberSaveable(state.activeProfileId) {
+        mutableStateOf(activeProfile?.secret.orEmpty())
+    }
     var secretVisible by rememberSaveable { mutableStateOf(false) }
     var showPrepareConfirm by rememberSaveable { mutableStateOf(false) }
+    var profileToDelete by remember { mutableStateOf<TableProfile?>(null) }
     var exporting by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -132,7 +149,7 @@ fun SettingsScreen(
             text = {
                 Text(
                     "Im verbundenen Google-Sheet werden ein Titel und die Kopfzeile " +
-                        "mit allen 20 Spalten in Zeile 2 angelegt. Vorhandene Daten " +
+                        "mit allen benötigten Spalten in Zeile 2 angelegt. Vorhandene Daten " +
                         "werden nicht verändert. Ist bereits eine Kopfzeile vorhanden, " +
                         "passiert nichts.",
                 )
@@ -149,6 +166,34 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showPrepareConfirm = false }) {
+                    Text("Abbrechen")
+                }
+            },
+        )
+    }
+
+    profileToDelete?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { profileToDelete = null },
+            title = { Text("Tabelle löschen?") },
+            text = {
+                Text(
+                    "„${profile.name}“ wird aus der App entfernt. " +
+                        "Die Google-Tabelle selbst bleibt unverändert.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteProfile(profile.id)
+                        profileToDelete = null
+                    },
+                ) {
+                    Text("Löschen")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { profileToDelete = null }) {
                     Text("Abbrechen")
                 }
             },
@@ -234,6 +279,71 @@ fun SettingsScreen(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        ),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "Tabellen",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IconButton(onClick = onAddProfile) {
+                                    Icon(
+                                        Icons.Default.Add,
+                                        contentDescription = "Tabelle hinzufügen",
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Mit + eine weitere Tabelle anlegen. Die aktive " +
+                                    "Tabelle lässt sich in der Übersicht über " +
+                                    "„Aktueller Bestand“ wechseln.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            state.profiles.forEach { profile ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelectProfile(profile.id) }
+                                        .padding(vertical = 2.dp),
+                                ) {
+                                    RadioButton(
+                                        selected = profile.id == state.activeProfileId,
+                                        onClick = null,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = profile.name,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (state.profiles.size > 1) {
+                                        IconButton(onClick = { profileToDelete = profile }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Tabelle löschen",
+                                                modifier = Modifier.size(20.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                         ),
                     ) {
@@ -246,14 +356,26 @@ fun SettingsScreen(
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Die App spricht mit einer Apps-Script-Web-App. " +
-                                    "Diese läuft mit deinem Google-Konto und schreibt in das Sheet. " +
-                                    "Du brauchst dafür keinen Login in der App.",
+                                text = "Jede Tabelle hat ihre eigene Apps-Script-Web-App " +
+                                    "mit URL und Secret. Die App schreibt direkt in das " +
+                                    "jeweilige Google-Sheet. Du brauchst dafür keinen " +
+                                    "Login in der App.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                         }
                     }
+                }
+
+                item {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Name der Tabelle") },
+                        placeholder = { Text("z. B. Werkstatt oder Lager") },
+                        singleLine = true,
+                    )
                 }
 
                 item {
@@ -318,8 +440,8 @@ fun SettingsScreen(
                             Text("Verbindung testen")
                         }
                         OutlinedButton(
-                            onClick = { onSave(endpoint, secret) },
-                            enabled = !state.preparing,
+                            onClick = { onSave(name, endpoint, secret) },
+                            enabled = !state.preparing && name.isNotBlank(),
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(

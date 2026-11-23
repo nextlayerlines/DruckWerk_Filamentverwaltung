@@ -70,6 +70,7 @@ fun App(
                     onAdd = { navController.navigate("create") },
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                     onSettings = { navController.navigate("settings") },
+                    onSelectProfile = vm::selectProfile,
                 )
             }
 
@@ -178,16 +179,17 @@ fun App(
             composable("settings") {
                 SettingsScreen(
                     state = state,
-                    initialEndpoint = vm.currentEndpoint(),
-                    initialSecret = vm.currentSecret(),
                     themeMode = themeMode,
                     onBack = { navController.popBackStack() },
-                    onSave = { endpoint, secret ->
-                        vm.saveSettings(endpoint, secret)
+                    onSave = { name, endpoint, secret ->
+                        vm.saveSettings(name, endpoint, secret)
                         navController.popBackStack()
                     },
                     onTest = vm::testConnection,
                     onPrepare = vm::prepareTable,
+                    onAddProfile = vm::addProfile,
+                    onSelectProfile = vm::selectProfile,
+                    onDeleteProfile = vm::deleteProfile,
                     onThemeModeChange = onThemeModeChange,
                     onClearTest = vm::clearTestResult,
                     onImport = vm::importSpools,

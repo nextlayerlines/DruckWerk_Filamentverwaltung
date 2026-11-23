@@ -8,7 +8,10 @@ import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.friendlyMessage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +20,8 @@ import kotlinx.coroutines.launch
 
 data class UiState(
     val spools: List<Spool> = emptyList(),
+    val profiles: List<TableProfile> = emptyList(),
+    val activeProfileId: String? = null,
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
@@ -29,15 +34,21 @@ data class UiState(
     val testResult: String? = null,
     val error: String? = null,
     val message: String? = null,
-)
+) {
+    val activeProfile: TableProfile?
+        get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
+}
 
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
     private val repo: InventoryRepository = RemoteInventoryRepository(settings)
+    private var refreshJob: Job? = null
 
     private val _state = MutableStateFlow(
         UiState(
+            profiles = settings.profiles,
+            activeProfileId = settings.activeProfileId,
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -52,23 +63,30 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun find(id: String): Spool? =
         _state.value.spools.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
-    fun currentEndpoint(): String = settings.endpoint
-
-    fun currentSecret(): String = settings.secret
+    private fun UiState.withSettings(): UiState = copy(
+        profiles = settings.profiles,
+        activeProfileId = settings.activeProfileId,
+        configured = settings.isConfigured,
+    )
 
     fun refresh() {
+        refreshJob?.cancel()
         if (!settings.isConfigured) {
             _state.update {
-                it.copy(configured = false, loading = false, initialLoadComplete = true)
+                it.withSettings().copy(
+                    configured = false,
+                    loading = false,
+                    initialLoadComplete = true,
+                )
             }
             return
         }
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             runCatching { repo.list() }
                 .onSuccess { list ->
                     _state.update {
-                        it.copy(
+                        it.withSettings().copy(
                             spools = list.sortedForDisplay(),
                             loading = false,
                             initialLoadComplete = true,
@@ -77,6 +95,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) return@onFailure
                     _state.update {
                         it.copy(
                             loading = false,
@@ -207,38 +226,96 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveSettings(endpoint: String, secret: String) {
-        settings.endpoint = endpoint
-        settings.secret = secret
+    fun saveSettings(name: String, endpoint: String, secret: String) {
+        settings.updateProfile(
+            settings.activeProfileId,
+            name = name,
+            endpoint = endpoint,
+            secret = secret,
+        )
         _state.update {
-            it.copy(
-                configured = settings.isConfigured,
+            it.withSettings().copy(
                 testResult = null,
                 error = null,
             )
         }
-        if (settings.isConfigured) refresh()
+        if (settings.isConfigured) {
+            refresh()
+        } else {
+            _state.update { it.copy(loading = false, initialLoadComplete = true) }
+        }
+    }
+
+    /** Legt eine neue Tabelle an und wählt sie aus. */
+    fun addProfile() {
+        val existing = settings.profiles
+        var number = existing.size + 1
+        while (existing.any { it.name.equals("Tabelle $number", ignoreCase = true) }) {
+            number++
+        }
+        settings.addProfile("Tabelle $number", "")
+        _state.update {
+            it.withSettings().copy(
+                spools = emptyList(),
+                loading = false,
+                initialLoadComplete = true,
+                error = null,
+                testResult = null,
+                message = null,
+            )
+        }
+    }
+
+    fun selectProfile(id: String) {
+        if (id == settings.activeProfileId) return
+        settings.selectProfile(id)
+        val configured = settings.isConfigured
+        _state.update {
+            it.withSettings().copy(
+                spools = emptyList(),
+                loading = configured,
+                initialLoadComplete = !configured,
+                error = null,
+                message = null,
+                testResult = null,
+            )
+        }
+        if (configured) refresh()
+    }
+
+    fun deleteProfile(id: String) {
+        val wasActive = id == settings.activeProfileId
+        settings.deleteProfile(id)
+        val configured = settings.isConfigured
+        _state.update {
+            it.withSettings().copy(
+                spools = if (wasActive) emptyList() else it.spools,
+                loading = wasActive && configured,
+                initialLoadComplete = !(wasActive && configured),
+                error = null,
+                testResult = null,
+                message = null,
+            )
+        }
+        if (wasActive && configured) refresh()
     }
 
     fun testConnection(endpoint: String, secret: String) {
-        settings.endpoint = endpoint
-        settings.secret = secret
+        settings.updateActiveCredentials(endpoint, secret)
         viewModelScope.launch {
             _state.update {
-                it.copy(
+                it.withSettings().copy(
                     testing = true,
                     testResult = null,
-                    configured = settings.isConfigured,
                 )
             }
             runCatching { repo.list() to repo.version() }
                 .onSuccess { (list, version) ->
                     _state.update {
-                        it.copy(
+                        it.withSettings().copy(
                             testing = false,
                             spools = list.sortedForDisplay(),
                             initialLoadComplete = true,
-                            configured = true,
                             testResult = buildString {
                                 append(
                                     "Verbindung OK – ${list.size} Spule(n) in der " +
@@ -271,15 +348,13 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
     fun prepareTable(endpoint: String, secret: String) {
-        settings.endpoint = endpoint
-        settings.secret = secret
+        settings.updateActiveCredentials(endpoint, secret)
         viewModelScope.launch {
             _state.update {
-                it.copy(
+                it.withSettings().copy(
                     preparing = true,
                     testResult = null,
                     error = null,
-                    configured = settings.isConfigured,
                 )
             }
             runCatching { repo.prepare() }
