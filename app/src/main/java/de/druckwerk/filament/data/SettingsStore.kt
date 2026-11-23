@@ -70,6 +70,12 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_THEME, value.storageValue).apply()
         }
 
+    var startView: StartView
+        get() = StartView.fromStorage(prefs.getString(KEY_START_VIEW, null))
+        set(value) {
+            prefs.edit().putString(KEY_START_VIEW, value.storageValue).apply()
+        }
+
     val isConfigured: Boolean
         get() = endpoint.trim().startsWith("http") && secret.isNotBlank()
 
@@ -159,6 +165,7 @@ class SettingsStore(context: Context) {
         const val KEY_ENDPOINT = "endpoint"
         const val KEY_SECRET = "secret"
         const val KEY_THEME = "theme"
+        const val KEY_START_VIEW = "start_view"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"
     }

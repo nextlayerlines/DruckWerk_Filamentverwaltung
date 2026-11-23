@@ -23,10 +23,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -55,7 +59,7 @@ fun EditSpoolScreen(
     existing: Spool?,
     initialId: String,
     isNew: Boolean,
-    creating: Boolean = false,
+    busy: Boolean = false,
     spools: List<Spool> = emptyList(),
     onBack: () -> Unit,
     onSave: (id: String, fields: Map<String, String>) -> Unit,
@@ -64,6 +68,12 @@ fun EditSpoolScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
+    val knownMaterials = remember(spools) {
+        spools.map { it.material.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sorted()
+    }
 
     // Beim Anlegen: Füllgewicht aus vorhandenen Spulen des gleichen Herstellers
     // vorschlagen (z. B. JAYO → 1100 g), solange der Nutzer nichts eingetragen hat.
@@ -85,8 +95,9 @@ fun EditSpoolScreen(
     }
 
     fun save() {
-        if (creating) return
+        if (busy) return
         error = null
+        form.material = matchKnownMaterial(form.material, knownMaterials)
         val id: String = if (isNew) {
             val raw = form.id.trim()
             if (raw.isEmpty()) {
@@ -187,7 +198,7 @@ fun EditSpoolScreen(
                     }
                     Button(
                         onClick = { save() },
-                        enabled = !creating,
+                        enabled = !busy,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
@@ -225,12 +236,10 @@ fun EditSpoolScreen(
                             )
                         },
                     )
-                    FormField(
-                        label = "Material",
+                    MaterialFormField(
                         value = form.material,
                         onValueChange = { form.material = it },
-                        helper = "PLA, PETG, ABS, TPU …",
-                        required = true,
+                        options = knownMaterials,
                     )
                     FormField(
                         label = "Hersteller",
@@ -395,7 +404,7 @@ fun EditSpoolScreen(
                         label = "Ort",
                         value = form.location,
                         onValueChange = { form.location = it },
-                        helper = "z. B. Lager, Regal, Kiste",
+                        helper = "z. B. Lager, Büro, Keller",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FormField(
@@ -417,7 +426,7 @@ fun EditSpoolScreen(
             item {
                 Section("Bezug") {
                     FormField(
-                        label = "Preis",
+                        label = "Preis (€)",
                         value = form.price,
                         onValueChange = { form.price = sanitizeDecimal(it) },
                         keyboardType = KeyboardType.Decimal,
@@ -458,7 +467,7 @@ fun EditSpoolScreen(
         )
     }
 
-    if (creating) {
+    if (busy) {
         Dialog(onDismissRequest = {}) {
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -535,6 +544,61 @@ private fun FormField(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MaterialFormField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    options: List<String>,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val matches = remember(value, options) {
+        val query = value.trim()
+        if (query.isEmpty()) {
+            options
+        } else {
+            options.filter { it.contains(query, ignoreCase = true) && !it.equals(query, true) }
+        }
+    }
+    val showMenu = expanded && matches.isNotEmpty()
+
+    ExposedDropdownMenuBox(
+        expanded = showMenu,
+        onExpandedChange = { if (matches.isNotEmpty()) expanded = it },
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {
+                onValueChange(it)
+                expanded = true
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryEditable),
+            label = { Text("Material *") },
+            singleLine = true,
+            supportingText = { Text("PLA, PETG, ABS, TPU …") },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu)
+            },
+        )
+        ExposedDropdownMenu(
+            expanded = showMenu,
+            onDismissRequest = { expanded = false },
+        ) {
+            matches.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option) },
+                    onClick = {
+                        onValueChange(option)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
+}
+
 /** Erlaubt nur Ziffern und ein Dezimaltrennzeichen (deutsch: Komma). */
 private fun sanitizeDecimal(raw: String): String {
     val normalized = raw.replace('.', ',')
@@ -547,12 +611,18 @@ private fun sanitizeDecimal(raw: String): String {
     }
 }
 
+/** Übernimmt die vorhandene Schreibweise, wenn das Material schon existiert. */
+internal fun matchKnownMaterial(value: String, known: List<String>): String {
+    val trimmed = value.trim()
+    if (trimmed.isEmpty()) return trimmed
+    return known.firstOrNull { it.equals(trimmed, ignoreCase = true) }?.trim() ?: trimmed
+}
+
 /**
  * Schlägt das Füllgewicht anhand vorhandener Spulen vor: bevorzugt gleicher
  * Hersteller und gleiches Material, sonst nur gleicher Hersteller. Bei
  * mehreren Werten gewinnt der häufigste (und bei Gleichstand der größere).
- */
-internal fun suggestFillWeight(
+ */internal fun suggestFillWeight(
     spools: List<Spool>,
     manufacturer: String,
     material: String,

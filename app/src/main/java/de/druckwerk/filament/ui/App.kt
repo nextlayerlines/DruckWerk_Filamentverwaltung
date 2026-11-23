@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.druckwerk.filament.InventoryViewModel
+import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeMode
 
 @Composable
@@ -71,6 +72,7 @@ fun App(
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                     onSettings = { navController.navigate("settings") },
                     onSelectProfile = vm::selectProfile,
+                    startInGrid = state.startView == StartView.GRID,
                 )
             }
 
@@ -90,18 +92,36 @@ fun App(
                             }
                         }
                     },
+                    onWeigh = { id ->
+                        navController.navigate("detail/${Uri.encode(id)}?weigh=true") {
+                            popUpTo("scan") { inclusive = true }
+                        }
+                    },
+                    onCreateWithId = { id ->
+                        navController.navigate("create?scanned=${Uri.encode(id)}") {
+                            popUpTo("scan") { inclusive = true }
+                        }
+                    },
                 )
             }
 
             composable(
-                route = "detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                route = "detail/{id}?weigh={weigh}",
+                arguments = listOf(
+                    navArgument("id") { type = NavType.StringType },
+                    navArgument("weigh") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
+                ),
             ) { entry ->
                 val id = entry.arguments?.getString("id").orEmpty()
+                val weigh = entry.arguments?.getBoolean("weigh") ?: false
                 val spool = state.spools.firstOrNull { it.id.equals(id, true) }
                 DetailScreen(
                     spool = spool,
                     loading = state.loading,
+                    openWeightOnStart = weigh,
                     onBack = { navController.popBackStack() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
@@ -140,6 +160,7 @@ fun App(
                         existing = spool,
                         initialId = spool.id,
                         isNew = false,
+                        busy = state.saving,
                         onBack = { navController.popBackStack() },
                         onSave = { _, fields ->
                             vm.updateSpool(spool.id, fields) { navController.popBackStack() }
@@ -163,7 +184,7 @@ fun App(
                     existing = null,
                     initialId = scanned,
                     isNew = true,
-                    creating = state.creating,
+                    busy = state.creating,
                     spools = state.spools,
                     onBack = { navController.popBackStack() },
                     onSave = { id, fields ->
@@ -180,6 +201,8 @@ fun App(
                 SettingsScreen(
                     state = state,
                     themeMode = themeMode,
+                    startView = state.startView,
+                    onStartViewChange = vm::setStartView,
                     onBack = { navController.popBackStack() },
                     onSave = { name, endpoint, secret ->
                         vm.saveSettings(name, endpoint, secret)

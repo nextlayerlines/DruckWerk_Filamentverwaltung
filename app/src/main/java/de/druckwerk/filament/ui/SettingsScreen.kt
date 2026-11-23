@@ -69,6 +69,7 @@ import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
+import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeMode
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +81,7 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     state: UiState,
     themeMode: ThemeMode,
+    startView: StartView,
     onBack: () -> Unit,
     onSave: (name: String, endpoint: String, secret: String) -> Unit,
     onTest: (endpoint: String, secret: String) -> Unit,
@@ -88,6 +90,7 @@ fun SettingsScreen(
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onStartViewChange: (StartView) -> Unit,
     onClearTest: () -> Unit,
     onImport: (List<CsvSpool>) -> Unit,
     onMessage: (String) -> Unit,
@@ -624,6 +627,47 @@ fun SettingsScreen(
                                                     ThemeMode.SYSTEM -> "System"
                                                     ThemeMode.LIGHT -> "Hell"
                                                     ThemeMode.DARK -> "Dunkel"
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        ),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "Startansicht",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Womit die Übersicht nach dem Öffnen startet. " +
+                                    "Umschalten geht jederzeit oben rechts.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StartView.entries.forEach { view ->
+                                    FilterChip(
+                                        selected = startView == view,
+                                        onClick = { onStartViewChange(view) },
+                                        label = {
+                                            Text(
+                                                when (view) {
+                                                    StartView.LIST -> "Liste"
+                                                    StartView.GRID -> "Farbkarten"
                                                 },
                                             )
                                         },

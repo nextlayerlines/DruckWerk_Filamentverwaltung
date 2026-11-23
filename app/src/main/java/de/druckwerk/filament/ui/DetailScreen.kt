@@ -56,6 +56,7 @@ import de.druckwerk.filament.data.Spool
 fun DetailScreen(
     spool: Spool?,
     loading: Boolean,
+    openWeightOnStart: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -63,7 +64,7 @@ fun DetailScreen(
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
 ) {
-    var showWeightDialog by remember { mutableStateOf(false) }
+    var showWeightDialog by remember(openWeightOnStart) { mutableStateOf(openWeightOnStart) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     Scaffold(

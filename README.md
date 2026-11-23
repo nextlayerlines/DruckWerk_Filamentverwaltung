@@ -23,13 +23,13 @@ möglich.
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf 5 pro Reihe zurück; Tippen öffnet die Details |
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
-| Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) |
-| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers und **Farbpicker für Farbe HEX** |
+| Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht oder aus dem Scan-Dialog |
+| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
-| Bearbeiten | Stammdaten ändern |
+| Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog |
-| Scannen | Kamera erkennt Spool-ID als Barcode oder Text; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | **Mehrere Tabellen** mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel) |
+| Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
+| Einstellungen | **Mehrere Tabellen** mit eigenem Endpoint/Secret, Verbindungstest, **leere Tabelle vorbereiten**, Darstellung (System/Hell/Dunkel), **Startansicht** (Liste oder Farbkarten) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -38,10 +38,18 @@ nie. Beim Anlegen einer neuen Spule wird die einfache Differenz passend zur
 erkannten Spaltenposition gesetzt.
 
 Beim Anlegen vergibt das Backend automatisch die nächste freie ID
-(`ID0001`, `ID0002`, …). Wird die Spule über den Scanner angelegt, wird die
-gescannte ID übernommen. Während des Speicherns zeigt die App einen
-blockierenden Fortschrittsdialog („Spule wird angelegt …“), damit ein
-langsamer Schreibvorgang nicht wie ein hängender Bildschirm wirkt.
+(`ID0001`, `ID0002`, …). Wird die Spule über den Scanner angelegt, fragt die
+App, ob die **gescannte ID** übernommen oder die **nächste freie ID** verwendet
+werden soll. Während des Speicherns zeigt die App einen blockierenden
+Fortschrittsdialog („Spule wird angelegt …“ bzw. „Änderungen werden
+gespeichert …“), damit ein langsamer Schreibvorgang nicht wie ein hängender
+Bildschirm wirkt.
+
+Beim Anlegen schlägt das Materialfeld die **bereits vorhandenen Materialien**
+als Auswahl vor. Wird eine bekannte Schreibweise eingegeben (z. B. `pla`),
+übernimmt die App beim Speichern die vorhandene Schreibweise (`PLA`), damit
+keine doppelten Einträge mit unterschiedlicher Groß-/Kleinschreibung
+entstehen.
 
 ### CSV-Import und -Export
 
@@ -170,7 +178,8 @@ app/src/main/java/de/druckwerk/filament/
 ├── data/
 │   ├── Model.kt                 # Spool, RPC-Datentypen, withFields()
 │   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
-│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung
+│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung + Startansicht
+│   ├── StartView.kt             # Startansicht: Liste / Farbkarten
 │   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
 │   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
@@ -287,6 +296,14 @@ Unter **Einstellungen → Darstellung** lässt sich wählen:
 Die Auswahl wird in den App-Einstellungen gespeichert und gilt sofort für die
 gesamte App.
 
+### Startansicht
+
+Unter **Einstellungen → Startansicht** lässt sich wählen, ob die Übersicht nach
+dem Öffnen als **Liste** oder als **Farbkarten** (Raster) startet. Die Auswahl
+wird gespeichert und gilt beim nächsten Start; wird sie während einer Sitzung
+geändert, übernimmt die bereits geöffnete Übersicht sie beim Zurückkehren.
+Unabhängig davon lässt sich die Ansicht jederzeit oben rechts umschalten.
+
 Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
 Es wird passend zum Theme eingefärbt: im Hellmodus dunkles Teal, im Dunkelmodus
 Mint. Die Datei liegt unter
@@ -321,6 +338,13 @@ Die Scan-Ansicht nutzt CameraX und analysiert Bilder mit ML Kit:
 - **Barcode-Scanner** für gedruckte Codes (z. B. QR, Code 128).
 - **Texterkennung (OCR)** für gedruckte oder handgeschriebene IDs.
 
+Es zählen **nur Treffer innerhalb des sichtbaren Scan-Rahmens**. Die App
+rechnet den Rahmen über die tatsächliche Vorschaugröße in Bildkoordinaten um,
+damit auch bei zugeschnittenem Kamerabild nichts außerhalb des Rahmens erkannt
+wird. Zusätzlich muss dieselbe ID in **zwei aufeinanderfolgenden Frames**
+erkannt werden; nach dem Fortsetzen wartet die App kurz und fokussiert die
+Kamera auf die Rahmenmitte. So lösen unscharfe Bilder keinen Treffer aus.
+
 Erkannt werden IDs mit Präfix `ID`, z. B.:
 
 | Eingabe | Ergebnis |
@@ -339,8 +363,12 @@ damit Temperaturen und Gewichte nicht als ID durchgehen. Bei Barcodes sind
 reine Ziffernfolgen erlaubt.
 
 Ein erkannter Treffer wird **nicht sofort** übernommen, sondern als Karte
-angezeigt und muss bestätigt werden. Schlägt die Erkennung fehl, kann die ID
-manuell eingegeben werden.
+angezeigt. Dort stehen **Öffnen** (bzw. **Neu anlegen**), ein Button mit
+**Scan-Symbol** zum Weiterscannen und – bei vorhandenen Spulen – **Gewicht
+erfassen** bereit. Ist die gescannte ID unbekannt und wird **Neu anlegen**
+gewählt, fragt die App, ob die **eingegebene ID** oder die **nächste freie ID**
+verwendet werden soll. Schlägt die Erkennung fehl, kann die ID über **Manuell
+eingeben** eingegeben werden; das Feld öffnet direkt die Nummerntastatur.
 
 **Berechtigung:** Die App fragt beim ersten Öffnen der Scan-Ansicht nach der
 Kamera-Berechtigung. Ohne Berechtigung bleibt die manuelle Eingabe nutzbar.
@@ -417,8 +445,10 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet wird der `SpoolIdParser` (6 Tests): gedruckte IDs, Leerzeichen,
-OCR-Verwechslungen, ignorierte Zahlen, Barcodes und manuelle Eingabe.
+Getestet werden 34 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Barcodes, manuelle Eingabe), CSV-Import, Farbnamen-Suche, Farbkarten-Zoom,
+Füllgewicht-Vorschlag, Formatierung sowie `matchKnownMaterial` (Übernahme der
+vorhandenen Material-Schreibweise).
 
 ---
 

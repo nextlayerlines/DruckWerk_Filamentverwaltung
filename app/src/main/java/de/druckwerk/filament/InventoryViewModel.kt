@@ -8,6 +8,7 @@ import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.friendlyMessage
 import kotlinx.coroutines.CancellationException
@@ -22,9 +23,11 @@ data class UiState(
     val spools: List<Spool> = emptyList(),
     val profiles: List<TableProfile> = emptyList(),
     val activeProfileId: String? = null,
+    val startView: StartView = StartView.LIST,
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
+    val saving: Boolean = false,
     val importing: Boolean = false,
     val importTotal: Int = 0,
     val importDone: Int = 0,
@@ -49,6 +52,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         UiState(
             profiles = settings.profiles,
             activeProfileId = settings.activeProfileId,
+            startView = settings.startView,
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -66,8 +70,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private fun UiState.withSettings(): UiState = copy(
         profiles = settings.profiles,
         activeProfileId = settings.activeProfileId,
+        startView = settings.startView,
         configured = settings.isConfigured,
     )
+
+    fun setStartView(view: StartView) {
+        settings.startView = view
+        _state.update { it.copy(startView = view) }
+    }
 
     fun refresh() {
         refreshJob?.cancel()
@@ -115,17 +125,22 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 spools = current.spools.map { spool ->
                     if (spool.id.equals(id, ignoreCase = true)) spool.withFields(fields) else spool
                 },
+                saving = true,
                 error = null,
             )
         }
         viewModelScope.launch {
             runCatching { repo.update(id, fields) }
                 .onSuccess {
-                    _state.update { it.copy(message = "Änderungen gespeichert") }
+                    _state.update {
+                        it.copy(saving = false, message = "Änderungen gespeichert")
+                    }
                     onSaved?.invoke()
                 }
                 .onFailure { e ->
-                    _state.update { it.copy(spools = before, error = e.friendlyMessage()) }
+                    _state.update {
+                        it.copy(saving = false, spools = before, error = e.friendlyMessage())
+                    }
                 }
         }
     }

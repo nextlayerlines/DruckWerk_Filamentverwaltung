@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -28,22 +29,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
@@ -64,26 +70,37 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 import de.druckwerk.filament.scan.SpoolScanAnalyzer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.concurrent.Executors
+
+/** Lage und Größe des Scan-Rahmens, relativ zur Bildfläche. */
+private const val SCAN_FRAME_CENTER_Y = 0.46f
+private const val SCAN_FRAME_HEIGHT = 0.16f
+private const val SCAN_FRAME_WIDTH = 0.82f
 
 @Composable
 fun ScanScreen(
     onBack: () -> Unit,
     findSpool: (String) -> Spool?,
     onScanned: (String) -> Unit,
+    onWeigh: (String) -> Unit,
+    onCreateWithId: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -105,6 +122,15 @@ fun ScanScreen(
     var paused by remember { mutableStateOf(false) }
     var detected by remember { mutableStateOf<String?>(null) }
     var showManual by remember { mutableStateOf(false) }
+    var createId by remember { mutableStateOf<String?>(null) }
+
+    fun openOrCreate(id: String) {
+        if (findSpool(id) != null) {
+            onScanned(id)
+        } else {
+            createId = id
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
         if (permissionGranted) {
@@ -166,7 +192,8 @@ fun ScanScreen(
                 DetectedCard(
                     id = detectedId,
                     spool = spool,
-                    onOpen = { onScanned(detectedId) },
+                    onOpen = { openOrCreate(detectedId) },
+                    onWeigh = { onWeigh(detectedId) },
                     onContinue = {
                         detected = null
                         paused = false
@@ -187,9 +214,59 @@ fun ScanScreen(
             onDismiss = { showManual = false },
             onConfirm = { id ->
                 showManual = false
-                onScanned(id)
+                openOrCreate(id)
             },
         )
+    }
+
+    createId?.let { id ->
+        Dialog(onDismissRequest = { createId = null }) {
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "Neue Spule anlegen",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                    Text(
+                        text = "Die ID $id ist noch nicht in der Tabelle. Soll die neue " +
+                            "Spule diese ID bekommen oder die nächste freie?",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = {
+                            createId = null
+                            onCreateWithId(id)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("$id verwenden")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            createId = null
+                            onCreateWithId("")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Nächste freie ID")
+                    }
+                    TextButton(
+                        onClick = { createId = null },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -209,13 +286,44 @@ private fun CameraPreview(
     }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val currentOnIds by rememberUpdatedState(onIds)
-    val analyzer = remember { SpoolScanAnalyzer { ids -> currentOnIds(ids) } }
+    val analyzer = remember {
+        SpoolScanAnalyzer(
+            onIds = { ids -> currentOnIds(ids) },
+            regionCenterY = SCAN_FRAME_CENTER_Y,
+            regionHeight = SCAN_FRAME_HEIGHT,
+            regionWidth = SCAN_FRAME_WIDTH,
+        )
+    }
 
     var camera by remember { mutableStateOf<Camera?>(null) }
     var torchOn by remember { mutableStateOf(false) }
     var cameraError by remember { mutableStateOf<String?>(null) }
 
     SideEffect { analyzer.enabled = !paused }
+
+    // Nach dem Fortsetzen kurz Zeit zum Scharfstellen geben und auf die Mitte
+    // des Scan-Rahmens fokussieren.
+    LaunchedEffect(paused, camera) {
+        if (paused) return@LaunchedEffect
+        delay(250)
+        val cam = camera ?: return@LaunchedEffect
+        val width = previewView.width
+        val height = previewView.height
+        if (width > 0 && height > 0) {
+            val point = previewView.meteringPointFactory.createPoint(
+                width / 2f,
+                height * SCAN_FRAME_CENTER_Y,
+            )
+            runCatching {
+                cam.cameraControl.startFocusAndMetering(
+                    FocusMeteringAction.Builder(
+                        point,
+                        FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                    ).build(),
+                )
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -252,7 +360,9 @@ private fun CameraPreview(
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             factory = { previewView },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { analyzer.updateViewSize(it.width, it.height) },
         )
 
         SmallFloatingActionButton(
@@ -296,10 +406,10 @@ private fun ScanOverlay() {
     val accent = MaterialTheme.colorScheme.primary
     Canvas(modifier = Modifier.fillMaxSize()) {
         val scrim = Color.Black.copy(alpha = 0.55f)
-        val holeWidth = size.width * 0.82f
-        val holeHeight = size.height * 0.16f
+        val holeWidth = size.width * SCAN_FRAME_WIDTH
+        val holeHeight = size.height * SCAN_FRAME_HEIGHT
         val left = (size.width - holeWidth) / 2f
-        val top = (size.height - holeHeight) / 2f - size.height * 0.04f
+        val top = size.height * SCAN_FRAME_CENTER_Y - holeHeight / 2f
 
         drawRect(scrim, Offset.Zero, Size(size.width, top))
         drawRect(
@@ -368,6 +478,7 @@ private fun DetectedCard(
     id: String,
     spool: Spool?,
     onOpen: () -> Unit,
+    onWeigh: () -> Unit,
     onContinue: () -> Unit,
     onManual: () -> Unit,
 ) {
@@ -407,12 +518,30 @@ private fun DetectedCard(
             )
 
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
                     Text(if (spool != null) "Öffnen" else "Neu anlegen")
                 }
-                OutlinedButton(onClick = onContinue) {
-                    Text("Weiter")
+                OutlinedIconButton(onClick = onContinue) {
+                    Icon(
+                        Icons.Default.FilterCenterFocus,
+                        contentDescription = "Weiter scannen",
+                    )
+                }
+            }
+            if (spool != null) {
+                Spacer(Modifier.height(8.dp))
+                FilledTonalButton(onClick = onWeigh, modifier = Modifier.fillMaxWidth()) {
+                    Icon(
+                        Icons.Default.Scale,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Gewicht erfassen")
                 }
             }
             TextButton(onClick = onManual) {
@@ -489,6 +618,7 @@ private fun ManualEntryDialog(
                     },
                     label = { Text("ID") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                 )

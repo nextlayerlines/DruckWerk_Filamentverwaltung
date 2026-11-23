@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,12 +78,23 @@ fun InventoryScreen(
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
     onSelectProfile: (String) -> Unit,
+    startInGrid: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
-    var colorBoard by rememberSaveable { mutableStateOf(false) }
+    var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
+
+    // Änderungen an der Startansicht sofort übernehmen, aber ein manuelles
+    // Umschalten in dieser Sitzung nicht zurücksetzen.
+    var appliedStartView by rememberSaveable { mutableStateOf(startInGrid) }
+    LaunchedEffect(startInGrid) {
+        if (startInGrid != appliedStartView) {
+            appliedStartView = startInGrid
+            colorBoard = startInGrid
+        }
+    }
 
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
