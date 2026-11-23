@@ -1,5 +1,6 @@
 package de.druckwerk.filament.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +20,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -67,6 +70,7 @@ fun EditSpoolScreen(
     val form = remember(existing?.id, initialId) { SpoolForm(existing, initialId) }
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showCancelDialog by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
@@ -166,6 +170,45 @@ fun EditSpoolScreen(
         onSave(id, form.toFields())
     }
 
+    fun requestBack() {
+        if (isNew) showCancelDialog = true else onBack()
+    }
+
+    BackHandler(enabled = isNew && !showCancelDialog) {
+        showCancelDialog = true
+    }
+
+    if (showCancelDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelDialog = false },
+            title = { Text("Anlegen abbrechen?") },
+            text = {
+                Text(
+                    "Die eingegebenen Daten werden nicht gespeichert.",
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showCancelDialog = false
+                        onBack()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                ) {
+                    Text("Verwerfen")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showCancelDialog = false }) {
+                    Text("Weiter bearbeiten")
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -173,7 +216,7 @@ fun EditSpoolScreen(
                     Text(if (isNew) "Neue Spule" else "Spule bearbeiten")
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = { requestBack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
                     }
                 },
