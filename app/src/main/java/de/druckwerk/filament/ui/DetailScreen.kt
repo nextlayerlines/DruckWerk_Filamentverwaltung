@@ -62,7 +62,7 @@ fun DetailScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
-    onSaveWeight: (measured: String, spoolWeight: String) -> Unit,
+    onSaveWeight: (measured: String) -> Unit,
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
 ) {
@@ -126,8 +126,8 @@ fun DetailScreen(
         WeightDialog(
             spool = spool,
             onDismiss = { showWeightDialog = false },
-            onSave = { measured, spoolWeight ->
-                onSaveWeight(measured, spoolWeight)
+            onSave = { measured ->
+                onSaveWeight(measured)
                 showWeightDialog = false
             },
         )
@@ -346,13 +346,12 @@ private fun InfoRow(label: String, value: String) {
 private fun WeightDialog(
     spool: Spool,
     onDismiss: () -> Unit,
-    onSave: (measured: String, spoolWeight: String) -> Unit,
+    onSave: (measured: String) -> Unit,
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
-    var spoolWeight by remember { mutableStateOf(spool.spoolWeight?.toString().orEmpty()) }
 
     val rest = measured.trim().toIntOrNull()?.let { m ->
-        spoolWeight.trim().toIntOrNull()?.let { s -> (m - s).coerceAtLeast(0) }
+        spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
 
     AlertDialog(
@@ -361,7 +360,8 @@ private fun WeightDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Wiege die volle Spule. Der Rest wird aus Messwert minus Leerspule berechnet.",
+                    text = "Wiege die volle Spule. Der Rest wird aus Messwert minus " +
+                        "Leerspule berechnet. Die Leerspule steht in den Spulendaten.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -372,13 +372,27 @@ private fun WeightDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                OutlinedTextField(
-                    value = spoolWeight,
-                    onValueChange = { spoolWeight = it.filter(Char::isDigit) },
-                    label = { Text("Leere Spule (g)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
+                if (spool.spoolWeight == null) {
+                    Text(
+                        text = "Für diese Spule ist noch keine leere Spule hinterlegt. " +
+                            "Bitte zuerst in den Spulendaten ergänzen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Leere Spule",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = "${spool.spoolWeight} g",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -397,7 +411,7 @@ private fun WeightDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(measured.trim(), spoolWeight.trim()) }) {
+            Button(onClick = { onSave(measured.trim()) }) {
                 Text("Speichern")
             }
         },

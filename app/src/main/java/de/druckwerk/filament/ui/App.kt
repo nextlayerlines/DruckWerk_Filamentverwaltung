@@ -125,13 +125,10 @@ fun App(
                     onBack = { navController.popBackStack() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
-                    onSaveWeight = { measured, spoolWeight ->
+                    onSaveWeight = { measured ->
                         vm.updateSpool(
                             id,
-                            mapOf(
-                                "measuredWeight" to measured,
-                                "spoolWeight" to spoolWeight,
-                            ),
+                            mapOf("measuredWeight" to measured),
                         )
                     },
                     onDelete = {
