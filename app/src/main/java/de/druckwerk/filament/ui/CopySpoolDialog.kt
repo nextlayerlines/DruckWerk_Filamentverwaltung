@@ -46,14 +46,14 @@ fun CopySpoolDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = "Alle Daten dieser Spule werden übernommen. " +
-                        "Die Kopie braucht eine neue Spool-ID.",
+                        "Die Kopie braucht eine neue ID.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     CopyIdOption(
                         selected = useNextFree,
-                        label = "Nächste freie ID",
+                        label = "Freie ID",
                         onClick = {
                             useNextFree = true
                             error = null
@@ -75,8 +75,8 @@ fun CopySpoolDialog(
                             customId = it
                             error = null
                         },
-                        label = { Text("Spool-ID") },
-                        placeholder = { Text("z. B. ID0042") },
+                        label = { Text("ID") },
+                        placeholder = { Text("z. B. 0001") },
                         singleLine = true,
                         isError = error != null,
                         supportingText = error?.let { message ->
@@ -95,9 +95,9 @@ fun CopySpoolDialog(
                     } else {
                         val normalized = SpoolIdParser.normalizeManual(customId)
                         if (normalized == null) {
-                            error = "Bitte eine gültige Spool-ID eingeben, z. B. ID0042."
+                            error = "Bitte eine gültige ID eingeben, z. B. 0001."
                         } else if (spools.any { it.id.equals(normalized, true) }) {
-                            error = "Die ID $normalized ist bereits vergeben."
+                            error = "Die $normalized ist bereits vergeben."
                         } else {
                             onCopy(normalized)
                         }
