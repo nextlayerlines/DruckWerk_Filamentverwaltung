@@ -25,6 +25,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import de.druckwerk.filament.ACTION_NEW_SPOOL
+import de.druckwerk.filament.ACTION_SCAN
 import de.druckwerk.filament.InventoryViewModel
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeMode
@@ -34,11 +36,23 @@ fun App(
     vm: InventoryViewModel = viewModel(),
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    startAction: String? = null,
+    onActionHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
+
+    // App-Verknüpfungen (langes Drücken aufs App-Icon): direkt zur Aktion.
+    LaunchedEffect(startAction) {
+        when (startAction) {
+            ACTION_NEW_SPOOL -> navController.navigate("create")
+            ACTION_SCAN -> navController.navigate("scan")
+            else -> return@LaunchedEffect
+        }
+        onActionHandled()
+    }
 
     LaunchedEffect(state.error) {
         state.error?.let {
@@ -72,6 +86,9 @@ fun App(
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                     onSettings = { navController.navigate("settings") },
                     onSelectProfile = vm::selectProfile,
+                    onSaveWeight = { id, measured ->
+                        vm.updateSpool(id, mapOf("measuredWeight" to measured))
+                    },
                     startInGrid = state.startView == StartView.GRID,
                 )
             }
@@ -132,9 +149,10 @@ fun App(
                         )
                     },
                     onDelete = {
-                        vm.deleteSpool(id) {
-                            navController.popBackStack("inventory", inclusive = false)
-                        }
+                        // Sofort zurück zur Übersicht; die Meldung folgt nach
+                        // erfolgreichem Löschen auf dem Server.
+                        navController.popBackStack("inventory", inclusive = false)
+                        vm.deleteSpool(id)
                     },
                     onCreateMissing = {
                         navController.navigate("create?scanned=${Uri.encode(id)}") {

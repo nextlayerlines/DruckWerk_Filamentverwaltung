@@ -20,14 +20,14 @@ möglich.
 | Bereich | Funktion |
 | --- | --- |
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
-| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); Tippen öffnet die Details |
+| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort |
-| Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht oder aus dem Scan-Dialog |
-| Anlegen | Neue Spule mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort; der Wiege-Button sitzt als rundes Symbol rechts neben dem Restgewicht |
+| Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht, mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
-| Löschen | Mit Bestätigungsdialog |
+| Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
 | Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
 | Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
@@ -362,6 +362,19 @@ Feld **Farbe HEX** einen Farbpicker mit:
 Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
 **Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.
 
+### App-Verknüpfungen
+
+Langes Drücken auf das App-Icon zeigt zwei Schnellaktionen:
+
+- **Neue Spule** – öffnet direkt das Formular zum Anlegen.
+- **Scannen** – öffnet direkt die Scan-Ansicht.
+
+Die Verknüpfungen liegen statisch in `app/src/main/res/xml/shortcuts.xml` und
+sind über `android.app.shortcuts` im Manifest registriert. Sie starten
+`MainActivity` mit den Aktionen `de.druckwerk.filament.action.NEW_SPOOL` bzw.
+`de.druckwerk.filament.action.SCAN`; die App reicht die Aktion an die Navigation
+weiter, auch wenn sie bereits läuft.
+
 ---
 
 ## Scannen
@@ -478,10 +491,10 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 34 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden 38 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 Barcodes, manuelle Eingabe), CSV-Import, Farbnamen-Suche, Farbkarten-Zoom,
-Füllgewicht-Vorschlag, Formatierung sowie `matchKnownMaterial` (Übernahme der
-vorhandenen Material-Schreibweise).
+Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Formatierung sowie
+`matchKnownMaterial` (Übernahme der vorhandenen Material-Schreibweise).
 
 ---
 

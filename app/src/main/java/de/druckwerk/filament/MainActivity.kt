@@ -1,5 +1,6 @@
 package de.druckwerk.filament
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,10 +14,18 @@ import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.ui.App
 import de.druckwerk.filament.ui.theme.DruckWerkTheme
 
+/** Aktionen der App-Verknüpfungen, siehe res/xml/shortcuts.xml. */
+const val ACTION_NEW_SPOOL = "de.druckwerk.filament.action.NEW_SPOOL"
+const val ACTION_SCAN = "de.druckwerk.filament.action.SCAN"
+
 class MainActivity : ComponentActivity() {
+
+    private var pendingAction by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) pendingAction = shortcutAction(intent)
         setContent {
             val context = LocalContext.current
             val settings = remember { SettingsStore(context) }
@@ -29,8 +38,22 @@ class MainActivity : ComponentActivity() {
                         settings.themeMode = mode
                         themeMode = mode
                     },
+                    startAction = pendingAction,
+                    onActionHandled = { pendingAction = null },
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingAction = shortcutAction(intent)
+    }
+
+    private fun shortcutAction(intent: Intent?): String? = when (intent?.action) {
+        ACTION_NEW_SPOOL -> ACTION_NEW_SPOOL
+        ACTION_SCAN -> ACTION_SCAN
+        else -> null
     }
 }

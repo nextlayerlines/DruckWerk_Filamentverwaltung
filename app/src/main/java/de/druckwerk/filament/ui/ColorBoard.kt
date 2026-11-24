@@ -72,6 +72,7 @@ internal fun zoomedColumnCount(baseline: Int, zoom: Float): Int {
 fun ColorBoard(
     spools: List<Spool>,
     onOpen: (String) -> Unit,
+    onWeigh: (String) -> Unit = {},
     columns: Int = 0,
     onColumnsChange: (Int) -> Unit = {},
     resetColumns: Int = DEFAULT_CARD_COLUMNS,
@@ -146,7 +147,11 @@ fun ColorBoard(
                 }
                 items(
                     items = groupSpools.sortedWith(
-                        compareBy({ it.color.lowercase() }, { it.id }),
+                        compareBy(
+                            { colorHueOrder(it.colorHex) },
+                            { it.color.lowercase() },
+                            { it.id },
+                        ),
                     ),
                     key = { it.id },
                 ) { spool ->
@@ -154,6 +159,7 @@ fun ColorBoard(
                         spool = spool,
                         onClick = { onOpen(spool.id) },
                         onDoubleClick = { onColumnsChange(resetTo) },
+                        onLongClick = { onWeigh(spool.id) },
                     )
                 }
             }
@@ -195,6 +201,7 @@ private fun ColorCard(
     spool: Spool,
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
+    onLongClick: () -> Unit,
 ) {
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
@@ -220,7 +227,9 @@ private fun ColorCard(
             )
             .combinedClickable(
                 onClickLabel = "Details öffnen",
+                onLongClickLabel = "Gewicht erfassen",
                 onDoubleClick = onDoubleClick,
+                onLongClick = onLongClick,
                 onClick = onClick,
             )
             .semantics { contentDescription = description },

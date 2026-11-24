@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DruckWerk Filament</string>
+    <string name="shortcut_new_spool_short">Neue Spule</string>
+    <string name="shortcut_new_spool_long">Neue Spule anlegen</string>
+    <string name="shortcut_scan_short">Scannen</string>
+    <string name="shortcut_scan_long">Spule scannen</string>
 </resources>

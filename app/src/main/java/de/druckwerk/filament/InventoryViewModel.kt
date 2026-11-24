@@ -150,9 +150,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { repo.update(id, fields) }
                 .onSuccess {
-                    _state.update {
-                        it.copy(saving = false, message = "Änderungen gespeichert")
-                    }
+                    _state.update { it.copy(saving = false) }
                     onSaved?.invoke()
                 }
                 .onFailure { e ->
@@ -174,7 +172,6 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             spools = list.sortedForDisplay(),
                             loading = false,
                             creating = false,
-                            message = "Spule $newId angelegt",
                         )
                     }
                     onCreated(newId)
@@ -247,7 +244,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deleteSpool(id: String, onDeleted: () -> Unit) {
+    fun deleteSpool(id: String, onDeleted: (() -> Unit)? = null) {
         val before = _state.value.spools
         _state.update { current ->
             current.copy(
@@ -259,7 +256,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { repo.delete(id) }
                 .onSuccess {
                     _state.update { it.copy(message = "Spule $id gelöscht") }
-                    onDeleted()
+                    onDeleted?.invoke()
                 }
                 .onFailure { e ->
                     _state.update { it.copy(spools = before, error = e.friendlyMessage()) }

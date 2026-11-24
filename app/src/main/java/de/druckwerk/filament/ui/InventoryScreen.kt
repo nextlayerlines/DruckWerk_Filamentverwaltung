@@ -1,8 +1,10 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +41,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,6 +82,7 @@ fun InventoryScreen(
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
     onSelectProfile: (String) -> Unit,
+    onSaveWeight: (String, String) -> Unit = { _, _ -> },
     startInGrid: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -86,6 +90,7 @@ fun InventoryScreen(
     var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
+    var weighId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Änderungen an der Startansicht sofort übernehmen, aber ein manuelles
     // Umschalten in dieser Sitzung nicht zurücksetzen.
@@ -279,10 +284,12 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onAdd) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Neu")
+                FilledTonalIconButton(onClick = onAdd) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = "Neue Spule",
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
 
@@ -314,6 +321,7 @@ fun InventoryScreen(
                         ColorBoard(
                             spools = filtered,
                             onOpen = onOpen,
+                            onWeigh = { weighId = it },
                             columns = cardColumns,
                             onColumnsChange = { cardColumns = it },
                             resetColumns = state.cardResetColumns,
@@ -326,7 +334,11 @@ fun InventoryScreen(
                             modifier = Modifier.weight(1f),
                         ) {
                             items(filtered, key = { it.id }) { spool ->
-                                SpoolCard(spool = spool, onClick = { onOpen(spool.id) })
+                                SpoolCard(
+                                    spool = spool,
+                                    onClick = { onOpen(spool.id) },
+                                    onLongClick = { weighId = spool.id },
+                                )
                             }
                         }
                     }
@@ -387,6 +399,18 @@ fun InventoryScreen(
             },
         )
     }
+
+    val weighSpool = state.spools.firstOrNull { it.id == weighId }
+    if (weighSpool != null) {
+        WeightDialog(
+            spool = weighSpool,
+            onDismiss = { weighId = null },
+            onSave = { measured ->
+                onSaveWeight(weighSpool.id, measured)
+                weighId = null
+            },
+        )
+    }
 }
 
 @Composable
@@ -409,11 +433,18 @@ fun ColorSwatch(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SpoolCard(spool: Spool, onClick: () -> Unit) {
+private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
     ElevatedCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClickLabel = "Details öffnen",
+                onLongClickLabel = "Gewicht erfassen",
+                onLongClick = onLongClick,
+                onClick = onClick,
+            ),
         colors = CardDefaults.elevatedCardColors(),
     ) {
         Row(

@@ -1,5 +1,8 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -29,7 +33,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -159,6 +163,7 @@ fun DetailScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DetailContent(
     spool: Spool,
@@ -172,7 +177,14 @@ private fun DetailContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ElevatedCard {
+            ElevatedCard(
+                modifier = Modifier.combinedClickable(
+                    onClickLabel = null,
+                    onLongClickLabel = "Gewicht erfassen",
+                    onClick = {},
+                    onLongClick = onWeightClick,
+                ),
+            ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         ColorSwatch(spool.colorHex, size = 64.dp)
@@ -200,39 +212,49 @@ private fun DetailContent(
                     }
 
                     Spacer(Modifier.height(18.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = formatGrams(spool.remaining),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = "Restfilament",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 6.dp),
-                        )
-                    }
-                    if (spool.measuredWeight != null) {
-                        Text(
-                            text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-                    FilledTonalButton(onClick = onWeightClick) {
-                        Icon(
-                            Icons.Default.Scale,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Gewicht erfassen")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    text = formatGrams(spool.remaining),
+                                    style = MaterialTheme.typography.displaySmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Restfilament",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 6.dp),
+                                )
+                            }
+                            if (spool.measuredWeight != null) {
+                                Text(
+                                    text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
+                                        (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        FilledTonalIconButton(
+                            onClick = onWeightClick,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    shape = CircleShape,
+                                ),
+                        ) {
+                            Icon(
+                                Icons.Default.Scale,
+                                contentDescription = "Gewicht erfassen",
+                                modifier = Modifier.size(26.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -343,7 +365,7 @@ private fun InfoRow(label: String, value: String) {
 }
 
 @Composable
-private fun WeightDialog(
+internal fun WeightDialog(
     spool: Spool,
     onDismiss: () -> Unit,
     onSave: (measured: String) -> Unit,
