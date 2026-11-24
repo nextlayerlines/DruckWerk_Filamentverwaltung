@@ -166,6 +166,7 @@ fun App(
                     spool = spool,
                     loading = state.loading,
                     openWeightOnStart = weigh,
+                    spools = state.spools,
                     onBack = { backToOverview() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
@@ -173,6 +174,12 @@ fun App(
                         vm.updateSpool(
                             id,
                             mapOf("measuredWeight" to measured),
+                        )
+                    },
+                    onCopy = { copyId ->
+                        navController.navigate(
+                            "create?scanned=${Uri.encode(copyId)}" +
+                                "&copy=${Uri.encode(id)}",
                         )
                     },
                     onDelete = {

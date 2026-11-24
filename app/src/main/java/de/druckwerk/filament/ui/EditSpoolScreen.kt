@@ -91,9 +91,6 @@ fun EditSpoolScreen(
     var showCancelDialog by remember { mutableStateOf(false) }
     var showTablePicker by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
-    var copyUseNextFree by remember { mutableStateOf(true) }
-    var copyCustomId by remember { mutableStateOf("") }
-    var copyError by remember { mutableStateOf<String?>(null) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
@@ -240,102 +237,12 @@ fun EditSpoolScreen(
 
     // Kopie der aktuellen Spule: neue ID wählen (nächste freie oder eigene).
     if (showCopyDialog) {
-        AlertDialog(
-            onDismissRequest = { showCopyDialog = false },
-            title = { Text("Spule kopieren") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Alle Daten dieser Spule werden übernommen. " +
-                            "Die Kopie braucht eine neue Spool-ID.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyUseNextFree = true
-                                copyError = null
-                            }
-                            .padding(vertical = 4.dp),
-                    ) {
-                        RadioButton(
-                            selected = copyUseNextFree,
-                            onClick = {
-                                copyUseNextFree = true
-                                copyError = null
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Nächste freie ID")
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                copyUseNextFree = false
-                                copyError = null
-                            }
-                            .padding(vertical = 4.dp),
-                    ) {
-                        RadioButton(
-                            selected = !copyUseNextFree,
-                            onClick = {
-                                copyUseNextFree = false
-                                copyError = null
-                            },
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Eigene ID")
-                    }
-                    if (!copyUseNextFree) {
-                        OutlinedTextField(
-                            value = copyCustomId,
-                            onValueChange = {
-                                copyCustomId = it
-                                copyError = null
-                            },
-                            label = { Text("Spool-ID") },
-                            placeholder = { Text("z. B. ID0042") },
-                            singleLine = true,
-                            isError = copyError != null,
-                            supportingText = copyError?.let { message ->
-                                { Text(message) }
-                            },
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        copyError = null
-                        if (copyUseNextFree) {
-                            showCopyDialog = false
-                            onCopy("")
-                        } else {
-                            val normalized = SpoolIdParser.normalizeManual(copyCustomId)
-                            if (normalized == null) {
-                                copyError = "Bitte eine gültige Spool-ID eingeben, z. B. ID0042."
-                            } else if (spools.any { it.id.equals(normalized, true) }) {
-                                copyError = "Die ID $normalized ist bereits vergeben."
-                            } else {
-                                showCopyDialog = false
-                                onCopy(normalized)
-                            }
-                        }
-                    },
-                ) {
-                    Text("Kopieren")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { showCopyDialog = false }) {
-                    Text("Abbrechen")
-                }
+        CopySpoolDialog(
+            spools = spools,
+            onDismiss = { showCopyDialog = false },
+            onCopy = { id ->
+                showCopyDialog = false
+                onCopy(id)
             },
         )
     }
@@ -440,12 +347,7 @@ fun EditSpoolScreen(
                 actions = {
                     if (!isNew) {
                         IconButton(
-                            onClick = {
-                                copyUseNextFree = true
-                                copyCustomId = ""
-                                copyError = null
-                                showCopyDialog = true
-                            },
+                            onClick = { showCopyDialog = true },
                             enabled = !busy,
                         ) {
                             Icon(

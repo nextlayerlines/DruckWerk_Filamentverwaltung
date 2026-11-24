@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
@@ -63,15 +64,18 @@ fun DetailScreen(
     spool: Spool?,
     loading: Boolean,
     openWeightOnStart: Boolean = false,
+    spools: List<Spool> = emptyList(),
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
     onSaveWeight: (measured: String) -> Unit,
+    onCopy: (String) -> Unit = {},
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
 ) {
     var showWeightDialog by remember(openWeightOnStart) { mutableStateOf(openWeightOnStart) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showCopyDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -86,6 +90,9 @@ fun DetailScreen(
                     if (spool != null) {
                         IconButton(onClick = onEdit) {
                             Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
+                        }
+                        IconButton(onClick = { showCopyDialog = true }) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = "Spule kopieren")
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "Löschen")
@@ -158,6 +165,17 @@ fun DetailScreen(
             },
             dismissButton = {
                 OutlinedButton(onClick = { showDeleteDialog = false }) { Text("Abbrechen") }
+            },
+        )
+    }
+
+    if (spool != null && showCopyDialog) {
+        CopySpoolDialog(
+            spools = spools,
+            onDismiss = { showCopyDialog = false },
+            onCopy = { id ->
+                showCopyDialog = false
+                onCopy(id)
             },
         )
     }
