@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -47,9 +46,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -351,55 +348,17 @@ fun InventoryScreen(
     }
 
     if (showTablePicker) {
-        AlertDialog(
-            onDismissRequest = { showTablePicker = false },
-            title = { Text("Tabelle wählen") },
-            text = {
-                Column {
-                    state.profiles.forEach { profile ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    if (profile.id != state.activeProfileId) {
-                                        query = ""
-                                        materialFilter = null
-                                        onSelectProfile(profile.id)
-                                    }
-                                    showTablePicker = false
-                                }
-                                .padding(vertical = 4.dp),
-                        ) {
-                            RadioButton(
-                                selected = profile.id == state.activeProfileId,
-                                onClick = null,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = profile.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
+        TablePickerDialog(
+            profiles = state.profiles,
+            activeProfileId = state.activeProfileId.orEmpty(),
+            onDismiss = { showTablePicker = false },
+            onSelect = { id ->
+                query = ""
+                materialFilter = null
+                onSelectProfile(id)
             },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showTablePicker = false
-                        onManageTables()
-                    },
-                ) {
-                    Text("Tabellen verwalten")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { showTablePicker = false }) {
-                    Text("Schließen")
-                }
-            },
+            isProfileEnabled = { true },
+            onManageTables = onManageTables,
         )
     }
 

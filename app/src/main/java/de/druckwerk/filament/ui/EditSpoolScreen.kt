@@ -40,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -278,54 +277,13 @@ fun EditSpoolScreen(
 
     // Gleicher Tabellenwechsel wie in der Übersicht: Auswahl per Dialog.
     if (showTablePicker) {
-        AlertDialog(
-            onDismissRequest = { showTablePicker = false },
-            title = { Text("Tabelle wählen") },
-            text = {
-                Column {
-                    profiles.forEach { profile ->
-                        val configured = profile.endpoint.isNotBlank()
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = configured && !busy) {
-                                    showTablePicker = false
-                                    if (profile.id != activeProfileId) {
-                                        onSelectTable(profile.id)
-                                    }
-                                }
-                                .padding(vertical = 4.dp),
-                        ) {
-                            RadioButton(
-                                selected = profile.id == activeProfileId,
-                                onClick = null,
-                                enabled = configured && !busy,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = profile.name,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                if (!configured) {
-                                    Text(
-                                        text = "nicht eingerichtet",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                OutlinedButton(onClick = { showTablePicker = false }) {
-                    Text("Schließen")
-                }
-            },
+        TablePickerDialog(
+            profiles = profiles,
+            activeProfileId = activeProfileId.orEmpty(),
+            onDismiss = { showTablePicker = false },
+            onSelect = onSelectTable,
+            enabled = !busy,
+            showUnconfiguredHint = true,
         )
     }
 
