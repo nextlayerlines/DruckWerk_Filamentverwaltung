@@ -92,6 +92,8 @@ fun EditSpoolScreen(
     var showTablePicker by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
+    var lastDensitySuggestion by remember { mutableStateOf<String?>(null) }
+    val densityProvided = isNew && copyFrom?.density != null
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
             .filter { it.isNotBlank() }
@@ -119,6 +121,31 @@ fun EditSpoolScreen(
             }
         }
     }
+
+    // Beim Anlegen: Dichte aus dem Bestand bzw. üblichen Materialwerten
+    // übernehmen, solange der Nutzer nichts eingetragen hat.
+    if (isNew) {
+        LaunchedEffect(form.manufacturer, form.material, spools) {
+            val current = form.density
+            if (current.isBlank() || current == lastDensitySuggestion) {
+                val suggested = suggestDensity(
+                    spools = spools,
+                    manufacturer = form.manufacturer,
+                    material = form.material,
+                )?.toString()?.replace('.', ',')
+                if (suggested != null) {
+                    form.density = suggested
+                    lastDensitySuggestion = suggested
+                } else if (current == lastDensitySuggestion) {
+                    form.density = ""
+                    lastDensitySuggestion = null
+                }
+            }
+        }
+    }
+    // Das Dichtefeld erscheint nur, wenn weder Bestand noch Materialtabelle
+    // einen Wert liefern und auch keine Kopiervorlage eine Dichte mitbringt.
+    val showDensityField = !isNew || (lastDensitySuggestion == null && !densityProvided)
 
     fun save() {
         if (busy) return
@@ -533,13 +560,21 @@ fun EditSpoolScreen(
 
             item {
                 Section("Gewichte") {
-                    FormField(
-                        label = "Dichte (g/cm³)",
-                        value = form.density,
-                        onValueChange = { form.density = it },
-                        keyboardType = KeyboardType.Decimal,
-                        helper = "z. B. 1,24",
-                    )
+                    if (showDensityField) {
+                        FormField(
+                            label = "Dichte (g/cm³)",
+                            value = form.density,
+                            onValueChange = { form.density = it },
+                            keyboardType = KeyboardType.Decimal,
+                            helper = "z. B. 1,24",
+                        )
+                    } else {
+                        Text(
+                            text = "Dichte: ${form.density} g/cm³ (automatisch übernommen)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FormField(
                             label = "Leere Spule (g)",
@@ -835,6 +870,66 @@ internal fun matchKnownMaterial(value: String, known: List<String>): String {
         .eachCount()
         .maxWithOrNull(compareBy<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
         ?.key
+}
+
+/** Übliche Dichten in g/cm³, wenn im Bestand noch kein Wert vorliegt. */
+private val defaultDensities = mapOf(
+    "pla" to 1.24,
+    "pla+" to 1.24,
+    "pla matt" to 1.24,
+    "pla wood" to 1.20,
+    "pla silk" to 1.24,
+    "petg" to 1.27,
+    "abs" to 1.04,
+    "abs+" to 1.04,
+    "asa" to 1.07,
+    "tpu" to 1.21,
+    "tpe" to 1.20,
+    "pa" to 1.14,
+    "nylon" to 1.14,
+    "pa-cf" to 1.15,
+    "pc" to 1.20,
+    "hips" to 1.04,
+    "pva" to 1.23,
+    "pvb" to 1.11,
+    "pp" to 0.90,
+)
+
+/**
+ * Schlägt die Dichte anhand vorhandener Spulen vor: bevorzugt gleicher
+ * Hersteller und gleiches Material, sonst nur gleiches Material. Gibt es
+ * keinen passenden Bestand, greift ein üblicher Materialwert (z. B. PLA 1,24).
+ */
+internal fun suggestDensity(
+    spools: List<Spool>,
+    manufacturer: String,
+    material: String,
+): Double? {
+    val filament = material.trim().lowercase()
+    if (filament.isBlank()) return null
+
+    val withDensity = spools.filter { spool ->
+        val value = spool.density
+        value != null && value > 0
+    }
+    val byMaterial = withDensity.filter { it.material.trim().lowercase() == filament }
+    val maker = manufacturer.trim().lowercase()
+    val byManufacturer = if (maker.isBlank()) {
+        emptyList()
+    } else {
+        byMaterial.filter { it.manufacturer.trim().lowercase() == maker }
+    }
+    val candidates = byManufacturer.ifEmpty { byMaterial }
+    val fromSpools = candidates
+        .groupingBy { it.density!! }
+        .eachCount()
+        .maxWithOrNull(compareBy<Map.Entry<Double, Int>> { it.value }.thenBy { it.key })
+        ?.key
+    if (fromSpools != null) return fromSpools
+
+    return defaultDensities[filament]
+        ?: defaultDensities[filament.substringBefore(' ')]
+        ?: defaultDensities[filament.removeSuffix("+").trim()]
 }
 
 private class SpoolForm(existing: Spool?, initialId: String) {

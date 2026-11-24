@@ -24,7 +24,7 @@ möglich.
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort; der Wiege-Button sitzt als rundes Symbol rechts neben dem Restgewicht |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
@@ -149,6 +149,13 @@ Spule (z. B. 1100 g bei JAYO). Der Füllstandsbalken der Farbkarten rechnet
 schlägt die App einen Wert aus vorhandenen Spulen desselben Herstellers vor
 (bevorzugt gleiches Material und der häufigste Wert). Ältere Sheets bekommen
 die Spalte beim „Tabelle vorbereiten“ automatisch hinter `Spule (g)`.
+
+Die **Dichte (g/cm³)** ermittelt die App beim Anlegen selbst: zuerst aus
+vorhandenen Spulen mit gleichem Material (bevorzugt gleicher Hersteller, sonst
+irgendein Hersteller), sonst aus üblichen Materialwerten (PLA 1,24, PETG 1,27,
+ABS 1,04, TPU 1,21 …). Das Eingabefeld erscheint nur, wenn weder der Bestand
+noch die Materialtabelle einen Wert kennt; sonst steht dort nur die
+übernommene Dichte. Beim Bearbeiten bleibt das Feld wie bisher editierbar.
 
 ---
 
