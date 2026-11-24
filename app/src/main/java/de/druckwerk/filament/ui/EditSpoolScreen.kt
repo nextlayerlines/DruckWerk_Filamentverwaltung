@@ -340,11 +340,14 @@ fun EditSpoolScreen(
                             },
                             modifier = Modifier.weight(1f),
                         )
-                        // Gewählte Farbe direkt hinter dem HEX-Wert,
-                        // in der Höhe des Textfelds.
+                        // Gewählte Farbe direkt hinter dem HEX-Wert.
+                        // Der Textfeldrahmen beginnt innerhalb von FormField etwas
+                        // unterhalb der Zeilenoberkante; der Kreis bekommt denselben
+                        // Versatz, damit beide Rahmen exakt auf einer Höhe liegen.
                         ColorSwatch(
                             hex = form.colorHex,
                             size = 56.dp,
+                            modifier = Modifier.padding(top = 6.5.dp),
                         )
                     }
                 }
