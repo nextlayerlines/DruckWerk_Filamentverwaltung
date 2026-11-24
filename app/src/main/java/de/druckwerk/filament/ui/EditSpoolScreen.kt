@@ -321,7 +321,7 @@ fun EditSpoolScreen(
                         required = true,
                     )
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                        verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         FormField(
