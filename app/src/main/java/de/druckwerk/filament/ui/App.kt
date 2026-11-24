@@ -29,13 +29,16 @@ import de.druckwerk.filament.ACTION_NEW_SPOOL
 import de.druckwerk.filament.ACTION_SCAN
 import de.druckwerk.filament.InventoryViewModel
 import de.druckwerk.filament.data.StartView
+import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 
 @Composable
 fun App(
     vm: InventoryViewModel = viewModel(),
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeDesign: ThemeDesign = ThemeDesign.PETROL_COPPER,
     onThemeModeChange: (ThemeMode) -> Unit = {},
+    onThemeDesignChange: (ThemeDesign) -> Unit = {},
     initialAction: String? = null,
     pendingAction: String? = null,
     onActionHandled: () -> Unit = {},
@@ -252,6 +255,7 @@ fun App(
                 SettingsScreen(
                     state = state,
                     themeMode = themeMode,
+                    themeDesign = themeDesign,
                     startView = state.startView,
                     onBack = { navController.popBackStack() },
                     onTables = { navController.navigate("settings/tables") },
@@ -279,10 +283,12 @@ fun App(
             composable("settings/appearance") {
                 AppearanceSettingsScreen(
                     themeMode = themeMode,
+                    themeDesign = themeDesign,
                     startView = state.startView,
                     cardResetColumns = state.cardResetColumns,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
+                    onThemeDesignChange = onThemeDesignChange,
                     onStartViewChange = vm::setStartView,
                     onCardResetColumnsChange = vm::setCardResetColumns,
                 )

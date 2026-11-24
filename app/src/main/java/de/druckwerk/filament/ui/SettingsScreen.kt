@@ -3,8 +3,12 @@ package de.druckwerk.filament.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -62,7 +67,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -82,8 +89,10 @@ import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
+import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 import de.druckwerk.filament.data.friendlyMessage
+import de.druckwerk.filament.ui.theme.themeSwatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,6 +104,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     state: UiState,
     themeMode: ThemeMode,
+    themeDesign: ThemeDesign,
     startView: StartView,
     onBack: () -> Unit,
     onTables: () -> Unit,
@@ -110,6 +120,8 @@ fun SettingsScreen(
         if (activeName.isNotBlank()) append(" · aktiv: $activeName")
     }
     val appearanceSummary = buildString {
+        append(themeDesign.label)
+        append(" · ")
         append(
             when (themeMode) {
                 ThemeMode.SYSTEM -> "System"
@@ -191,7 +203,7 @@ private fun SettingsEntry(
             .fillMaxWidth()
             .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
     ) {
         Row(
@@ -359,7 +371,7 @@ fun TableSettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -465,7 +477,7 @@ private fun TableCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
     ) {
         Column {
@@ -913,13 +925,21 @@ private fun CsvTableDialog(
 @Composable
 fun AppearanceSettingsScreen(
     themeMode: ThemeMode,
+    themeDesign: ThemeDesign,
     startView: StartView,
     cardResetColumns: Int,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onThemeDesignChange: (ThemeDesign) -> Unit,
     onStartViewChange: (StartView) -> Unit,
     onCardResetColumnsChange: (Int) -> Unit,
 ) {
+    val systemDark = isSystemInDarkTheme()
+    val darkPreview = when (themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -943,7 +963,7 @@ fun AppearanceSettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -955,7 +975,42 @@ fun AppearanceSettingsScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            text = "Hell, dunkel oder automatisch nach Systemeinstellung.",
+                            text = "Farbschema der App. Jedes Design hat einen hellen " +
+                                "und einen dunklen Modus.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        ThemeDesign.entries.forEachIndexed { index, design ->
+                            if (index > 0) Spacer(Modifier.height(10.dp))
+                            DesignOption(
+                                design = design,
+                                selected = themeDesign == design,
+                                darkPreview = darkPreview,
+                                onClick = { onThemeDesignChange(design) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Modus",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Hell, dunkel oder automatisch nach Systemeinstellung – " +
+                                "gilt für beide Designs.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.height(10.dp))
@@ -984,7 +1039,7 @@ fun AppearanceSettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1025,7 +1080,7 @@ fun AppearanceSettingsScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -1078,4 +1133,82 @@ fun AppearanceSettingsScreen(
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
+}
+
+/** Auswahlkarte eines Designs mit Vorschau der Leitfarben. */
+@Composable
+private fun DesignOption(
+    design: ThemeDesign,
+    selected: Boolean,
+    darkPreview: Boolean,
+    onClick: () -> Unit,
+) {
+    val swatch = themeSwatch(design, darkPreview)
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            )
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outlineVariant
+                },
+                shape = shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = design.label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = design.tagline,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ColorSwatch(swatch.background)
+                    ColorSwatch(swatch.panel)
+                    ColorSwatch(swatch.accent)
+                }
+            }
+            if (selected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "ausgewählt",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+/** Kleines Farbfeld für die Design-Vorschau. */
+@Composable
+private fun ColorSwatch(color: Color) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(shape)
+            .background(color)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+    )
 }

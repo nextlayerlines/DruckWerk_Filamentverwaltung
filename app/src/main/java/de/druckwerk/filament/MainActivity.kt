@@ -33,13 +33,22 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val settings = remember { SettingsStore(context) }
             var themeMode by remember { mutableStateOf(settings.themeMode) }
+            var themeDesign by remember { mutableStateOf(settings.themeDesign) }
 
-            DruckWerkTheme(themeMode = themeMode) {
+            DruckWerkTheme(
+                themeMode = themeMode,
+                themeDesign = themeDesign,
+            ) {
                 App(
                     themeMode = themeMode,
+                    themeDesign = themeDesign,
                     onThemeModeChange = { mode ->
                         settings.themeMode = mode
                         themeMode = mode
+                    },
+                    onThemeDesignChange = { design ->
+                        settings.themeDesign = design
+                        themeDesign = design
                     },
                     initialAction = initialAction,
                     pendingAction = pendingAction,

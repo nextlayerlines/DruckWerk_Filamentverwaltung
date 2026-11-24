@@ -19,7 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import de.druckwerk.filament.R
@@ -38,12 +41,33 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
         label = "loading-logo-alpha",
     )
 
+    val glowAlpha = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+        0.22f
+    } else {
+        0.10f
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.Center,
     ) {
+        // Dezenter Farbschein passend zum gewählten Design hinter dem Logo.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.95f)
+                .aspectRatio(1f)
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = glowAlpha),
+                            Color.Transparent,
+                        ),
+                    ),
+                ),
+        )
+
         val painter = painterResource(R.drawable.logo_loading)
         val intrinsic = painter.intrinsicSize
         val ratio = if (intrinsic.height > 0f) intrinsic.width / intrinsic.height else 0.67f

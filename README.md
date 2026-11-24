@@ -29,8 +29,8 @@ möglich.
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Hell/Dunkel, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
-| Darstellung | Hell-/Dunkelmodus (System, Hell, Dunkel) |
+| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Design **Petrol & Copper** oder **Clean Slate & Indigo**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
+| Darstellung | Zwei Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
 leere Spule). Die App liest den berechneten Wert und überschreibt die Formel
@@ -181,8 +181,9 @@ app/src/main/java/de/druckwerk/filament/
 ├── data/
 │   ├── Model.kt                 # Spool, RPC-Datentypen, withFields()
 │   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
-│   ├── SettingsStore.kt         # Endpoint + Secret + Darstellung + Startansicht + Kartengröße
+│   ├── SettingsStore.kt         # Endpoint + Secret + Design + Darstellung + Startansicht + Kartengröße
 │   ├── StartView.kt             # Startansicht: Liste / Farbkarten
+│   ├── ThemeDesign.kt           # Petrol & Copper / Clean Slate & Indigo
 │   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
 │   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
@@ -293,8 +294,9 @@ Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
   testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
   Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
   sitzen in der Kopfzeile der jeweiligen Karte.
-- **Darstellung** – Design (System/Hell/Dunkel), Startansicht
-  (Liste/Farbkarten) und Kartengröße für den Doppel-Tipp.
+- **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo), Modus
+  (System/Hell/Dunkel), Startansicht (Liste/Farbkarten) und Kartengröße für den
+  Doppel-Tipp.
 
 Die Übersicht zeigt jeweils eine kurze Zusammenfassung (z. B. aktive Tabelle,
 gewähltes Design und Startansicht).
@@ -313,14 +315,32 @@ eingebaut. In der App gespeicherte Werte überschreiben sie.
 
 ### Darstellung
 
-Unter **Einstellungen → Darstellung** lässt sich wählen:
+Unter **Einstellungen → Darstellung** lässt sich zuerst das **Design** wählen:
+
+- **Petrol & Copper** – das bisherige Design: tiefes Petrol mit warmen
+  Kupfer-Akzenten.
+- **Clean Slate & Indigo** – ruhige Slate-Flächen mit Indigo-Akzenten; im
+  Hellmodus sorgen Schatten für Tiefe, im Dunkelmodus hellere Kartenstufen.
+  Reines Schwarz kommt nicht vor.
+
+Darunter folgt der **Modus**, der für beide Designs gilt:
 
 - **System** – folgt der Android-Einstellung
 - **Hell**
 - **Dunkel**
 
 Die Auswahl wird in den App-Einstellungen gespeichert und gilt sofort für die
-gesamte App.
+gesamte App. Die Farbpaletten liegen in
+`app/src/main/java/de/druckwerk/filament/ui/theme/Theme.kt`.
+
+Die Leitfarben von **Clean Slate & Indigo**:
+
+| Fläche | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | `#F8FAFC` | `#0B0F19` |
+| Karte (Surface) | `#FFFFFF` | `#111827` |
+| Karte erhöht | `#F1F5F9` | `#1E293B` |
+| Rahmen/Trenner | `#E2E8F0` | `#283548` |
 
 ### Startansicht
 
@@ -338,19 +358,20 @@ zurücksetzt (2–8 Karten pro Zeile, Standard 5). Die Einstellung wird gespeich
 und gilt sofort; der Zwei-Finger-Zoom funktioniert unabhängig davon weiter.
 
 Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
-Es wird passend zum Theme eingefärbt: im Hellmodus dunkles Teal, im Dunkelmodus
-Mint. Die Datei liegt unter
-`app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und kann durch ein
-anderes transparentes WebP/PNG ersetzt werden.
+Es wird passend zum gewählten Design und Modus eingefärbt: bei **Petrol &
+Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo. Die
+Datei liegt unter `app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und
+kann durch ein anderes transparentes WebP/PNG ersetzt werden.
 
 Beim App-Start zeigt die App einen vollflächigen Ladebildschirm mit dem
-zentrierten nLL-Logo. Das Logo verschwindet, sobald die Spulenliste zum ersten
-Mal geladen wurde – auch wenn das Laden fehlschlägt. Spätere Aktualisierungen
-zeigen nur noch den schmalen Fortschrittsbalken. Beim Start über eine
-App-Verknüpfung entfällt der Ladebildschirm, damit die gewählte Aktion sofort
-erscheint. Die Datei liegt unter
-`app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr transparenter Kanal
-dient als Maske und wird mit der Primärfarbe des Themes eingefärbt.
+zentrierten nLL-Logo und einem dezenten Farbschein in der Akzentfarbe des
+Designs. Das Logo verschwindet, sobald die Spulenliste zum ersten Mal geladen
+wurde – auch wenn das Laden fehlschlägt. Spätere Aktualisierungen zeigen nur
+noch den schmalen Fortschrittsbalken. Beim Start über eine App-Verknüpfung
+entfällt der Ladebildschirm, damit die gewählte Aktion sofort erscheint. Die
+Datei liegt unter `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr
+transparenter Kanal dient als Maske und wird mit der Primärfarbe des Designs
+eingefärbt – eigene Bildvarianten pro Design sind deshalb nicht nötig.
 
 ### Farbpicker
 
