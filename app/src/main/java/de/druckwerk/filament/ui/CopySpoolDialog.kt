@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -50,10 +51,14 @@ fun CopySpoolDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     CopyIdOption(
                         selected = useNextFree,
                         label = "Freie ID",
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             useNextFree = true
                             error = null
@@ -62,6 +67,7 @@ fun CopySpoolDialog(
                     CopyIdOption(
                         selected = !useNextFree,
                         label = "Eigene ID",
+                        modifier = Modifier.weight(1f),
                         onClick = {
                             useNextFree = false
                             error = null
@@ -121,10 +127,12 @@ private fun CopyIdOption(
     selected: Boolean,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier.clickable(onClick = onClick),
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Spacer(Modifier.width(4.dp))
