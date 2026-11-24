@@ -81,6 +81,7 @@ fun InventoryScreen(
     onAdd: () -> Unit,
     onOpen: (String) -> Unit,
     onSettings: () -> Unit,
+    onManageTables: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onSaveWeight: (String, String) -> Unit = { _, _ -> },
     startInGrid: Boolean = false,
@@ -388,7 +389,7 @@ fun InventoryScreen(
                 Button(
                     onClick = {
                         showTablePicker = false
-                        onSettings()
+                        onManageTables()
                     },
                 ) {
                     Text("Tabellen verwalten")

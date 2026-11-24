@@ -3,7 +3,6 @@ package de.druckwerk.filament.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,7 +28,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -41,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -82,7 +80,7 @@ fun EditSpoolScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
-    var showTableMenu by remember { mutableStateOf(false) }
+    var showTablePicker by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
@@ -223,6 +221,59 @@ fun EditSpoolScreen(
         )
     }
 
+    // Gleicher Tabellenwechsel wie in der Übersicht: Auswahl per Dialog.
+    if (showTablePicker) {
+        AlertDialog(
+            onDismissRequest = { showTablePicker = false },
+            title = { Text("Tabelle wählen") },
+            text = {
+                Column {
+                    profiles.forEach { profile ->
+                        val configured = profile.endpoint.isNotBlank()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = configured && !busy) {
+                                    showTablePicker = false
+                                    if (profile.id != activeProfileId) {
+                                        onSelectTable(profile.id)
+                                    }
+                                }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(
+                                selected = profile.id == activeProfileId,
+                                onClick = null,
+                                enabled = configured && !busy,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = profile.name,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (!configured) {
+                                    Text(
+                                        text = "nicht eingerichtet",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                OutlinedButton(onClick = { showTablePicker = false }) {
+                    Text("Schließen")
+                }
+            },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -236,67 +287,22 @@ fun EditSpoolScreen(
                         "Spule bearbeiten"
                     }
                     if (canSwitchTable) {
-                        Box {
-                            Row(
-                                modifier = Modifier
-                                    .clickable(enabled = !busy) { showTableMenu = true }
-                                    .padding(end = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = titleText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                Icon(
-                                    Icons.Default.ArrowDropDown,
-                                    contentDescription = "Tabelle wechseln",
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showTableMenu,
-                                onDismissRequest = { showTableMenu = false },
-                            ) {
-                                profiles.forEach { profile ->
-                                    val current = profile.id == activeProfileId
-                                    val configured = profile.endpoint.isNotBlank()
-                                    DropdownMenuItem(
-                                        text = {
-                                            Column {
-                                                Text(
-                                                    text = profile.name,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                                if (!configured) {
-                                                    Text(
-                                                        text = "nicht eingerichtet",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme
-                                                            .onSurfaceVariant,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        trailingIcon = if (current) {
-                                            {
-                                                Icon(
-                                                    Icons.Default.Check,
-                                                    contentDescription = "aktive Tabelle",
-                                                )
-                                            }
-                                        } else {
-                                            null
-                                        },
-                                        enabled = configured && !busy,
-                                        onClick = {
-                                            showTableMenu = false
-                                            if (!current) onSelectTable(profile.id)
-                                        },
-                                    )
-                                }
-                            }
+                        Row(
+                            modifier = Modifier
+                                .clickable(enabled = !busy) { showTablePicker = true }
+                                .padding(end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = titleText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Icon(
+                                Icons.Default.ArrowDropDown,
+                                contentDescription = "Tabelle wechseln",
+                            )
                         }
                     } else {
                         Text(

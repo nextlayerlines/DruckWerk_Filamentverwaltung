@@ -108,6 +108,7 @@ fun App(
                     onAdd = { navController.navigate("create") },
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                     onSettings = { navController.navigate("settings") },
+                    onManageTables = { navController.navigate("settings/tables") },
                     onSelectProfile = vm::selectProfile,
                     onSaveWeight = { id, measured ->
                         vm.updateSpool(id, mapOf("measuredWeight" to measured))
