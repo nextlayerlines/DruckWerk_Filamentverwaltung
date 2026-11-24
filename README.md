@@ -27,10 +27,10 @@ möglich.
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
-| Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
+| Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück (ohne zusätzliche Erfolgsmeldung) |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Design **Petrol & Copper** oder **Clean Slate & Indigo**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
-| Darstellung | Zwei Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
+| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
+| Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
 leere Spule). Die App liest den berechneten Wert und überschreibt die Formel
@@ -183,7 +183,7 @@ app/src/main/java/de/druckwerk/filament/
 │   ├── InventoryRepository.kt   # HTTP-Client, Fehler-Mapping
 │   ├── SettingsStore.kt         # Endpoint + Secret + Design + Darstellung + Startansicht + Kartengröße
 │   ├── StartView.kt             # Startansicht: Liste / Farbkarten
-│   ├── ThemeDesign.kt           # Petrol & Copper / Clean Slate & Indigo
+│   ├── ThemeDesign.kt           # Petrol & Copper / Clean Slate & Indigo / Natur / Tech & SaaS
 │   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
 │   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
@@ -294,7 +294,7 @@ Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
   testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
   Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
   sitzen in der Kopfzeile der jeweiligen Karte.
-- **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo), Modus
+- **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo / Natur / Tech & SaaS), Modus
   (System/Hell/Dunkel), Startansicht (Liste/Farbkarten) und Kartengröße für den
   Doppel-Tipp.
 
@@ -322,8 +322,12 @@ Unter **Einstellungen → Darstellung** lässt sich zuerst das **Design** wähle
 - **Clean Slate & Indigo** – ruhige Slate-Flächen mit Indigo-Akzenten; im
   Hellmodus sorgen Schatten für Tiefe, im Dunkelmodus hellere Kartenstufen.
   Reines Schwarz kommt nicht vor.
+- **Natur** – warmes Papierweiß mit frischem Grün und Terrakotta-Akzenten;
+  im Dunkelmodus warme Brauntöne statt reinem Schwarz.
+- **Tech & SaaS** – kühle, leicht bläuliche Dashboard-Flächen mit Teal und
+  violettem Akzent.
 
-Darunter folgt der **Modus**, der für beide Designs gilt:
+Darunter folgt der **Modus**, der für alle Designs gilt:
 
 - **System** – folgt der Android-Einstellung
 - **Hell**
@@ -342,6 +346,26 @@ Die Leitfarben von **Clean Slate & Indigo**:
 | Karte erhöht | `#F1F5F9` | `#1E293B` |
 | Rahmen/Trenner | `#E2E8F0` | `#283548` |
 
+Die Leitfarben von **Natur**:
+
+| Fläche | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | `#FAF9F6` | `#141210` |
+| Karte (Surface) | `#FFFFFF` | `#1F1C19` |
+| Text | `#1C1917` | `#F5F5F4` |
+| Akzent (Primär) | `#15803D` | `#4ADE80` |
+| Zweitakzent | `#EA580C` | `#FB923C` |
+
+Die Leitfarben von **Tech & SaaS**:
+
+| Fläche | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | `#F4F6FA` | `#090D16` |
+| Karte (Surface) | `#FFFFFF` | `#131B2E` |
+| Text | `#0D1117` | `#F1F5F9` |
+| Akzent (Primär) | `#0D9488` | `#2DD4BF` |
+| Zweitakzent | `#7C3AED` | `#A78BFA` |
+
 ### Startansicht
 
 Unter **Einstellungen → Darstellung → Startansicht** lässt sich wählen, ob die
@@ -359,7 +383,8 @@ und gilt sofort; der Zwei-Finger-Zoom funktioniert unabhängig davon weiter.
 
 Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
 Es wird passend zum gewählten Design und Modus eingefärbt: bei **Petrol &
-Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo. Die
+Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo, bei
+**Natur** Grün und bei **Tech & SaaS** Teal. Die
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und
 kann durch ein anderes transparentes WebP/PNG ersetzt werden.
 

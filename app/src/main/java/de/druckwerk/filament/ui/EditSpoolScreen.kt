@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,6 +68,7 @@ fun EditSpoolScreen(
     existing: Spool?,
     initialId: String,
     isNew: Boolean,
+    copyFrom: Spool? = null,
     busy: Boolean = false,
     spools: List<Spool> = emptyList(),
     tableName: String? = null,
@@ -74,13 +76,24 @@ fun EditSpoolScreen(
     activeProfileId: String? = null,
     onSelectTable: (String) -> Unit = {},
     onBack: () -> Unit,
+    onCopy: (String) -> Unit = {},
     onSave: (id: String, fields: Map<String, String>) -> Unit,
 ) {
-    val form = remember(existing?.id, initialId) { SpoolForm(existing, initialId) }
+    val form = remember(existing?.id, copyFrom?.id, initialId) {
+        // Beim Kopieren werden alle Daten der Vorlage übernommen, die ID aber
+        // neu gewählt.
+        SpoolForm(existing ?: copyFrom, initialId).also { form ->
+            if (copyFrom != null) form.id = initialId
+        }
+    }
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var showTablePicker by remember { mutableStateOf(false) }
+    var showCopyDialog by remember { mutableStateOf(false) }
+    var copyUseNextFree by remember { mutableStateOf(true) }
+    var copyCustomId by remember { mutableStateOf("") }
+    var copyError by remember { mutableStateOf<String?>(null) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
@@ -120,7 +133,11 @@ fun EditSpoolScreen(
                 "" // Backend vergibt die nächste freie ID.
             } else {
                 SpoolIdParser.normalizeManual(raw) ?: run {
-                    error = "Die übernommene Spool-ID ist ungültig."
+                    error = if (copyFrom != null) {
+                        "Die gewählte Spool-ID ist ungültig."
+                    } else {
+                        "Die übernommene Spool-ID ist ungültig."
+                    }
                     return
                 }
             }
@@ -193,7 +210,7 @@ fun EditSpoolScreen(
     if (showCancelDialog) {
         AlertDialog(
             onDismissRequest = { showCancelDialog = false },
-            title = { Text("Anlegen abbrechen?") },
+            title = { Text(if (copyFrom != null) "Kopie verwerfen?" else "Anlegen abbrechen?") },
             text = {
                 Text(
                     "Die eingegebenen Daten werden nicht gespeichert.",
@@ -216,6 +233,108 @@ fun EditSpoolScreen(
             dismissButton = {
                 OutlinedButton(onClick = { showCancelDialog = false }) {
                     Text("Weiter bearbeiten")
+                }
+            },
+        )
+    }
+
+    // Kopie der aktuellen Spule: neue ID wählen (nächste freie oder eigene).
+    if (showCopyDialog) {
+        AlertDialog(
+            onDismissRequest = { showCopyDialog = false },
+            title = { Text("Spule kopieren") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Alle Daten dieser Spule werden übernommen. " +
+                            "Die Kopie braucht eine neue Spool-ID.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                copyUseNextFree = true
+                                copyError = null
+                            }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = copyUseNextFree,
+                            onClick = {
+                                copyUseNextFree = true
+                                copyError = null
+                            },
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Nächste freie ID")
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                copyUseNextFree = false
+                                copyError = null
+                            }
+                            .padding(vertical = 4.dp),
+                    ) {
+                        RadioButton(
+                            selected = !copyUseNextFree,
+                            onClick = {
+                                copyUseNextFree = false
+                                copyError = null
+                            },
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Eigene ID")
+                    }
+                    if (!copyUseNextFree) {
+                        OutlinedTextField(
+                            value = copyCustomId,
+                            onValueChange = {
+                                copyCustomId = it
+                                copyError = null
+                            },
+                            label = { Text("Spool-ID") },
+                            placeholder = { Text("z. B. ID0042") },
+                            singleLine = true,
+                            isError = copyError != null,
+                            supportingText = copyError?.let { message ->
+                                { Text(message) }
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        copyError = null
+                        if (copyUseNextFree) {
+                            showCopyDialog = false
+                            onCopy("")
+                        } else {
+                            val normalized = SpoolIdParser.normalizeManual(copyCustomId)
+                            if (normalized == null) {
+                                copyError = "Bitte eine gültige Spool-ID eingeben, z. B. ID0042."
+                            } else if (spools.any { it.id.equals(normalized, true) }) {
+                                copyError = "Die ID $normalized ist bereits vergeben."
+                            } else {
+                                showCopyDialog = false
+                                onCopy(normalized)
+                            }
+                        }
+                    },
+                ) {
+                    Text("Kopieren")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showCopyDialog = false }) {
+                    Text("Abbrechen")
                 }
             },
         )
@@ -280,9 +399,10 @@ fun EditSpoolScreen(
                 title = {
                     val titleText = if (isNew) {
                         // Zeigt, in welche Tabelle die neue Spule geschrieben wird.
+                        val base = if (copyFrom != null) "Spule kopieren" else "Neue Spule"
                         tableName?.takeIf { it.isNotBlank() }
-                            ?.let { "Neue Spule ($it)" }
-                            ?: "Neue Spule"
+                            ?.let { "$base ($it)" }
+                            ?: base
                     } else {
                         "Spule bearbeiten"
                     }
@@ -315,6 +435,24 @@ fun EditSpoolScreen(
                 navigationIcon = {
                     IconButton(onClick = { requestBack() }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
+                    }
+                },
+                actions = {
+                    if (!isNew) {
+                        IconButton(
+                            onClick = {
+                                copyUseNextFree = true
+                                copyCustomId = ""
+                                copyError = null
+                                showCopyDialog = true
+                            },
+                            enabled = !busy,
+                        ) {
+                            Icon(
+                                Icons.Default.ContentCopy,
+                                contentDescription = "Spule kopieren",
+                            )
+                        }
                     }
                 },
             )
@@ -371,6 +509,7 @@ fun EditSpoolScreen(
                                     !isNew -> "Die Spool-ID kann nicht geändert werden."
                                     form.id.isBlank() ->
                                         "Wird beim Anlegen automatisch als nächste freie ID vergeben."
+                                    copyFrom != null -> "Eigene ID für die Kopie."
                                     else -> "Aus dem Scan übernommen."
                                 },
                             )

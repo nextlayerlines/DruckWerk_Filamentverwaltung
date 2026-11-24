@@ -1010,7 +1010,7 @@ fun AppearanceSettingsScreen(
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "Hell, dunkel oder automatisch nach Systemeinstellung – " +
-                                "gilt für beide Designs.",
+                                "gilt für alle Designs.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.height(10.dp))

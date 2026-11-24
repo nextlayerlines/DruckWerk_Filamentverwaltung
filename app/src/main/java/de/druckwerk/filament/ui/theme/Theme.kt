@@ -134,6 +134,154 @@ private val SlateDark = darkColorScheme(
     onErrorContainer = Color(0xFFFEE2E2),
 )
 
+/**
+ * Natur: warmes Papierweiß mit frischem Grün als Primärfarbe und Terrakotta
+ * als Gegenakzent.
+ */
+private val NatureLight = lightColorScheme(
+    primary = Color(0xFF15803D),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFDCFCE7),
+    onPrimaryContainer = Color(0xFF052E16),
+    secondary = Color(0xFF57534E),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE7E5E4),
+    onSecondaryContainer = Color(0xFF1C1917),
+    tertiary = Color(0xFFEA580C),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFEDD5),
+    onTertiaryContainer = Color(0xFF431407),
+    background = Color(0xFFFAF9F6),
+    onBackground = Color(0xFF1C1917),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF1C1917),
+    surfaceVariant = Color(0xFFF1EFEA),
+    onSurfaceVariant = Color(0xFF57534E),
+    surfaceTint = Color(0xFF15803D),
+    outline = Color(0xFFD6D3D1),
+    outlineVariant = Color(0xFFE7E5E4),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE7E3DC),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFDFCFA),
+    surfaceContainer = Color(0xFFF3F1EC),
+    surfaceContainerHigh = Color(0xFFEDEAE4),
+    surfaceContainerHighest = Color(0xFFE7E3DC),
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D),
+)
+
+private val NatureDark = darkColorScheme(
+    primary = Color(0xFF4ADE80),
+    onPrimary = Color(0xFF052E16),
+    primaryContainer = Color(0xFF14532D),
+    onPrimaryContainer = Color(0xFFDCFCE7),
+    secondary = Color(0xFFA8A29E),
+    onSecondary = Color(0xFF1C1917),
+    secondaryContainer = Color(0xFF292524),
+    onSecondaryContainer = Color(0xFFE7E5E4),
+    tertiary = Color(0xFFFB923C),
+    onTertiary = Color(0xFF431407),
+    tertiaryContainer = Color(0xFF7C2D12),
+    onTertiaryContainer = Color(0xFFFFEDD5),
+    background = Color(0xFF141210),
+    onBackground = Color(0xFFF5F5F4),
+    surface = Color(0xFF1F1C19),
+    onSurface = Color(0xFFF5F5F4),
+    surfaceVariant = Color(0xFF2A2521),
+    onSurfaceVariant = Color(0xFFC7C2BC),
+    surfaceTint = Color(0xFF4ADE80),
+    outline = Color(0xFF57534E),
+    outlineVariant = Color(0xFF3A342F),
+    surfaceBright = Color(0xFF2A2521),
+    surfaceDim = Color(0xFF141210),
+    surfaceContainerLowest = Color(0xFF1A1714),
+    surfaceContainerLow = Color(0xFF1F1C19),
+    surfaceContainer = Color(0xFF262220),
+    surfaceContainerHigh = Color(0xFF2C2724),
+    surfaceContainerHighest = Color(0xFF332D29),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF7F1D1D),
+    onErrorContainer = Color(0xFFFEE2E2),
+)
+
+/**
+ * Tech & SaaS: kühle, leicht bläuliche Dashboard-Flächen mit Teal als
+ * Primärfarbe und Violett als sekundärem Akzent.
+ */
+private val TechLight = lightColorScheme(
+    primary = Color(0xFF0D9488),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCFBF1),
+    onPrimaryContainer = Color(0xFF042F2E),
+    secondary = Color(0xFF64748B),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE2E8F0),
+    onSecondaryContainer = Color(0xFF0D1117),
+    tertiary = Color(0xFF7C3AED),
+    onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFEDE9FE),
+    onTertiaryContainer = Color(0xFF2E1065),
+    background = Color(0xFFF4F6FA),
+    onBackground = Color(0xFF0D1117),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF0D1117),
+    surfaceVariant = Color(0xFFEEF2F7),
+    onSurfaceVariant = Color(0xFF475569),
+    surfaceTint = Color(0xFF0D9488),
+    outline = Color(0xFFCBD5E1),
+    outlineVariant = Color(0xFFE2E8F0),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE0E8F2),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFBFCFE),
+    surfaceContainer = Color(0xFFEEF2F9),
+    surfaceContainerHigh = Color(0xFFE7EDF5),
+    surfaceContainerHighest = Color(0xFFE0E8F2),
+    error = Color(0xFFDC2626),
+    onError = Color.White,
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF7F1D1D),
+)
+
+private val TechDark = darkColorScheme(
+    primary = Color(0xFF2DD4BF),
+    onPrimary = Color(0xFF042F2E),
+    primaryContainer = Color(0xFF115E59),
+    onPrimaryContainer = Color(0xFFCCFBF1),
+    secondary = Color(0xFF94A3B8),
+    onSecondary = Color(0xFF0F172A),
+    secondaryContainer = Color(0xFF1E293B),
+    onSecondaryContainer = Color(0xFFE2E8F0),
+    tertiary = Color(0xFFA78BFA),
+    onTertiary = Color(0xFF2E1065),
+    tertiaryContainer = Color(0xFF4C1D95),
+    onTertiaryContainer = Color(0xFFEDE9FE),
+    background = Color(0xFF090D16),
+    onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF131B2E),
+    onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFF1B2438),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    surfaceTint = Color(0xFF2DD4BF),
+    outline = Color(0xFF334155),
+    outlineVariant = Color(0xFF243049),
+    surfaceBright = Color(0xFF1D2840),
+    surfaceDim = Color(0xFF090D16),
+    surfaceContainerLowest = Color(0xFF0D1320),
+    surfaceContainerLow = Color(0xFF131B2E),
+    surfaceContainer = Color(0xFF182136),
+    surfaceContainerHigh = Color(0xFF1D2840),
+    surfaceContainerHighest = Color(0xFF23304A),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF7F1D1D),
+    onErrorContainer = Color(0xFFFEE2E2),
+)
+
 /** Leitfarben eines Designs, z. B. für die Vorschau in den Einstellungen. */
 data class ThemeSwatch(
     val background: Color,
@@ -170,6 +318,34 @@ fun themeSwatch(design: ThemeDesign, dark: Boolean): ThemeSwatch = when (design)
             accent = Color(0xFF4F46E5),
         )
     }
+
+    ThemeDesign.NATUR -> if (dark) {
+        ThemeSwatch(
+            background = Color(0xFF141210),
+            panel = Color(0xFF1F1C19),
+            accent = Color(0xFF4ADE80),
+        )
+    } else {
+        ThemeSwatch(
+            background = Color(0xFFFAF9F6),
+            panel = Color(0xFFFFFFFF),
+            accent = Color(0xFF15803D),
+        )
+    }
+
+    ThemeDesign.TECH_SAAS -> if (dark) {
+        ThemeSwatch(
+            background = Color(0xFF090D16),
+            panel = Color(0xFF131B2E),
+            accent = Color(0xFF2DD4BF),
+        )
+    } else {
+        ThemeSwatch(
+            background = Color(0xFFF4F6FA),
+            panel = Color(0xFFFFFFFF),
+            accent = Color(0xFF0D9488),
+        )
+    }
 }
 
 @Composable
@@ -186,6 +362,8 @@ fun DruckWerkTheme(
     val colors = when (themeDesign) {
         ThemeDesign.PETROL_COPPER -> if (dark) PetrolDark else PetrolLight
         ThemeDesign.CLEAN_SLATE_INDIGO -> if (dark) SlateDark else SlateLight
+        ThemeDesign.NATUR -> if (dark) NatureDark else NatureLight
+        ThemeDesign.TECH_SAAS -> if (dark) TechDark else TechLight
     }
     MaterialTheme(
         colorScheme = colors,

@@ -255,7 +255,6 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             runCatching { repo.delete(id) }
                 .onSuccess {
-                    _state.update { it.copy(message = "Spule $id gelöscht") }
                     onDeleted?.invoke()
                 }
                 .onFailure { e ->

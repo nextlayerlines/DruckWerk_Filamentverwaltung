@@ -19,6 +19,16 @@ enum class ThemeDesign(
         storageValue = "clean-slate-indigo",
         label = "Clean Slate & Indigo",
         tagline = "Ruhige Slate-Flächen mit klarem Indigo und sanften Schatten.",
+    ),
+    NATUR(
+        storageValue = "natur",
+        label = "Natur",
+        tagline = "Warmes Papierweiß mit frischem Grün und Terrakotta-Akzenten.",
+    ),
+    TECH_SAAS(
+        storageValue = "tech-saas",
+        label = "Tech & SaaS",
+        tagline = "Kühle Dashboard-Flächen mit Teal und violettem Akzent.",
     );
 
     companion object {

@@ -176,8 +176,8 @@ fun App(
                         )
                     },
                     onDelete = {
-                        // Sofort zurück zur Übersicht; die Meldung folgt nach
-                        // erfolgreichem Löschen auf dem Server.
+                        // Sofort zurück zur Übersicht; Fehler beim Löschen
+                        // werden dort als Meldung angezeigt.
                         backToOverview()
                         vm.deleteSpool(id)
                     },
@@ -204,6 +204,16 @@ fun App(
                         isNew = false,
                         busy = state.saving,
                         onBack = { navController.popBackStack() },
+                        onCopy = { copyId ->
+                            navController.navigate(
+                                "create?scanned=${Uri.encode(copyId)}" +
+                                    "&copy=${Uri.encode(spool.id)}",
+                            ) {
+                                // Die Kopie ist ein eigener Vorgang; die
+                                // Bearbeiten-Seite nicht im Verlauf behalten.
+                                popUpTo("edit/{id}") { inclusive = true }
+                            }
+                        },
                         onSave = { _, fields ->
                             vm.updateSpool(spool.id, fields) { navController.popBackStack() }
                         },
@@ -212,9 +222,14 @@ fun App(
             }
 
             composable(
-                route = "create?scanned={scanned}",
+                route = "create?scanned={scanned}&copy={copy}",
                 arguments = listOf(
                     navArgument("scanned") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("copy") {
                         type = NavType.StringType
                         nullable = true
                         defaultValue = null
@@ -222,17 +237,28 @@ fun App(
                 ),
             ) { entry ->
                 val scanned = entry.arguments?.getString("scanned").orEmpty()
+                val copyId = entry.arguments?.getString("copy").orEmpty()
+                val copyFrom = state.spools.firstOrNull {
+                    copyId.isNotBlank() && it.id.equals(copyId, true)
+                }
                 EditSpoolScreen(
                     existing = null,
                     initialId = scanned,
                     isNew = true,
+                    copyFrom = copyFrom,
                     busy = state.creating,
                     spools = state.spools,
                     tableName = state.activeProfile?.name,
                     profiles = state.profiles,
                     activeProfileId = state.activeProfileId,
                     onSelectTable = vm::selectProfile,
-                    onBack = { backToOverview() },
+                    onBack = {
+                        if (copyFrom != null) {
+                            navController.popBackStack()
+                        } else {
+                            backToOverview()
+                        }
+                    },
                     onSave = { id, fields ->
                         vm.createSpool(id, fields) { newId ->
                             if (startedInAction) {
@@ -244,7 +270,7 @@ fun App(
                             }
                             navController.navigate("detail/${Uri.encode(newId)}") {
                                 // Das Formular nicht im Zurück-Verlauf lassen.
-                                popUpTo("create?scanned={scanned}") { inclusive = true }
+                                popUpTo("create?scanned={scanned}&copy={copy}") { inclusive = true }
                             }
                         }
                     },
