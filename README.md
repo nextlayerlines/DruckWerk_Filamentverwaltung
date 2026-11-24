@@ -346,7 +346,9 @@ anderes transparentes WebP/PNG ersetzt werden.
 Beim App-Start zeigt die App einen vollflächigen Ladebildschirm mit dem
 zentrierten nLL-Logo. Das Logo verschwindet, sobald die Spulenliste zum ersten
 Mal geladen wurde – auch wenn das Laden fehlschlägt. Spätere Aktualisierungen
-zeigen nur noch den schmalen Fortschrittsbalken. Die Datei liegt unter
+zeigen nur noch den schmalen Fortschrittsbalken. Beim Start über eine
+App-Verknüpfung entfällt der Ladebildschirm, damit die gewählte Aktion sofort
+erscheint. Die Datei liegt unter
 `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr transparenter Kanal
 dient als Maske und wird mit der Primärfarbe des Themes eingefärbt.
 
@@ -372,8 +374,11 @@ Langes Drücken auf das App-Icon zeigt zwei Schnellaktionen:
 Die Verknüpfungen liegen statisch in `app/src/main/res/xml/shortcuts.xml` und
 sind über `android.app.shortcuts` im Manifest registriert. Sie starten
 `MainActivity` mit den Aktionen `de.druckwerk.filament.action.NEW_SPOOL` bzw.
-`de.druckwerk.filament.action.SCAN`; die App reicht die Aktion an die Navigation
-weiter, auch wenn sie bereits läuft.
+`de.druckwerk.filament.action.SCAN`. Die Aktion ist beim Kaltstart direkt das
+Startziel: Die App öffnet also sofort das Anlege-Formular bzw. die Scan-Ansicht,
+ohne vorher die Übersicht (und ohne Logo-Ladebildschirm) zu zeigen. Zurück führt
+von dort zur Übersicht. Trifft eine Aktion ein, während die App bereits läuft,
+wird sie zusätzlich navigiert.
 
 ---
 

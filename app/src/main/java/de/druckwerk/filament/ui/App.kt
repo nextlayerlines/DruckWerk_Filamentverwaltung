@@ -36,7 +36,8 @@ fun App(
     vm: InventoryViewModel = viewModel(),
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     onThemeModeChange: (ThemeMode) -> Unit = {},
-    startAction: String? = null,
+    initialAction: String? = null,
+    pendingAction: String? = null,
     onActionHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
@@ -44,13 +45,35 @@ fun App(
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
 
-    // App-Verknüpfungen (langes Drücken aufs App-Icon): direkt zur Aktion.
-    LaunchedEffect(startAction) {
-        when (startAction) {
-            ACTION_NEW_SPOOL -> navController.navigate("create")
-            ACTION_SCAN -> navController.navigate("scan")
+    // App-Verknüpfungen (langes Drücken aufs App-Icon): Die Aktion beim
+    // Kaltstart ist das Startziel, damit die Übersicht nicht kurz aufblitzt.
+    val startDestination = remember {
+        when (initialAction) {
+            ACTION_NEW_SPOOL -> "create"
+            ACTION_SCAN -> "scan"
+            else -> "inventory"
+        }
+    }
+    val startedInAction = startDestination != "inventory"
+
+    // Zurück zur Übersicht; legt sie an, wenn sie (Shortcut-Start) fehlt.
+    fun backToOverview() {
+        if (!navController.popBackStack("inventory", inclusive = false)) {
+            navController.navigate("inventory") {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    // Aktionen, die eintreffen, während die App bereits läuft.
+    LaunchedEffect(pendingAction) {
+        val route = when (pendingAction) {
+            ACTION_NEW_SPOOL -> "create"
+            ACTION_SCAN -> "scan"
             else -> return@LaunchedEffect
         }
+        navController.navigate(route) { launchSingleTop = true }
         onActionHandled()
     }
 
@@ -75,7 +98,7 @@ fun App(
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             },
     ) {
-        NavHost(navController = navController, startDestination = "inventory") {
+        NavHost(navController = navController, startDestination = startDestination) {
 
             composable("inventory") {
                 InventoryScreen(
@@ -95,7 +118,7 @@ fun App(
 
             composable("scan") {
                 ScanScreen(
-                    onBack = { navController.popBackStack() },
+                    onBack = { backToOverview() },
                     findSpool = { id -> state.spools.firstOrNull { it.id.equals(id, true) } },
                     onScanned = { id ->
                         val exists = state.spools.any { it.id.equals(id, true) }
@@ -139,7 +162,7 @@ fun App(
                     spool = spool,
                     loading = state.loading,
                     openWeightOnStart = weigh,
-                    onBack = { navController.popBackStack() },
+                    onBack = { backToOverview() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
                     onSaveWeight = { measured ->
@@ -151,7 +174,7 @@ fun App(
                     onDelete = {
                         // Sofort zurück zur Übersicht; die Meldung folgt nach
                         // erfolgreichem Löschen auf dem Server.
-                        navController.popBackStack("inventory", inclusive = false)
+                        backToOverview()
                         vm.deleteSpool(id)
                     },
                     onCreateMissing = {
@@ -201,11 +224,19 @@ fun App(
                     isNew = true,
                     busy = state.creating,
                     spools = state.spools,
-                    onBack = { navController.popBackStack() },
+                    onBack = { backToOverview() },
                     onSave = { id, fields ->
                         vm.createSpool(id, fields) { newId ->
+                            if (startedInAction) {
+                                // Beim Shortcut-Start fehlt die Übersicht im
+                                // Verlauf; als Basis unter das Detail legen.
+                                navController.navigate("inventory") {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
                             navController.navigate("detail/${Uri.encode(newId)}") {
-                                popUpTo("inventory")
+                                // Das Formular nicht im Zurück-Verlauf lassen.
+                                popUpTo("create?scanned={scanned}") { inclusive = true }
                             }
                         }
                     },
@@ -259,7 +290,8 @@ fun App(
         )
 
         AnimatedVisibility(
-            visible = state.loading && !state.initialLoadComplete,
+            // Beim Shortcut-Start direkt zur Aktion, ohne Logo-Startbildschirm.
+            visible = state.loading && !state.initialLoadComplete && !startedInAction,
             enter = EnterTransition.None,
             exit = fadeOut(animationSpec = tween(350)),
         ) {

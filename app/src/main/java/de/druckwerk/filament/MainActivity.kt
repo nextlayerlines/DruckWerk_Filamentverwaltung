@@ -20,12 +20,15 @@ const val ACTION_SCAN = "de.druckwerk.filament.action.SCAN"
 
 class MainActivity : ComponentActivity() {
 
+    /** Aktion, mit der die App gestartet wurde – bestimmt das Startziel. */
+    private var initialAction: String? = null
+    /** Aktion, die eintrifft, während die App schon läuft. */
     private var pendingAction by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) pendingAction = shortcutAction(intent)
+        initialAction = shortcutAction(intent)
         setContent {
             val context = LocalContext.current
             val settings = remember { SettingsStore(context) }
@@ -38,7 +41,8 @@ class MainActivity : ComponentActivity() {
                         settings.themeMode = mode
                         themeMode = mode
                     },
-                    startAction = pendingAction,
+                    initialAction = initialAction,
+                    pendingAction = pendingAction,
                     onActionHandled = { pendingAction = null },
                 )
             }
