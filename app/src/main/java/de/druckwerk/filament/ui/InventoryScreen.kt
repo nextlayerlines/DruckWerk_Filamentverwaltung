@@ -154,7 +154,9 @@ fun InventoryScreen(
                                     append("$tableName · ")
                                 }
                                 if (state.spools.isEmpty()) {
-                                    append("Noch keine Spulen")
+                                    append(
+                                        if (state.loading) "Lädt …" else "Noch keine Spulen",
+                                    )
                                 } else {
                                     append(
                                         "${state.spools.size} Spulen · " +
@@ -294,7 +296,7 @@ fun InventoryScreen(
             }
 
             when {
-                filtered.isEmpty() && state.spools.isEmpty() -> {
+                filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
                     EmptyState(
                         title = "Noch keine Spulen",
                         text = "Scanne die ID einer Spule oder lege sie manuell an.",
@@ -305,7 +307,7 @@ fun InventoryScreen(
                     )
                 }
 
-                filtered.isEmpty() -> {
+                filtered.isEmpty() && !state.loading -> {
                     EmptyState(
                         title = "Nichts gefunden",
                         text = "Für „$query“ gibt es keinen Treffer.",

@@ -1,7 +1,9 @@
 package de.druckwerk.filament.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -26,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -55,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.scan.SpoolIdParser
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,6 +72,9 @@ fun EditSpoolScreen(
     busy: Boolean = false,
     spools: List<Spool> = emptyList(),
     tableName: String? = null,
+    profiles: List<TableProfile> = emptyList(),
+    activeProfileId: String? = null,
+    onSelectTable: (String) -> Unit = {},
     onBack: () -> Unit,
     onSave: (id: String, fields: Map<String, String>) -> Unit,
 ) {
@@ -73,6 +82,7 @@ fun EditSpoolScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
+    var showTableMenu by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
@@ -80,6 +90,8 @@ fun EditSpoolScreen(
             .distinctBy { it.lowercase() }
             .sorted()
     }
+    // Beim Anlegen lässt sich die Zieltabelle direkt in der Kopfzeile wechseln.
+    val canSwitchTable = isNew && profiles.count { it.endpoint.isNotBlank() } > 1
 
     // Beim Anlegen: Füllgewicht aus vorhandenen Spulen des gleichen Herstellers
     // vorschlagen (z. B. JAYO → 1100 g), solange der Nutzer nichts eingetragen hat.
@@ -215,18 +227,84 @@ fun EditSpoolScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(
-                        text = if (isNew) {
-                            // Zeigt, in welche Tabelle die neue Spule geschrieben wird.
-                            tableName?.takeIf { it.isNotBlank() }
-                                ?.let { "Neue Spule ($it)" }
-                                ?: "Neue Spule"
-                        } else {
-                            "Spule bearbeiten"
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val titleText = if (isNew) {
+                        // Zeigt, in welche Tabelle die neue Spule geschrieben wird.
+                        tableName?.takeIf { it.isNotBlank() }
+                            ?.let { "Neue Spule ($it)" }
+                            ?: "Neue Spule"
+                    } else {
+                        "Spule bearbeiten"
+                    }
+                    if (canSwitchTable) {
+                        Box {
+                            Row(
+                                modifier = Modifier
+                                    .clickable(enabled = !busy) { showTableMenu = true }
+                                    .padding(end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = titleText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                Icon(
+                                    Icons.Default.ArrowDropDown,
+                                    contentDescription = "Tabelle wechseln",
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showTableMenu,
+                                onDismissRequest = { showTableMenu = false },
+                            ) {
+                                profiles.forEach { profile ->
+                                    val current = profile.id == activeProfileId
+                                    val configured = profile.endpoint.isNotBlank()
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(
+                                                    text = profile.name,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                if (!configured) {
+                                                    Text(
+                                                        text = "nicht eingerichtet",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme
+                                                            .onSurfaceVariant,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        trailingIcon = if (current) {
+                                            {
+                                                Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = "aktive Tabelle",
+                                                )
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                        enabled = configured && !busy,
+                                        onClick = {
+                                            showTableMenu = false
+                                            if (!current) onSelectTable(profile.id)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = titleText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = { requestBack() }) {

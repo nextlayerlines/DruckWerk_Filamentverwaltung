@@ -316,7 +316,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             it.withSettings().copy(
                 spools = emptyList(),
                 loading = configured,
-                initialLoadComplete = !configured,
+                // Der Start-Ladebildschirm gehört nur zum App-Start. Beim
+                // Wechsel der Tabelle (auch mitten im Anlegen) reicht der
+                // Ladezustand der Übersicht.
+                initialLoadComplete = it.initialLoadComplete || !configured,
                 error = null,
                 message = null,
                 testResult = null,
