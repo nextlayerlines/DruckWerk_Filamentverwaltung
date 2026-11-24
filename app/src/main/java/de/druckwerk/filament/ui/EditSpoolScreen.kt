@@ -1,6 +1,7 @@
 package de.druckwerk.filament.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -692,6 +694,10 @@ fun EditSpoolScreen(
             Surface(
                 shape = MaterialTheme.shapes.large,
                 tonalElevation = 6.dp,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                ),
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
@@ -703,12 +709,20 @@ fun EditSpoolScreen(
                         text = if (isNew) "Spule wird angelegt …" else "Änderungen werden gespeichert …",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Die Daten werden in die Tabelle geschrieben. Bitte kurz warten.",
+                        text = "Die Daten werden in die Tabelle geschrieben.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "Bitte kurz warten.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
