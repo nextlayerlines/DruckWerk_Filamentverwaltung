@@ -65,14 +65,14 @@ fun TablePickerDialog(
                     val selectable = enabled && isProfileEnabled(profile)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                        horizontalArrangement = Arrangement.Start,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(enabled = selectable) {
                                 onDismiss()
                                 if (profile.id != activeProfileId) onSelect(profile.id)
                             }
-                            .padding(vertical = 6.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
                         RadioButton(
                             selected = profile.id == activeProfileId,
@@ -80,10 +80,10 @@ fun TablePickerDialog(
                             enabled = selectable,
                         )
                         Spacer(Modifier.width(8.dp))
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(horizontalAlignment = Alignment.Start) {
                             Text(
                                 text = profile.name,
-                                textAlign = TextAlign.Center,
+                                textAlign = TextAlign.Start,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -92,7 +92,7 @@ fun TablePickerDialog(
                                     text = "nicht eingerichtet",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
+                                    textAlign = TextAlign.Start,
                                 )
                             }
                         }
