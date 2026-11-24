@@ -224,6 +224,7 @@ fun App(
                     isNew = true,
                     busy = state.creating,
                     spools = state.spools,
+                    tableName = state.activeProfile?.name,
                     onBack = { backToOverview() },
                     onSave = { id, fields ->
                         vm.createSpool(id, fields) { newId ->

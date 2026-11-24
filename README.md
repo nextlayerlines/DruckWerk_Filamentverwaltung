@@ -24,7 +24,7 @@ möglich.
 | Filter | Schnellfilter nach Material |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort; der Wiege-Button sitzt als rundes Symbol rechts neben dem Restgewicht |
 | Wiegen | Neues Messwert eintragen; Rest wird sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – direkt aus der Detailansicht, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht, mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle, damit klar ist, wohin geschrieben wird; mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **Materialvorschlägen aus dem Bestand** und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
 | Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
@@ -363,6 +363,8 @@ Feld **Farbe HEX** einen Farbpicker mit:
 
 Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
 **Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.
+Rechts neben dem Feld **Farbe HEX** zeigt ein Farbkreis die gewählte Farbe in
+der Höhe des Textfelds; das Paletten-Symbol im Feld öffnet den Farbpicker.
 
 ### App-Verknüpfungen
 

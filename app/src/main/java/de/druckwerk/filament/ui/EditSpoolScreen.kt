@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
@@ -64,6 +65,7 @@ fun EditSpoolScreen(
     isNew: Boolean,
     busy: Boolean = false,
     spools: List<Spool> = emptyList(),
+    tableName: String? = null,
     onBack: () -> Unit,
     onSave: (id: String, fields: Map<String, String>) -> Unit,
 ) {
@@ -213,7 +215,18 @@ fun EditSpoolScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(if (isNew) "Neue Spule" else "Spule bearbeiten")
+                    Text(
+                        text = if (isNew) {
+                            // Zeigt, in welche Tabelle die neue Spule geschrieben wird.
+                            tableName?.takeIf { it.isNotBlank() }
+                                ?.let { "Neue Spule ($it)" }
+                                ?: "Neue Spule"
+                        } else {
+                            "Spule bearbeiten"
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
                 navigationIcon = {
                     IconButton(onClick = { requestBack() }) {
@@ -307,31 +320,32 @@ fun EditSpoolScreen(
                         helper = "z. B. gelb, schwarz, transparent",
                         required = true,
                     )
-                    FormField(
-                        label = "Farbe HEX",
-                        value = form.colorHex,
-                        onValueChange = { form.colorHex = it.uppercase() },
-                        helper = "#F8DE00",
-                        required = true,
-                        trailingIcon = {
-                            IconButton(onClick = { showColorPicker = true }) {
-                                Icon(
-                                    Icons.Default.Palette,
-                                    contentDescription = "Farbpicker öffnen",
-                                )
-                            }
-                        },
-                    )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        ColorSwatch(form.colorHex, size = 40.dp)
-                        OutlinedButton(onClick = { showColorPicker = true }) {
-                            Icon(Icons.Default.Palette, contentDescription = null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("Farbpicker")
-                        }
+                        FormField(
+                            label = "Farbe HEX",
+                            value = form.colorHex,
+                            onValueChange = { form.colorHex = it.uppercase() },
+                            helper = "#F8DE00",
+                            required = true,
+                            trailingIcon = {
+                                IconButton(onClick = { showColorPicker = true }) {
+                                    Icon(
+                                        Icons.Default.Palette,
+                                        contentDescription = "Farbpicker öffnen",
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        // Gewählte Farbe direkt hinter dem HEX-Wert,
+                        // in der Höhe des Textfelds.
+                        ColorSwatch(
+                            hex = form.colorHex,
+                            size = 56.dp,
+                        )
                     }
                 }
             }
