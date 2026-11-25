@@ -17,10 +17,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -77,6 +80,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -98,6 +102,7 @@ import de.druckwerk.filament.data.ThemeMode
 import de.druckwerk.filament.data.friendlyMessage
 import de.druckwerk.filament.ui.theme.themeSwatch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -273,6 +278,32 @@ fun TableSettingsScreen(
     var profileToDelete by remember { mutableStateOf<TableProfile?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val writableProfiles = state.profiles.filterNot { it.readOnly }
+    val readOnlyProfiles = state.profiles.filter { it.readOnly }
+    val expandedIndex = expandedId?.let { id ->
+        val writable = writableProfiles.indexOfFirst { it.id == id }
+        if (writable >= 0) {
+            2 + writable
+        } else {
+            val readOnly = readOnlyProfiles.indexOfFirst { it.id == id }
+            if (readOnly >= 0) 2 + writableProfiles.size + 1 + readOnly else null
+        }
+    }
+
+    // Beim Öffnen der Tastatur die ganze aufgeklappte Karte in den Blick
+    // holen. Sonst scrollt die Liste nur bis zum angetippten Feld und die
+    // übrigen Felder sowie Schaltflächen liegen hinter der Tastatur.
+    LaunchedEffect(imeBottom, expandedIndex) {
+        if (imeBottom > 0 && expandedIndex != null) {
+            // Erst scrollen, wenn die Tastatur ihre Endhöhe erreicht hat.
+            delay(120)
+            listState.animateScrollToItem(expandedIndex)
+        }
+    }
+
     // Neu angelegte Tabellen direkt aufklappen.
     var knownIds by remember { mutableStateOf(state.profiles.map { it.id }.toSet()) }
     LaunchedEffect(state.profiles) {
@@ -376,6 +407,7 @@ fun TableSettingsScreen(
         },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(padding)
