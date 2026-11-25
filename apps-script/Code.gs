@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.2.2';
+const BACKEND_VERSION = '1.2.3';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -322,7 +322,7 @@ function isMirrorView_(view, headerRow) {
   if (headerRow < 1) return false;
   const width = Math.max(view.getLastColumn(), 1);
   for (let col = 1; col <= width; col++) {
-    if (view.isColumnHidden(col)) continue;
+    if (view.isColumnHiddenByUser(col)) continue;
     const formula = String(view.getRange(headerRow + 1, col).getFormula() || '');
     return formula.indexOf('ARRAYFORMULA') >= 0 ||
       formula.indexOf('ARRAYFORMEL') >= 0;
@@ -414,6 +414,12 @@ function ensureViewSheet_(ss, dataSheet) {
   const headerRow = findHeaderRow_(dataSheet);
   if (headerRow < 1) return { sheet: view, created: created };
 
+  // Genug Spalten im Blatt, damit auch breite Tabellen gespiegelt werden.
+  const width = Math.max(dataSheet.getLastColumn(), 1);
+  if (view.getMaxColumns() < width) {
+    view.insertColumnsAfter(view.getMaxColumns(), width - view.getMaxColumns());
+  }
+
   // Neu, leer oder nur mit Titel/Kopfzeile: Inhalt und Formeln aufbauen.
   if (view.getLastRow() < headerRow + 1) {
     copyTableHead_(dataSheet, view, headerRow);
@@ -456,7 +462,7 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
   // Erste sichtbare Spalte für die Erkennung der Formel-Schreibweise.
   let probe = 0;
   for (let col = 1; col <= width; col++) {
-    if (!view.isColumnHidden(col)) {
+    if (!view.isColumnHiddenByUser(col)) {
       probe = col;
       break;
     }
@@ -484,7 +490,7 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
 
   for (let col = 1; col <= width; col++) {
     const cell = view.getRange(start, col);
-    if (view.isColumnHidden(col)) {
+    if (view.isColumnHiddenByUser(col)) {
       // Ausgeblendete Spalten bleiben leer, damit ihre Daten nicht über den
       // öffentlichen Export sichtbar werden.
       cell.clearContent();

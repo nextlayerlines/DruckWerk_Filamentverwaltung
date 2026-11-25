@@ -233,6 +233,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.2.3 | Fehler beim Prüfen ausgeblendeter Spalten behoben |
 | 1.2.2 | Leseansicht wird beim Vorbereiten aktualisiert; ausgeblendete Spalten bleiben im Export leer |
 | 1.2.1 | Tabelle vorbereiten übernimmt Daten aus einer bisherigen VIEW ins Datenblatt |
 | 1.2.0 | Tabelle vorbereiten richtet RAW und die Leseansicht VIEW ein und blendet RAW aus |
