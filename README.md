@@ -495,9 +495,14 @@ Die Scan-Ansicht nutzt CameraX und analysiert Bilder mit ML Kit:
 Es zählen **nur Treffer innerhalb des sichtbaren Scan-Rahmens**. Die App
 rechnet den Rahmen über die tatsächliche Vorschaugröße in Bildkoordinaten um,
 damit auch bei zugeschnittenem Kamerabild nichts außerhalb des Rahmens erkannt
-wird. Zusätzlich muss dieselbe ID in **zwei aufeinanderfolgenden Frames**
-erkannt werden; nach dem Fortsetzen wartet die App kurz und fokussiert die
-Kamera auf die Rahmenmitte. So lösen unscharfe Bilder keinen Treffer aus.
+wird. Für die Texterkennung wird der Rahmen ausgeschnitten, aufgerichtet, auf
+mindestens 1280 Pixel vergrößert und in Graustufen mit erhöhtem Kontrast
+umgewandelt. Zusätzlich läuft ein zweiter Durchlauf mit großzügigerem Ausschnitt
+für große Handschrift sowie bei Bedarf ein invertierter Durchlauf für helle
+Schrift auf dunklem Untergrund. Eine ID wird erst gemeldet, wenn sie innerhalb
+von rund 1,6 Sekunden mehrfach gelesen wurde. So lösen einzelne unscharfe Bilder
+keinen Treffer aus, und leicht abweichende OCR-Ergebnisse verhindern die
+Erkennung nicht.
 
 Erkannt werden IDs mit Präfix `ID`, z. B.:
 
@@ -508,13 +513,21 @@ Erkannt werden IDs mit Präfix `ID`, z. B.:
 | `id0001` | `ID0001` |
 | `IDOOO1` (OCR: O statt 0) | `ID0001` |
 | `1D0001` (OCR: 1 statt I) | `ID0001` |
+| `IDOOOT` (OCR: T statt 7) | `ID0007` |
+| `ID 1` (kurz) | `ID0001` |
+| `0007` (ohne Präfix, vorhandene ID) | `ID0007` |
+| `IDOOOV` (unklares Zeichen, passt eindeutig) | `ID0007` |
+| `ID000` / `ID0000` | (verworfen) |
 | Barcode `0001` | `ID0001` |
 | Manuell `12` | `ID0012` |
 
-Häufige OCR-Verwechslungen (O/0, I/1, L/1, S/5, B/8, Z/2, G/6) werden
-korrigiert. Reine Zahlen ohne ID-Präfix werden im OCR-Text bewusst ignoriert,
-damit Temperaturen und Gewichte nicht als ID durchgehen. Bei Barcodes sind
-reine Ziffernfolgen erlaubt.
+Häufige OCR-Verwechslungen (O/0, I/1, L/1, S/5, B/8, Z/2, G/6, T/7) werden
+korrigiert. Bleibt ein Zeichen unklar, wird es nur dann zur Ziffer, wenn genau
+eine vorhandene ID passt. Eine ID aus lauter Nullen (`ID0000`) gilt als
+ungültig und wird nie gemeldet. Reine Zahlen ohne ID-Präfix werden im OCR-Text
+nur übernommen, wenn sie einer vorhandenen ID entsprechen – so gehen
+Temperaturen und Gewichte nicht als ID durch. Bei Barcodes sind reine
+Ziffernfolgen erlaubt.
 
 Ein erkannter Treffer wird **nicht sofort** übernommen, sondern als Karte
 angezeigt. Dort stehen **Öffnen** (bzw. **Neu anlegen**), ein Button mit
@@ -599,10 +612,11 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 38 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
-Barcodes, manuelle Eingabe), CSV-Import, Farbnamen-Suche, Farbkarten-Zoom,
-Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Formatierung sowie
-`matchKnownMaterial` (Übernahme der vorhandenen Material-Schreibweise).
+Getestet werden 65 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
+Scan-Geometrie (Rahmen-Ausschnitt und Rotation), CSV-Import, Farbnamen-Suche,
+Farbkarten-Zoom, Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Formatierung
+sowie `matchKnownMaterial` (Übernahme der vorhandenen Material-Schreibweise).
 
 ---
 

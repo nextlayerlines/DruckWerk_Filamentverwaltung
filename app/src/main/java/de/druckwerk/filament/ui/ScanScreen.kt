@@ -12,6 +12,8 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
@@ -136,6 +138,7 @@ fun ScanScreen(
         if (permissionGranted) {
             CameraPreview(
                 paused = paused,
+                isKnownId = { id -> findSpool(id) != null },
                 onIds = { ids ->
                     if (!paused && ids.isNotEmpty()) {
                         detected = ids.first()
@@ -273,6 +276,7 @@ fun ScanScreen(
 @Composable
 private fun CameraPreview(
     paused: Boolean,
+    isKnownId: (String) -> Boolean,
     onIds: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -286,8 +290,10 @@ private fun CameraPreview(
     }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val currentOnIds by rememberUpdatedState(onIds)
+    val currentIsKnownId by rememberUpdatedState(isKnownId)
     val analyzer = remember {
         SpoolScanAnalyzer(
+            executor = executor,
             onIds = { ids -> currentOnIds(ids) },
             regionCenterY = SCAN_FRAME_CENTER_Y,
             regionHeight = SCAN_FRAME_HEIGHT,
@@ -299,7 +305,10 @@ private fun CameraPreview(
     var torchOn by remember { mutableStateOf(false) }
     var cameraError by remember { mutableStateOf<String?>(null) }
 
-    SideEffect { analyzer.enabled = !paused }
+    SideEffect {
+        analyzer.enabled = !paused
+        analyzer.isKnownId = { id -> currentIsKnownId(id) }
+    }
 
     // Nach dem Fortsetzen kurz Zeit zum Scharfstellen geben und auf die Mitte
     // des Scan-Rahmens fokussieren.
@@ -342,6 +351,16 @@ private fun CameraPreview(
             }
             val analysis = ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                android.util.Size(1920, 1080),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                            ),
+                        )
+                        .build(),
+                )
                 .build()
             analysis.setAnalyzer(executor, analyzer)
 
@@ -455,8 +474,8 @@ private fun HintCard(onManual: () -> Unit, visible: Boolean) {
             Spacer(Modifier.height(4.dp))
             Text(
                 text = if (visible) {
-                    "Gedruckt oder mit kräftigem Stift als Druckbuchstaben, z. B. ID0001.\n" +
-                        "Die ID wird auch in Barcodes erkannt."
+                    "ID deutlich in den Rahmen schreiben, z. B. ID0001 – gedruckt " +
+                        "oder mit kräftigem Stift. Barcodes werden auch erkannt."
                 } else {
                     "Du kannst die ID auch manuell eingeben."
                 },
