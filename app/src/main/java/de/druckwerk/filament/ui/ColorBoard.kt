@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -114,33 +115,38 @@ fun ColorBoard(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.pointerInput(Unit) {
-                // Nur Zwei-Finger-Gesten auswerten; Ein-Finger-Wischen bleibt
-                // dem Scrollen der Liste überlassen.
-                awaitEachGesture {
-                    var baseline = currentColumns
-                    var accumulatedZoom = 1f
+            modifier = Modifier
+                // Ohne fillMaxSize misst das Lazy-Grid nur die Höhe seines
+                // Inhalts. Bei wenigen Karten läge die Zoom-Geste dann nur auf
+                // den Karten und nicht auf der freien Fläche darunter.
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    // Nur Zwei-Finger-Gesten auswerten; Ein-Finger-Wischen
+                    // bleibt dem Scrollen der Liste überlassen.
+                    awaitEachGesture {
+                        var baseline = currentColumns
+                        var accumulatedZoom = 1f
 
-                    do {
-                        val event = awaitPointerEvent()
-                        val pressed = event.changes.count { it.pressed }
-                        if (pressed >= 2) {
-                            val zoomChange = event.calculateZoom()
-                            if (zoomChange.isFinite() && zoomChange > 0f) {
-                                accumulatedZoom *= zoomChange
-                                val target = zoomedColumnCount(baseline, accumulatedZoom)
-                                if (target != baseline) {
-                                    updateColumns(target)
-                                    baseline = target
-                                    accumulatedZoom = 1f
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.count { it.pressed }
+                            if (pressed >= 2) {
+                                val zoomChange = event.calculateZoom()
+                                if (zoomChange.isFinite() && zoomChange > 0f) {
+                                    accumulatedZoom *= zoomChange
+                                    val target = zoomedColumnCount(baseline, accumulatedZoom)
+                                    if (target != baseline) {
+                                        updateColumns(target)
+                                        baseline = target
+                                        accumulatedZoom = 1f
+                                    }
                                 }
+                                // Verhindert, dass die Liste während des Zoomens scrollt.
+                                event.changes.forEach { if (it.pressed) it.consume() }
                             }
-                            // Verhindert, dass die Liste während des Zoomens scrollt.
-                            event.changes.forEach { if (it.pressed) it.consume() }
-                        }
-                    } while (event.changes.any { it.pressed })
-                }
-            },
+                        } while (event.changes.any { it.pressed })
+                    }
+                },
         ) {
             groups.forEach { (material, groupSpools) ->
                 item(key = "header-$material", span = { GridItemSpan(maxLineSpan) }) {
