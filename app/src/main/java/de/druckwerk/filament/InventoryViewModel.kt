@@ -535,6 +535,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
             runCatching { repoFor(profile).prepare() }
                 .onSuccess { result ->
+                    val adoptedInfo = if (result.viewAdopted) {
+                        " Daten aus der bisherigen Ansicht wurden ins Datenblatt " +
+                            "übernommen."
+                    } else {
+                        ""
+                    }
                     val versionInfo = result.version
                         ?.takeIf { it.isNotBlank() }
                         ?.let { " Backend-Version $it." }
@@ -546,21 +552,23 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                                 result.prepared ->
                                     "Tabelle „${result.sheet}“ wurde vorbereitet. " +
                                         "Kopfzeile in Zeile 2, Leseansicht eingerichtet." +
-                                        versionInfo
+                                        adoptedInfo + versionInfo
                                 result.migrated && result.viewCreated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
                                         "fehlende Spalten ergänzt und Leseansicht " +
-                                        "eingerichtet." + versionInfo
+                                        "eingerichtet." + adoptedInfo + versionInfo
                                 result.migrated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
                                         "fehlende Spalten (Temperatur, Rest (m), " +
-                                        "Füllgewicht) sind jetzt vorhanden." + versionInfo
+                                        "Füllgewicht) sind jetzt vorhanden." +
+                                        adoptedInfo + versionInfo
                                 result.viewCreated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
-                                        "Leseansicht eingerichtet." + versionInfo
+                                        "Leseansicht eingerichtet." + adoptedInfo +
+                                        versionInfo
                                 else ->
                                     "Die Tabelle „${result.sheet}“ ist bereits vorbereitet." +
-                                        versionInfo
+                                        adoptedInfo + versionInfo
                             },
                         )
                     }

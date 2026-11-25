@@ -128,6 +128,7 @@ data class RpcResponse(
     val prepared: Boolean? = null,
     val migrated: Boolean? = null,
     val viewCreated: Boolean? = null,
+    val viewAdopted: Boolean? = null,
     val sheet: String? = null,
     val message: String? = null,
     val version: String? = null,
@@ -138,5 +139,6 @@ data class PrepareResult(
     val sheet: String,
     val migrated: Boolean = false,
     val viewCreated: Boolean = false,
+    val viewAdopted: Boolean = false,
     val version: String? = null,
 )

@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.2.0';
+const BACKEND_VERSION = '1.2.1';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -216,9 +216,38 @@ function getOrCreateRawSheet_() {
  */
 function prepare_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const viewSheet = ss.getSheetByName(VIEW_SHEET_NAME);
+  let existing = findDataSheet_(ss);
+  let viewAdopted = false;
+
+  // Tabellen aus der Zeit vor der RAW/VIEW-Trennung: Die Daten liegen noch
+  // im Blatt VIEW, das Datenblatt ist leer. Zuerst übernehmen, damit keine
+  // Spulen verloren gehen; danach wird VIEW zur Leseansicht.
+  if (viewSheet && viewSheet !== existing) {
+    const viewHeader = findHeaderRow_(viewSheet);
+    const viewRows = viewHeader > 0 ? viewSheet.getLastRow() - viewHeader : 0;
+    const dataHeader = existing ? findHeaderRow_(existing) : 0;
+
+    if (viewRows > 0 && !isMirrorView_(viewSheet, viewHeader)) {
+      if (existing) {
+        viewAdopted =
+          adoptViewData_(viewSheet, viewHeader, existing, dataHeader) > 0;
+      } else {
+        const raw = ss.getSheetByName(DATA_SHEET_NAME);
+        if (raw) {
+          viewAdopted =
+            adoptViewData_(viewSheet, viewHeader, raw, findHeaderRow_(raw)) > 0;
+          existing = raw;
+        } else {
+          viewSheet.setName(DATA_SHEET_NAME);
+          existing = viewSheet;
+          viewAdopted = true;
+        }
+      }
+    }
+  }
 
   // Gibt es bereits ein Datenblatt, nur ergänzen und die Leseansicht anlegen.
-  const existing = findDataSheet_(ss);
   if (existing) {
     const migration = ensureFastColumns_(existing);
     const view = ensureViewSheet_(ss, existing);
@@ -229,12 +258,15 @@ function prepare_() {
       prepared: false,
       migrated: migration.migrated,
       viewCreated: view.created,
+      viewAdopted: viewAdopted,
       restMetersVariant: PropertiesService.getScriptProperties()
         .getProperty('restMetersVariant') || '',
       sheet: existing.getName(),
-      message: view.created
-        ? 'view created'
-        : (migration.migrated ? 'columns added' : 'already prepared'),
+      message: viewAdopted
+        ? 'view data adopted'
+        : (view.created
+          ? 'view created'
+          : (migration.migrated ? 'columns added' : 'already prepared')),
     };
   }
 
@@ -279,6 +311,85 @@ function writeTableHead_(sheet) {
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
+}
+
+/**
+ * Erkennt, ob VIEW bereits die per Formel gespiegelte Leseansicht ist.
+ * Steht in der ersten Datenzelle eine ARRAYFORMULA, sind es keine
+ * eigenständigen Daten.
+ */
+function isMirrorView_(view, headerRow) {
+  if (headerRow < 1) return false;
+  const formula = String(view.getRange(headerRow + 1, 1).getFormula() || '');
+  return formula.indexOf('ARRAYFORMULA') >= 0 || formula.indexOf('ARRAYFORMEL') >= 0;
+}
+
+/**
+ * Übernimmt Kopfzeile und Daten aus VIEW in das noch leere Datenblatt.
+ * Nötig für Tabellen, deren Daten vor der RAW/VIEW-Trennung in VIEW lagen.
+ * Anschließend wird VIEW geleert und als Leseansicht neu aufgebaut.
+ */
+function adoptViewData_(view, viewHeader, data, dataHeader) {
+  const viewWidth = Math.max(view.getLastColumn(), 1);
+  const width = Math.max(viewWidth, data.getLastColumn(), 1);
+
+  if (dataHeader < 1) {
+    view.getRange(1, 1, viewHeader, width).copyTo(
+      data.getRange(1, 1, viewHeader, width),
+      SpreadsheetApp.CopyPasteType.PASTE_NORMAL,
+      false
+    );
+    for (let col = 1; col <= width; col++) {
+      data.setColumnWidth(col, view.getColumnWidth(col));
+    }
+    data.setFrozenRows(viewHeader);
+    dataHeader = viewHeader;
+  }
+
+  // IDs des Datenblatts sammeln, damit bereits vorhandene Zeilen nicht
+  // doppelt angelegt werden.
+  const idColumn = resolveColumns_(
+    view.getRange(viewHeader, 1, 1, viewWidth).getValues()[0]
+  ).id;
+  const known = {};
+  const dataRows = data.getLastRow() - dataHeader;
+  if (dataRows > 0) {
+    const ids = data.getRange(dataHeader + 1, 1, dataRows, width).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      const id = str_(ids[i][idColumn]);
+      if (id) known[id] = true;
+    }
+  }
+
+  const count = view.getLastRow() - viewHeader;
+  const rows = count > 0
+    ? view.getRange(viewHeader + 1, 1, count, viewWidth).getValues()
+    : [];
+  let target = data.getLastRow() + 1;
+  let copied = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    if (isEmptyRow_(rows[i])) continue;
+    const id = str_(rows[i][idColumn]);
+    if (id && known[id]) continue;
+    data.getRange(target, 1, 1, viewWidth).setValues([rows[i]]);
+    if (id) known[id] = true;
+    target++;
+    copied++;
+  }
+
+  // VIEW wird anschließend neu als Leseansicht aufgebaut; Formatierung und
+  // ausgeblendete Spalten bleiben dabei erhalten.
+  view.clearContents();
+  return copied;
+}
+
+/** Prüft, ob eine Zeile in allen Spalten leer ist. */
+function isEmptyRow_(row) {
+  for (let i = 0; i < row.length; i++) {
+    if (str_(row[i]) !== '') return false;
+  }
+  return true;
 }
 
 /**
