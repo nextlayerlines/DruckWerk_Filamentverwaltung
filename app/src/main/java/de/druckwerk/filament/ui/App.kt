@@ -181,6 +181,16 @@ fun App(
                             mapOf("measuredWeight" to measured),
                         )
                     },
+                    onSaveLocation = { location, shelf, compartment ->
+                        vm.updateSpool(
+                            id,
+                            mapOf(
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
+                        )
+                    },
                     onCopy = { copyId ->
                         navController.navigate(
                             "create?scanned=${Uri.encode(copyId)}" +

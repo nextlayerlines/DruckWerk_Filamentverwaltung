@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +99,12 @@ fun EditSpoolScreen(
     val densityProvided = isNew && copyFrom?.density != null
     val knownMaterials = remember(spools) {
         spools.map { it.material.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sorted()
+    }
+    val knownLocations = remember(spools) {
+        spools.map { it.location.trim() }
             .filter { it.isNotBlank() }
             .distinctBy { it.lowercase() }
             .sorted()
@@ -434,10 +441,13 @@ fun EditSpoolScreen(
                             )
                         },
                     )
-                    MaterialFormField(
+                    SuggestFormField(
                         value = form.material,
                         onValueChange = { form.material = it },
                         options = knownMaterials,
+                        label = "Material",
+                        helper = "PLA, PETG, ABS, TPU …",
+                        required = true,
                     )
                     FormField(
                         label = "Hersteller",
@@ -610,11 +620,12 @@ fun EditSpoolScreen(
 
             item {
                 Section("Lagerort") {
-                    FormField(
-                        label = "Ort",
+                    SuggestFormField(
                         value = form.location,
                         onValueChange = { form.location = it },
-                        helper = "z. B. Lager, Büro, Keller",
+                        options = knownLocations,
+                        label = "Ort",
+                        helper = "Vorhandenen Ort wählen oder neu eingeben",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FormField(
@@ -768,10 +779,13 @@ private fun FormField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MaterialFormField(
+private fun SuggestFormField(
     value: String,
     onValueChange: (String) -> Unit,
     options: List<String>,
+    label: String,
+    helper: String? = null,
+    required: Boolean = false,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val matches = remember(value, options) {
@@ -779,7 +793,7 @@ private fun MaterialFormField(
         if (query.isEmpty()) {
             options
         } else {
-            options.filter { it.contains(query, ignoreCase = true) && !it.equals(query, true) }
+            options.filter { it.contains(query, ignoreCase = true) }
         }
     }
     val showMenu = expanded && matches.isNotEmpty()
@@ -796,10 +810,11 @@ private fun MaterialFormField(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .onFocusChanged { if (it.isFocused) expanded = true }
                 .menuAnchor(MenuAnchorType.PrimaryEditable),
-            label = { Text("Material *") },
+            label = { Text(if (required) "$label *" else label) },
             singleLine = true,
-            supportingText = { Text("PLA, PETG, ABS, TPU …") },
+            supportingText = helper?.let { { Text(it) } },
             trailingIcon = {
                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu)
             },

@@ -3,7 +3,6 @@ package de.druckwerk.filament.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -25,6 +23,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
@@ -70,6 +69,7 @@ fun DetailScreen(
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
     onSaveWeight: (measured: String) -> Unit,
+    onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onCopy: (String) -> Unit = {},
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
@@ -77,6 +77,13 @@ fun DetailScreen(
     var showWeightDialog by remember(openWeightOnStart) { mutableStateOf(openWeightOnStart) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
+    var showLocationDialog by remember { mutableStateOf(false) }
+    val knownLocations = remember(spools) {
+        spools.map { it.location.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+            .sorted()
+    }
 
     Scaffold(
         topBar = {
@@ -126,6 +133,7 @@ fun DetailScreen(
             DetailContent(
                 spool = spool,
                 onWeightClick = { showWeightDialog = true },
+                onLocationClick = { showLocationDialog = true },
                 onEdit = onEdit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -213,6 +221,20 @@ fun DetailScreen(
             },
         )
     }
+
+    if (spool != null && showLocationDialog) {
+        LocationDialog(
+            location = spool.location,
+            shelf = spool.shelf,
+            compartment = spool.compartment,
+            knownLocations = knownLocations,
+            onDismiss = { showLocationDialog = false },
+            onSave = { location, shelf, compartment ->
+                showLocationDialog = false
+                onSaveLocation(location, shelf, compartment)
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -220,6 +242,7 @@ fun DetailScreen(
 private fun DetailContent(
     spool: Spool,
     onWeightClick: () -> Unit,
+    onLocationClick: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -264,47 +287,28 @@ private fun DetailContent(
                     }
 
                     Spacer(Modifier.height(18.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    text = formatGrams(spool.remaining),
-                                    style = MaterialTheme.typography.displaySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = "Restfilament",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 6.dp),
-                                )
-                            }
-                            if (spool.measuredWeight != null) {
-                                Text(
-                                    text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                        (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
+                    Column {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = formatGrams(spool.remaining),
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Restfilament",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 6.dp),
+                            )
                         }
-                        Spacer(Modifier.width(12.dp))
-                        FilledTonalIconButton(
-                            onClick = onWeightClick,
-                            modifier = Modifier
-                                .size(56.dp)
-                                .border(
-                                    width = 1.dp,
-                                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                                    shape = CircleShape,
-                                ),
-                        ) {
-                            Icon(
-                                Icons.Default.Scale,
-                                contentDescription = "Gewicht erfassen",
-                                modifier = Modifier.size(26.dp),
+                        if (spool.measuredWeight != null) {
+                            Text(
+                                text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
+                                    (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
@@ -329,7 +333,21 @@ private fun DetailContent(
         }
 
         item {
-            InfoCard(title = "Gewichte") {
+            InfoCard(
+                title = "Gewichte",
+                action = {
+                    FilledTonalIconButton(
+                        onClick = onWeightClick,
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.Scale,
+                            contentDescription = "Gewicht erfassen",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+            ) {
                 InfoRow("Messwert", formatGrams(spool.measuredWeight))
                 InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
                 InfoRow("Rest", formatRest(spool.remaining, spool.restMeters))
@@ -337,7 +355,21 @@ private fun DetailContent(
         }
 
         item {
-            InfoCard(title = "Lagerort") {
+            InfoCard(
+                title = "Lagerort",
+                action = {
+                    FilledTonalIconButton(
+                        onClick = onLocationClick,
+                        modifier = Modifier.size(34.dp),
+                    ) {
+                        Icon(
+                            Icons.Default.EditLocation,
+                            contentDescription = "Lagerort bearbeiten",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                },
+            ) {
                 InfoRow("Ort", spool.location.ifBlank { "–" })
                 InfoRow("Regal", spool.shelf.ifBlank { "–" })
                 InfoRow("Fach", spool.compartment.ifBlank { "–" })
@@ -374,7 +406,11 @@ private fun DetailContent(
 }
 
 @Composable
-private fun InfoCard(title: String, content: @Composable () -> Unit) {
+private fun InfoCard(
+    title: String,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -382,12 +418,19 @@ private fun InfoCard(title: String, content: @Composable () -> Unit) {
         ),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                action?.invoke()
+            }
             Spacer(Modifier.height(8.dp))
             content()
         }
