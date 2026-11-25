@@ -73,6 +73,7 @@ fun ColorBoard(
     spools: List<Spool>,
     onOpen: (String) -> Unit,
     onWeigh: (String) -> Unit = {},
+    canWeigh: Boolean = true,
     columns: Int = 0,
     onColumnsChange: (Int) -> Unit = {},
     resetColumns: Int = DEFAULT_CARD_COLUMNS,
@@ -159,7 +160,11 @@ fun ColorBoard(
                         spool = spool,
                         onClick = { onOpen(spool.id) },
                         onDoubleClick = { onColumnsChange(resetTo) },
-                        onLongClick = { onWeigh(spool.id) },
+                        onLongClick = if (canWeigh) {
+                            { onWeigh(spool.id) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }
@@ -201,7 +206,7 @@ private fun ColorCard(
     spool: Spool,
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
-    onLongClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
@@ -227,7 +232,7 @@ private fun ColorCard(
             )
             .combinedClickable(
                 onClickLabel = "Details öffnen",
-                onLongClickLabel = "Gewicht erfassen",
+                onLongClickLabel = if (onLongClick != null) "Gewicht erfassen" else null,
                 onDoubleClick = onDoubleClick,
                 onLongClick = onLongClick,
                 onClick = onClick,

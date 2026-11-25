@@ -13,6 +13,12 @@ data class CsvImportResult(
     val error: String? = null,
 )
 
+/** Ergebnis des toleranten Lesens eines öffentlichen VIEW-Blatts. */
+data class SheetViewResult(
+    val spools: List<Spool>,
+    val error: String? = null,
+)
+
 /**
  * Liest Spulen aus einer CSV-Datei.
  *
@@ -42,6 +48,7 @@ object CsvImport {
             "fullweight", "fillweight",
         ),
         "measuredWeight" to setOf("messwertg", "messwert", "measuredweight"),
+        "remainingWeight" to setOf("restg", "restgewicht", "remaining", "remainingweight"),
         "location" to setOf("lager", "ort", "location"),
         "shelf" to setOf("regal", "shelf"),
         "compartment" to setOf("fach", "compartment"),
@@ -217,6 +224,128 @@ object CsvImport {
             )
         }
         return CsvImportResult(rows = rows, skippedRows = skipped, warnings = warnings)
+    }
+
+    /**
+     * Liest das öffentlich exportierte Blatt VIEW eines freigegebenen Sheets.
+     *
+     * Anders als [parse] ist diese Variante tolerant: Es gibt keine
+     * Pflichtspalten, fehlende (ausgeblendete) Spalten bleiben leer. Jede Zeile,
+     * die Material enthält, wird übernommen.
+     */
+    fun parseSheetView(text: String): SheetViewResult {
+        val content = text.removePrefix("\uFEFF")
+        if (content.isBlank()) {
+            return SheetViewResult(
+                emptyList(),
+                "Die Tabelle hat keine Daten geliefert. Prüfe den Link.",
+            )
+        }
+        val records = parseRecords(content, detectDelimiter(content))
+        if (records.isEmpty()) {
+            return SheetViewResult(emptyList(), "Die Tabelle enthält keine Daten.")
+        }
+
+        val headerIndex = records.indexOfFirst { record ->
+            val names = record.map(::normalizeHeader)
+            names.contains("material") ||
+                names.any { name -> name in headerAliases.getValue("id") }
+        }
+        if (headerIndex < 0) {
+            return SheetViewResult(
+                emptyList(),
+                "Keine passende Kopfzeile gefunden. Erwartet wird eine Spalte " +
+                    "wie „Material“ oder „Spool ID #“.",
+            )
+        }
+
+        val header = records[headerIndex].map(::normalizeHeader)
+        fun findIndex(key: String): Int {
+            val aliases = headerAliases[key].orEmpty()
+            return header.indexOfFirst { it in aliases }
+        }
+
+        val keys = listOf(
+            "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
+            "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
+            "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
+            "restMeters", "location", "shelf", "compartment", "price", "source", "note",
+        )
+        val columnOf = keys.mapNotNull { key ->
+            val index = findIndex(key)
+            if (index >= 0) key to index else null
+        }.toMap()
+        val materialColumnPresent = columnOf.containsKey("material")
+
+        val spools = mutableListOf<Spool>()
+        val usedIds = mutableSetOf<String>()
+
+        records.drop(headerIndex + 1).forEachIndexed { offset, record ->
+            if (record.all { it.isBlank() }) return@forEachIndexed
+            val line = headerIndex + offset + 2
+            fun cell(key: String): String {
+                val index = columnOf[key] ?: return ""
+                return record.getOrNull(index)?.trim().orEmpty()
+            }
+
+            val material = cell("material")
+            // Formel-Platzhalterzeilen ohne Inhalt überspringen.
+            if (materialColumnPresent && material.isBlank()) return@forEachIndexed
+
+            val rawId = cell("id").uppercase().replace(" ", "")
+            var id = if (rawId.matches(Regex("^[A-Z0-9_-]{2,24}$"))) rawId else "CSV-$line"
+            if (!usedIds.add(id)) {
+                id = "CSV-$line"
+                usedIds.add(id)
+            }
+
+            val color = cell("color")
+            spools += Spool(
+                id = id,
+                material = material,
+                manufacturer = cell("manufacturer"),
+                articleNumber = cell("articleNumber"),
+                color = color,
+                colorHex = cell("colorHex").ifBlank { estimateHex(color) },
+                nozzleMin = firstInt(cell("nozzleMin")),
+                nozzleMax = firstInt(cell("nozzleMax")),
+                nozzleFastMin = firstInt(cell("nozzleFastMin")),
+                nozzleFastMax = firstInt(cell("nozzleFastMax")),
+                bedMin = firstInt(cell("bedMin")),
+                bedMax = firstInt(cell("bedMax")),
+                density = decimal(cell("density")),
+                spoolWeight = firstInt(cell("spoolWeight")),
+                fillWeight = firstInt(cell("fillWeight")),
+                measuredWeight = firstInt(cell("measuredWeight")),
+                remainingWeight = firstInt(cell("remainingWeight")),
+                restMeters = decimal(cell("restMeters")),
+                location = cell("location"),
+                shelf = cell("shelf"),
+                compartment = cell("compartment"),
+                price = normalizePrice(cell("price")),
+                source = cell("source"),
+                note = cell("note"),
+            )
+        }
+
+        if (spools.isEmpty()) {
+            return SheetViewResult(
+                emptyList(),
+                "In der Tabelle wurden keine Spulen gefunden.",
+            )
+        }
+        return SheetViewResult(spools)
+    }
+
+    private fun decimal(value: String): Double? {
+        val trimmed = value.trim()
+        if (trimmed.isEmpty()) return null
+        val normalized = if (trimmed.contains(',') && trimmed.contains('.')) {
+            trimmed.replace(".", "").replace(',', '.')
+        } else {
+            trimmed.replace(',', '.')
+        }
+        return normalized.toDoubleOrNull()
     }
 
     /** Schätzt einen HEX-Wert aus englischen/deutschen Farbnamen. */

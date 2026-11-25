@@ -30,7 +30,7 @@ möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export) und **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
+| Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets) und **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
@@ -293,6 +293,37 @@ Beim ersten Start nach dem Update wird die bisherige Einzelkonfiguration
 automatisch als Tabelle **„Standard“** übernommen – aus den gespeicherten
 Einstellungen oder, falls leer, aus `BuildConfig`.
 
+### Nur-Lese-Links (Blatt VIEW)
+
+Neben eigenen Tabellen mit Apps-Script kann die App auch **öffentlich
+freigegebene Google-Sheets nur lesen**. So lassen sich Bestände teilen, ohne
+Schreibrechte oder ein Secret weiterzugeben.
+
+**Im Google-Sheet (Aufgabe des Erstellers):**
+
+1. Zwei Tabellenblätter anlegen: **RAW** mit allen Daten und **VIEW** als
+   Ansicht für Leser.
+2. Im Blatt **VIEW** die Spalten ausblenden, die Leser nicht sehen sollen.
+3. Das Blatt **RAW** ausblenden, damit es beim Öffnen über den Link nicht
+   sichtbar ist.
+4. Freigeben über **Freigeben → Jeder mit dem Link → Betrachter**.
+
+Die App liest ausschließlich das Blatt **VIEW** über den öffentlichen
+CSV-Export (`…/gviz/tq?tqx=out:csv&sheet=VIEW`). Es wird kein Apps Script und
+kein Secret benötigt. Ausgeblendete Spalten bleiben in der App leer; das
+Restgewicht kann direkt aus der Spalte **Rest (g)** übernommen werden.
+
+**In der App:** **Einstellungen → Tabellen → Nur-Lese-Links → Link** antippen,
+Name und Google-Sheet-Link einfügen. Mit **Link testen** prüft die App, ob das
+Blatt VIEW lesbar ist. Der Eintrag erscheint danach im Tabellenwechsel mit dem
+Hinweis **„Nur Lesen“**. In solchen Tabellen sind Anlegen,
+Bearbeiten, Löschen, Wiegen, Lagerort ändern, Import und Vorbereiten
+ausgeblendet bzw. gesperrt; Suche, Filter, Detailansicht und CSV-Export
+funktionieren weiter.
+
+Ist die Tabelle nicht freigegeben oder fehlt das Blatt VIEW, meldet die App
+das beim Laden und beim Link-Test.
+
 ### Aufbau der Einstellungen
 
 Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
@@ -301,7 +332,9 @@ Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
   aufklappbare Karte mit **Daten** (Name, Web-App-URL, Secret, Verbindung
   testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
   Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
-  sitzen in der Kopfzeile der jeweiligen Karte.
+  sitzen in der Kopfzeile der jeweiligen Karte. Darunter folgt der Bereich
+  **Nur-Lese-Links** für freigegebene Google-Sheets (Name, Link, Link testen,
+  Speichern).
 - **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo / Natur / Tech & SaaS), Modus
   (System/Hell/Dunkel), Startansicht (Liste/Farbkarten) und Kartengröße für den
   Doppel-Tipp.

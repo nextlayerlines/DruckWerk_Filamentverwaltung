@@ -87,7 +87,14 @@ fun TablePickerDialog(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            if (showUnconfiguredHint && !isProfileEnabled(profile)) {
+                            if (profile.readOnly) {
+                                Text(
+                                    text = "Nur Lesen",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Start,
+                                )
+                            } else if (showUnconfiguredHint && !isProfileEnabled(profile)) {
                                 Text(
                                     text = "nicht eingerichtet",
                                     style = MaterialTheme.typography.bodySmall,

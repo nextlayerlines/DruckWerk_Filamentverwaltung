@@ -56,9 +56,10 @@ fun App(
     // App-Verknüpfungen (langes Drücken aufs App-Icon): Die Aktion beim
     // Kaltstart ist das Startziel, damit die Übersicht nicht kurz aufblitzt.
     val startDestination = remember {
-        when (initialAction) {
-            ACTION_NEW_SPOOL -> "create"
-            ACTION_SCAN -> "scan"
+        when {
+            state.readOnly -> "inventory"
+            initialAction == ACTION_NEW_SPOOL -> "create"
+            initialAction == ACTION_SCAN -> "scan"
             else -> "inventory"
         }
     }
@@ -80,6 +81,11 @@ fun App(
             ACTION_NEW_SPOOL -> "create"
             ACTION_SCAN -> "scan"
             else -> return@LaunchedEffect
+        }
+        if (state.readOnly) {
+            snackbar.showSnackbar("Diese Tabelle ist nur lesbar.")
+            onActionHandled()
+            return@LaunchedEffect
         }
         navController.navigate(route) { launchSingleTop = true }
         onActionHandled()
@@ -122,6 +128,7 @@ fun App(
                         vm.updateSpool(id, mapOf("measuredWeight" to measured))
                     },
                     startInGrid = state.startView == StartView.GRID,
+                    readOnly = state.readOnly,
                 )
             }
 
@@ -172,6 +179,7 @@ fun App(
                     loading = state.loading,
                     openWeightOnStart = weigh,
                     spools = state.spools,
+                    readOnly = state.readOnly,
                     onBack = { backToOverview() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
@@ -321,6 +329,9 @@ fun App(
                     onAddProfile = vm::addProfile,
                     onSelectProfile = vm::selectProfile,
                     onDeleteProfile = vm::deleteProfile,
+                    onAddSheetProfile = vm::addSheetProfile,
+                    onUpdateSheetProfile = vm::updateSheetProfile,
+                    onTestSheetProfile = vm::testSheetProfile,
                     onClearTest = vm::clearTestResult,
                     onImportFor = vm::importSpools,
                     onLoadSpools = vm::loadSpools,

@@ -29,8 +29,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.FilterCenterFocus
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -84,6 +85,7 @@ fun InventoryScreen(
     onSelectProfile: (String) -> Unit,
     onSaveWeight: (String, String) -> Unit = { _, _ -> },
     startInGrid: Boolean = false,
+    readOnly: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
@@ -194,22 +196,24 @@ fun InventoryScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = onScan,
-                shape = CircleShape,
-                modifier = Modifier
-                    .size(68.dp)
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
-                        shape = CircleShape,
-                    ),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FilterCenterFocus,
-                    contentDescription = "Scannen",
-                    modifier = Modifier.size(32.dp),
-                )
+            if (!readOnly) {
+                FloatingActionButton(
+                    onClick = onScan,
+                    shape = CircleShape,
+                    modifier = Modifier
+                        .size(68.dp)
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                            shape = CircleShape,
+                        ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FilterCenterFocus,
+                        contentDescription = "Scannen",
+                        modifier = Modifier.size(32.dp),
+                    )
+                }
             }
         },
     ) { padding ->
@@ -286,33 +290,57 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                OutlinedIconButton(
-                    onClick = onAdd,
-                    colors = IconButtonDefaults.outlinedIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ),
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
-                    ),
-                ) {
+                if (readOnly) {
                     Icon(
-                        Icons.Default.Add,
-                        contentDescription = "Neue Spule",
-                        modifier = Modifier.size(22.dp),
+                        Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
                     )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Nur Lesen",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    OutlinedIconButton(
+                        onClick = onAdd,
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                        ),
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Neue Spule",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 }
             }
 
             when {
                 filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
                     EmptyState(
-                        title = "Noch keine Spulen",
-                        text = "Scanne die ID einer Spule oder lege sie manuell an.",
+                        title = if (readOnly) {
+                            "Keine Spulen in dieser Tabelle"
+                        } else {
+                            "Noch keine Spulen"
+                        },
+                        text = if (readOnly) {
+                            "In dieser Tabelle sind aktuell keine Spulen sichtbar."
+                        } else {
+                            "Scanne die ID einer Spule oder lege sie manuell an."
+                        },
                         onScan = onScan,
                         onAdd = onAdd,
                         onRefresh = onRefresh,
+                        readOnly = readOnly,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -324,6 +352,7 @@ fun InventoryScreen(
                         onScan = onScan,
                         onAdd = onAdd,
                         onRefresh = onRefresh,
+                        readOnly = readOnly,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -334,6 +363,7 @@ fun InventoryScreen(
                             spools = filtered,
                             onOpen = onOpen,
                             onWeigh = { weighId = it },
+                            canWeigh = !readOnly,
                             columns = cardColumns,
                             onColumnsChange = { cardColumns = it },
                             resetColumns = state.cardResetColumns,
@@ -349,7 +379,9 @@ fun InventoryScreen(
                                 SpoolCard(
                                     spool = spool,
                                     onClick = { onOpen(spool.id) },
-                                    onLongClick = { weighId = spool.id },
+                                    onLongClick = if (readOnly) null else {
+                                        { weighId = spool.id }
+                                    },
                                 )
                             }
                         }
@@ -409,13 +441,13 @@ fun ColorSwatch(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: () -> Unit = {}) {
+private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClickLabel = "Details öffnen",
-                onLongClickLabel = "Gewicht erfassen",
+                onLongClickLabel = if (onLongClick != null) "Gewicht erfassen" else null,
                 onLongClick = onLongClick,
                 onClick = onClick,
             ),
@@ -516,6 +548,7 @@ private fun EmptyState(
     onScan: () -> Unit,
     onAdd: () -> Unit,
     onRefresh: () -> Unit,
+    readOnly: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -538,12 +571,18 @@ private fun EmptyState(
         )
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onScan) {
-                Icon(Icons.Default.FilterCenterFocus, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Scannen")
+            if (!readOnly) {
+                Button(onClick = onScan) {
+                    Icon(
+                        Icons.Default.FilterCenterFocus,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Scannen")
+                }
+                TextButton(onClick = onAdd) { Text("Manuell anlegen") }
             }
-            TextButton(onClick = onAdd) { Text("Manuell anlegen") }
             TextButton(onClick = onRefresh) { Text("Neu laden") }
         }
     }

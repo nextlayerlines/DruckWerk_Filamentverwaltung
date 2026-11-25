@@ -2,6 +2,7 @@ package de.druckwerk.filament.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,9 +48,11 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -86,6 +89,7 @@ import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
+import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
@@ -255,15 +259,19 @@ fun TableSettingsScreen(
     onAddProfile: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
+    onAddSheetProfile: (name: String, url: String) -> Unit,
+    onUpdateSheetProfile: (id: String, name: String, url: String) -> Unit,
+    onTestSheetProfile: (TableProfile, String) -> Unit,
     onClearTest: () -> Unit,
     onImportFor: (String, List<CsvSpool>) -> Unit,
     onLoadSpools: suspend (String) -> List<Spool>,
     onMessage: (String) -> Unit,
 ) {
-    var expandedId by rememberSaveable { mutableStateOf<String?>(state.activeProfileId) }
+    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     var prepareProfile by remember { mutableStateOf<TableProfile?>(null) }
     var csvProfile by remember { mutableStateOf<TableProfile?>(null) }
     var profileToDelete by remember { mutableStateOf<TableProfile?>(null) }
+    var showAddSheet by remember { mutableStateOf(false) }
 
     // Neu angelegte Tabellen direkt aufklappen.
     var knownIds by remember { mutableStateOf(state.profiles.map { it.id }.toSet()) }
@@ -309,10 +317,7 @@ fun TableSettingsScreen(
             onDismissRequest = { profileToDelete = null },
             title = { Text("Tabelle löschen?") },
             text = {
-                Text(
-                    "„${profile.name}“ wird aus der App entfernt. " +
-                        "Die Google-Tabelle selbst bleibt unverändert.",
-                )
+                Text("„${profile.name}“ wird aus der App entfernt.")
             },
             confirmButton = {
                 Button(
@@ -332,6 +337,16 @@ fun TableSettingsScreen(
                 OutlinedButton(onClick = { profileToDelete = null }) {
                     Text("Abbrechen")
                 }
+            },
+        )
+    }
+
+    if (showAddSheet) {
+        AddSheetLinkDialog(
+            onDismiss = { showAddSheet = false },
+            onAdd = { name, url ->
+                showAddSheet = false
+                onAddSheetProfile(name, url)
             },
         )
     }
@@ -389,7 +404,6 @@ fun TableSettingsScreen(
                             "4. Ausführen als: Ich · Zugriff: Jeder.",
                             "5. Die /exec-URL je Tabelle unter „Daten“ eintragen und testen.",
                             "6. Für ein neues Sheet: „Tabelle vorbereiten“ antippen.",
-                            "7. Sheet-Freigabe für Leser auf „Betrachter“ stellen.",
                         ).forEach { line ->
                             Text(
                                 text = line,
@@ -409,19 +423,27 @@ fun TableSettingsScreen(
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = onAddProfile) {
+                    OutlinedIconButton(
+                        onClick = onAddProfile,
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                        ),
+                    ) {
                         Icon(
                             Icons.Default.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            contentDescription = "Neue Tabelle",
+                            modifier = Modifier.size(22.dp),
                         )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Neu")
                     }
                 }
             }
 
-            state.profiles.forEach { profile ->
+            state.profiles.filterNot { it.readOnly }.forEach { profile ->
                 item(key = profile.id) {
                     TableCard(
                         profile = profile,
@@ -446,6 +468,62 @@ fun TableSettingsScreen(
                         },
                         onPrepare = { prepareProfile = profile },
                         onCsv = { csvProfile = profile },
+                        onClearTest = onClearTest,
+                    )
+                }
+            }
+
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    Text(
+                        text = "Nur-Lese-Links",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedIconButton(
+                        onClick = { showAddSheet = true },
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                        ),
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Nur-Lese-Link hinzufügen",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+
+            state.profiles.filter { it.readOnly }.forEach { profile ->
+                item(key = profile.id) {
+                    ReadOnlyTableCard(
+                        profile = profile,
+                        active = profile.id == state.activeProfileId,
+                        expanded = expandedId == profile.id,
+                        canDelete = state.profiles.size > 1,
+                        busy = state.testing || state.preparing,
+                        running = state.testing && state.testProfileId == profile.id,
+                        testResult = state.testResult
+                            ?.takeIf { state.testProfileId == profile.id },
+                        onToggle = {
+                            expandedId = if (expandedId == profile.id) null else profile.id
+                        },
+                        onSelect = { onSelectProfile(profile.id) },
+                        onDelete = { profileToDelete = profile },
+                        onSave = { name, url ->
+                            onUpdateSheetProfile(profile.id, name, url)
+                        },
+                        onTest = { url -> onTestSheetProfile(profile, url) },
                         onClearTest = onClearTest,
                     )
                 }
@@ -564,6 +642,204 @@ private fun TableCard(
             }
         }
     }
+}
+
+@Composable
+private fun ReadOnlyTableCard(
+    profile: TableProfile,
+    active: Boolean,
+    expanded: Boolean,
+    canDelete: Boolean,
+    busy: Boolean,
+    running: Boolean,
+    testResult: String?,
+    onToggle: () -> Unit,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit,
+    onSave: (name: String, url: String) -> Unit,
+    onTest: (url: String) -> Unit,
+    onClearTest: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ),
+    ) {
+        Column {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onToggle)
+                    .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(
+                    selected = active,
+                    onClick = onSelect,
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = profile.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = if (active) {
+                            "Aktiv · nur lesbar"
+                        } else {
+                            "Nur lesbar"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (active) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                    )
+                }
+                if (canDelete) {
+                    IconButton(onClick = onDelete) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Nur-Lese-Link entfernen",
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expanded) "Zuklappen" else "Aufklappen",
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider()
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (running) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    testResult?.let { result ->
+                        TestResultCard(result = result, onClear = onClearTest)
+                    }
+                    var name by rememberSaveable(profile.id) { mutableStateOf(profile.name) }
+                    var url by rememberSaveable(profile.id) { mutableStateOf(profile.sheetUrl) }
+
+                    Text(
+                        text = "Nur-Lese-Link",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Name der Tabelle") },
+                        singleLine = true,
+                    )
+                    OutlinedTextField(
+                        value = url,
+                        onValueChange = { url = it.trim() },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Google-Sheet-Link") },
+                        placeholder = {
+                            Text("https://docs.google.com/spreadsheets/d/…/edit?usp=sharing")
+                        },
+                        singleLine = false,
+                        maxLines = 3,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onTest(url) },
+                            enabled = !busy && url.isNotBlank(),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Link testen")
+                        }
+                        OutlinedButton(
+                            onClick = { onSave(name, url) },
+                            enabled = !busy && name.isNotBlank() && url.isNotBlank(),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Speichern")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddSheetLinkDialog(
+    onDismiss: () -> Unit,
+    onAdd: (name: String, url: String) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    val valid = SheetInventoryRepository.spreadsheetId(url) != null
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nur-Lese-Link hinzufügen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Name der Tabelle") },
+                    placeholder = { Text("z. B. Freigegebene Tabelle") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it.trim() },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Google-Sheet-Link") },
+                    placeholder = {
+                        Text("https://docs.google.com/spreadsheets/d/…/edit?usp=sharing")
+                    },
+                    singleLine = false,
+                    maxLines = 3,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                )
+                if (url.isNotBlank() && !valid) {
+                    Text(
+                        text = "Der Link enthält keine gültige Google-Sheet-ID.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onAdd(name.ifBlank { "Freigegebene Tabelle" }, url) },
+                enabled = valid,
+            ) {
+                Text("Hinzufügen")
+            }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text("Abbrechen")
+            }
+        },
+    )
 }
 
 @Composable

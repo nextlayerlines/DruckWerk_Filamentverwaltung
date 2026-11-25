@@ -67,6 +67,7 @@ fun DetailScreen(
     loading: Boolean,
     openWeightOnStart: Boolean = false,
     spools: List<Spool> = emptyList(),
+    readOnly: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
@@ -76,7 +77,9 @@ fun DetailScreen(
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
 ) {
-    var showWeightDialog by remember(openWeightOnStart) { mutableStateOf(openWeightOnStart) }
+    var showWeightDialog by remember(openWeightOnStart, readOnly) {
+        mutableStateOf(openWeightOnStart && !readOnly)
+    }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
     var showLocationDialog by remember { mutableStateOf(false) }
@@ -94,7 +97,7 @@ fun DetailScreen(
                     }
                 },
                 actions = {
-                    if (spool != null) {
+                    if (spool != null && !readOnly) {
                         IconButton(onClick = onEdit) {
                             Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
                         }
@@ -123,6 +126,7 @@ fun DetailScreen(
                 MissingState(
                     onRefresh = onRefresh,
                     onCreate = onCreateMissing,
+                    canCreate = !readOnly,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
@@ -131,6 +135,7 @@ fun DetailScreen(
         } else {
             DetailContent(
                 spool = spool,
+                readOnly = readOnly,
                 onWeightClick = { showWeightDialog = true },
                 onLocationClick = { showLocationDialog = true },
                 onEdit = onEdit,
@@ -242,6 +247,7 @@ fun DetailScreen(
 @Composable
 private fun DetailContent(
     spool: Spool,
+    readOnly: Boolean,
     onWeightClick: () -> Unit,
     onLocationClick: () -> Unit,
     onEdit: () -> Unit,
@@ -264,9 +270,9 @@ private fun DetailContent(
             ElevatedCard(
                 modifier = Modifier.combinedClickable(
                     onClickLabel = null,
-                    onLongClickLabel = "Gewicht erfassen",
+                    onLongClickLabel = if (readOnly) null else "Gewicht erfassen",
                     onClick = {},
-                    onLongClick = onWeightClick,
+                    onLongClick = if (readOnly) null else onWeightClick,
                 ),
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
@@ -345,17 +351,19 @@ private fun DetailContent(
             InfoCard(
                 title = "Gewichte",
                 action = {
-                    OutlinedIconButton(
-                        onClick = onWeightClick,
-                        modifier = Modifier.size(34.dp),
-                        colors = actionColors,
-                        border = actionBorder,
-                    ) {
-                        Icon(
-                            Icons.Default.Scale,
-                            contentDescription = "Gewicht erfassen",
-                            modifier = Modifier.size(18.dp),
-                        )
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onWeightClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.Scale,
+                                contentDescription = "Gewicht erfassen",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 },
             ) {
@@ -369,17 +377,19 @@ private fun DetailContent(
             InfoCard(
                 title = "Lagerort",
                 action = {
-                    OutlinedIconButton(
-                        onClick = onLocationClick,
-                        modifier = Modifier.size(34.dp),
-                        colors = actionColors,
-                        border = actionBorder,
-                    ) {
-                        Icon(
-                            Icons.Default.EditLocation,
-                            contentDescription = "Lagerort bearbeiten",
-                            modifier = Modifier.size(18.dp),
-                        )
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onLocationClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.EditLocation,
+                                contentDescription = "Lagerort bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 },
             ) {
@@ -599,6 +609,7 @@ internal fun WeightDialog(
 private fun MissingState(
     onRefresh: () -> Unit,
     onCreate: () -> Unit,
+    canCreate: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -620,10 +631,16 @@ private fun MissingState(
         )
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onCreate) {
-                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Neu anlegen")
+            if (canCreate) {
+                Button(onClick = onCreate) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Neu anlegen")
+                }
             }
             TextButton(onClick = onRefresh) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))

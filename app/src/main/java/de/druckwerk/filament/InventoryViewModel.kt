@@ -7,6 +7,7 @@ import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
+import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
@@ -43,21 +44,40 @@ data class UiState(
 ) {
     val activeProfile: TableProfile?
         get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
+
+    /** Wahr, wenn die aktive Tabelle ein Nur-Lese-Link ist. */
+    val readOnly: Boolean
+        get() = activeProfile?.readOnly == true
 }
 
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
-    private val repo: InventoryRepository = RemoteInventoryRepository(settings)
+    private val remoteRepo: InventoryRepository = RemoteInventoryRepository(settings)
     private var refreshJob: Job? = null
 
+    /** Repository der aktiven Tabelle (schreibend oder nur lesend). */
+    private val repo: InventoryRepository
+        get() = settings.activeProfile?.let(::repoFor) ?: remoteRepo
+
     /** Repository für eine bestimmte Tabelle, auch wenn sie nicht aktiv ist. */
-    private fun repoFor(profile: TableProfile): InventoryRepository =
-        if (profile.id == settings.activeProfileId) {
-            repo
-        } else {
-            RemoteInventoryRepository(settings) { profile.endpoint to profile.secret }
+    private fun repoFor(profile: TableProfile): InventoryRepository = when {
+        profile.readOnly -> SheetInventoryRepository(profile.sheetUrl)
+        profile.id == settings.activeProfileId -> remoteRepo
+        else -> RemoteInventoryRepository(settings) { profile.endpoint to profile.secret }
+    }
+
+    private fun blockIfReadOnly(profile: TableProfile?): Boolean {
+        if (profile?.readOnly == true) {
+            _state.update {
+                it.copy(
+                    error = "„${profile.name}“ ist nur lesbar – Änderungen sind nicht möglich.",
+                )
+            }
+            return true
         }
+        return false
+    }
 
     private val _state = MutableStateFlow(
         UiState(
@@ -137,6 +157,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Optimistisch: sofort lokal ändern, bei Serverfehler zurückrollen. */
     fun updateSpool(id: String, fields: Map<String, String>, onSaved: (() -> Unit)? = null) {
+        if (blockIfReadOnly(settings.activeProfile)) return
         val before = _state.value.spools
         _state.update { current ->
             current.copy(
@@ -162,6 +183,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun createSpool(id: String, fields: Map<String, String>, onCreated: (String) -> Unit) {
+        if (blockIfReadOnly(settings.activeProfile)) return
         viewModelScope.launch {
             _state.update { it.copy(loading = true, creating = true, error = null) }
             runCatching { repo.create(id, fields) }
@@ -191,6 +213,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun importSpools(profileId: String, rows: List<CsvSpool>) {
         if (rows.isEmpty()) return
         val profile = settings.profiles.firstOrNull { it.id == profileId } ?: return
+        if (profile.readOnly) {
+            _state.update {
+                it.copy(error = "„${profile.name}“ ist nur lesbar – Import nicht möglich.")
+            }
+            return
+        }
         val isActive = profile.id == settings.activeProfileId
         val targetRepo = repoFor(profile)
         viewModelScope.launch {
@@ -245,6 +273,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteSpool(id: String, onDeleted: (() -> Unit)? = null) {
+        if (blockIfReadOnly(settings.activeProfile)) return
         val before = _state.value.spools
         _state.update { current ->
             current.copy(
@@ -305,6 +334,87 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 testProfileId = null,
                 message = "Tabelle angelegt – oben die Verbindungsdaten eintragen",
             )
+        }
+    }
+
+    /** Legt einen Nur-Lese-Link an, ohne die aktive Tabelle zu wechseln. */
+    fun addSheetProfile(name: String, sheetUrl: String) {
+        if (SheetInventoryRepository.spreadsheetId(sheetUrl) == null) {
+            _state.update {
+                it.copy(error = "Der Link enthält keine gültige Google-Sheet-ID.")
+            }
+            return
+        }
+        settings.addSheetProfile(name, sheetUrl)
+        _state.update {
+            it.withSettings().copy(
+                error = null,
+                testResult = null,
+                testProfileId = null,
+                message = "Nur-Lese-Link hinzugefügt – im Tabellenwechsel auswählbar",
+            )
+        }
+    }
+
+    /** Speichert Name und Link eines Nur-Lese-Eintrags. */
+    fun updateSheetProfile(id: String, name: String, sheetUrl: String) {
+        if (SheetInventoryRepository.spreadsheetId(sheetUrl) == null) {
+            _state.update {
+                it.copy(error = "Der Link enthält keine gültige Google-Sheet-ID.")
+            }
+            return
+        }
+        settings.updateProfile(id, name = name, sheetUrl = sheetUrl)
+        val isActive = id == settings.activeProfileId
+        _state.update {
+            it.withSettings().copy(
+                testResult = null,
+                testProfileId = null,
+                error = null,
+                message = "Nur-Lese-Link gespeichert",
+            )
+        }
+        if (isActive) refresh()
+    }
+
+    /** Prüft, ob ein Nur-Lese-Link das Blatt VIEW lesen kann. */
+    fun testSheetProfile(profile: TableProfile, sheetUrl: String) {
+        viewModelScope.launch {
+            _state.update {
+                it.withSettings().copy(
+                    testing = true,
+                    testResult = null,
+                    testProfileId = profile.id,
+                )
+            }
+            if (SheetInventoryRepository.spreadsheetId(sheetUrl) == null) {
+                _state.update {
+                    it.copy(
+                        testing = false,
+                        testResult = "Fehler bei „${profile.name}“: " +
+                            "Der Link enthält keine gültige Google-Sheet-ID.",
+                    )
+                }
+                return@launch
+            }
+            runCatching { SheetInventoryRepository(sheetUrl).list() }
+                .onSuccess { list ->
+                    _state.update {
+                        it.withSettings().copy(
+                            testing = false,
+                            testResult = "Tabelle „${profile.name}“: Link OK – " +
+                                "${list.size} Spule(n) gefunden.",
+                        )
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            testing = false,
+                            testResult = "Fehler bei „${profile.name}“: ${e.friendlyMessage()}",
+                        )
+                    }
+                }
         }
     }
 
@@ -408,6 +518,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Legt in einer leeren Tabelle Titel und Kopfzeile an. */
     fun prepareProfile(profile: TableProfile) {
+        if (profile.readOnly) {
+            _state.update {
+                it.copy(error = "„${profile.name}“ ist nur lesbar – nichts vorzubereiten.")
+            }
+            return
+        }
         viewModelScope.launch {
             _state.update {
                 it.withSettings().copy(

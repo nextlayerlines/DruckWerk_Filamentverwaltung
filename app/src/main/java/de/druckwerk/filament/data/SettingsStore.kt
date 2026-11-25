@@ -8,14 +8,25 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-/** Eine verbundene Tabelle mit eigener Apps-Script-Web-App. */
+/**
+ * Eine verbundene Tabelle. Entweder eine eigene Tabelle mit Apps-Script-Web-App
+ * (endpoint + secret) oder ein Nur-Lese-Link auf ein freigegebenes Google-Sheet
+ * (sheetUrl). Im Nur-Lese-Modus liest die App ausschließlich das Blatt VIEW.
+ */
 @Serializable
 data class TableProfile(
     val id: String,
     val name: String,
     val endpoint: String = "",
     val secret: String = "",
-)
+    val sheetUrl: String = "",
+) {
+    /** Ohne Schreib-Web-App: nur der öffentlich freigegebene Sheet-Link. */
+    val readOnly: Boolean get() = sheetUrl.isNotBlank()
+
+    val ready: Boolean
+        get() = readOnly || (endpoint.trim().startsWith("http") && secret.isNotBlank())
+}
 
 /**
  * Tabelle + Secret. Es können mehrere Tabellen gespeichert werden; genau eine
@@ -99,7 +110,7 @@ class SettingsStore(context: Context) {
         }
 
     val isConfigured: Boolean
-        get() = endpoint.trim().startsWith("http") && secret.isNotBlank()
+        get() = activeProfile?.ready == true
 
     fun selectProfile(id: String) {
         if (profiles.any { it.id == id }) activeProfileId = id
@@ -118,12 +129,25 @@ class SettingsStore(context: Context) {
         return profile
     }
 
+    /** Fügt einen Nur-Lese-Link hinzu, ohne die aktive Tabelle zu wechseln. */
+    fun addSheetProfile(name: String, sheetUrl: String): TableProfile {
+        val profile = TableProfile(
+            id = UUID.randomUUID().toString(),
+            name = name.trim().ifBlank { "Freigegebene Tabelle" },
+            sheetUrl = sheetUrl.trim(),
+        )
+        writeProfiles(profiles + profile)
+        if (activeProfileId.isBlank()) activeProfileId = profile.id
+        return profile
+    }
+
     /** Aktualisiert eine Tabelle; Defaults behalten bestehende Werte. */
     fun updateProfile(
         id: String,
         name: String? = null,
         endpoint: String? = null,
         secret: String? = null,
+        sheetUrl: String? = null,
     ) {
         writeProfiles(
             profiles.map { profile ->
@@ -134,6 +158,7 @@ class SettingsStore(context: Context) {
                         name = name?.trim()?.ifBlank { profile.name } ?: profile.name,
                         endpoint = endpoint?.trim() ?: profile.endpoint,
                         secret = secret?.trim() ?: profile.secret,
+                        sheetUrl = sheetUrl?.trim() ?: profile.sheetUrl,
                     )
                 }
             },
