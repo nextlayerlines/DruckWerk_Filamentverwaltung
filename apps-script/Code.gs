@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.2.1';
+const BACKEND_VERSION = '1.2.2';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -320,8 +320,14 @@ function writeTableHead_(sheet) {
  */
 function isMirrorView_(view, headerRow) {
   if (headerRow < 1) return false;
-  const formula = String(view.getRange(headerRow + 1, 1).getFormula() || '');
-  return formula.indexOf('ARRAYFORMULA') >= 0 || formula.indexOf('ARRAYFORMEL') >= 0;
+  const width = Math.max(view.getLastColumn(), 1);
+  for (let col = 1; col <= width; col++) {
+    if (view.isColumnHidden(col)) continue;
+    const formula = String(view.getRange(headerRow + 1, col).getFormula() || '');
+    return formula.indexOf('ARRAYFORMULA') >= 0 ||
+      formula.indexOf('ARRAYFORMEL') >= 0;
+  }
+  return false;
 }
 
 /**
@@ -413,6 +419,10 @@ function ensureViewSheet_(ss, dataSheet) {
     copyTableHead_(dataSheet, view, headerRow);
     writeViewFormulas_(view, dataSheet, headerRow);
     created = true;
+  } else if (isMirrorView_(view, headerRow)) {
+    // Bestehende Leseansicht aktualisieren, damit später ausgeblendete
+    // Spalten auch im öffentlichen Export leer bleiben.
+    writeViewFormulas_(view, dataSheet, headerRow);
   }
 
   return { sheet: view, created: created };
@@ -443,14 +453,24 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
   const ref = sheetReference_(dataSheet.getName());
   const start = headerRow + 1;
 
+  // Erste sichtbare Spalte für die Erkennung der Formel-Schreibweise.
+  let probe = 0;
+  for (let col = 1; col <= width; col++) {
+    if (!view.isColumnHidden(col)) {
+      probe = col;
+      break;
+    }
+  }
+  if (probe < 1) return;
+
   // Je nach Tabellen-Locale werden englische oder lokalisierte Funktionsnamen
   // und Komma oder Semikolon erwartet. Die passende Variante wird an der
-  // ersten Spalte erkannt und danach für alle Spalten verwendet.
+  // ersten sichtbaren Spalte erkannt und danach für alle Spalten verwendet.
   let variant = -1;
   for (let i = 0; i < 4 && variant < 0; i++) {
     try {
-      const cell = view.getRange(start, 1);
-      cell.setFormula(viewFormula_(ref, colLetter_(1), start, i));
+      const cell = view.getRange(start, probe);
+      cell.setFormula(viewFormula_(ref, colLetter_(probe), start, i));
       SpreadsheetApp.flush();
       if (String(cell.getDisplayValue()).charAt(0) !== '#') variant = i;
     } catch (_) {
@@ -463,9 +483,14 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
   }
 
   for (let col = 1; col <= width; col++) {
-    view.getRange(start, col).setFormula(
-      viewFormula_(ref, colLetter_(col), start, variant)
-    );
+    const cell = view.getRange(start, col);
+    if (view.isColumnHidden(col)) {
+      // Ausgeblendete Spalten bleiben leer, damit ihre Daten nicht über den
+      // öffentlichen Export sichtbar werden.
+      cell.clearContent();
+    } else {
+      cell.setFormula(viewFormula_(ref, colLetter_(col), start, variant));
+    }
   }
 }
 

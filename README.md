@@ -233,6 +233,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.2.2 | Leseansicht wird beim Vorbereiten aktualisiert; ausgeblendete Spalten bleiben im Export leer |
 | 1.2.1 | Tabelle vorbereiten übernimmt Daten aus einer bisherigen VIEW ins Datenblatt |
 | 1.2.0 | Tabelle vorbereiten richtet RAW und die Leseansicht VIEW ein und blendet RAW aus |
 | 1.1.0 | Füllgewicht (g), Versionsabfrage `version`, Version in jeder Antwort |
@@ -256,7 +257,12 @@ Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
 `Rest (m)`- und `Füllgewicht (g)`-Spalten, legt die Leseansicht an und blendet
 das Datenblatt aus. Stammen ältere Tabellen aus der Zeit, in der **VIEW**
 selbst das Datenblatt war, übernimmt der Server die vorhandenen Zeilen zuerst
-ins Datenblatt und baut **VIEW** danach neu als Leseansicht auf. Ist das Blatt nicht leer und hat keine Kopfzeile, bricht
+ins Datenblatt und baut **VIEW** danach neu als Leseansicht auf.
+
+Ein erneutes **Tabelle vorbereiten** aktualisiert die Leseansicht: neu
+hinzugekommene Spalten werden gespiegelt, und ausgeblendete Spalten bleiben im
+öffentlichen Export leer. Nach dem Ausblenden von Spalten in **VIEW** daher
+einmal **Tabelle vorbereiten** ausführen. Ist das Blatt nicht leer und hat keine Kopfzeile, bricht
 der Vorgang mit einer Meldung ab, statt Daten zu überschreiben. Eine bereits
 vorhandene Leseansicht wird nicht überschrieben.
 
