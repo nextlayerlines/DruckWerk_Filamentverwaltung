@@ -33,9 +33,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -78,12 +80,9 @@ fun DetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
     var showLocationDialog by remember { mutableStateOf(false) }
-    val knownLocations = remember(spools) {
-        spools.map { it.location.trim() }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-            .sorted()
-    }
+    val knownLocations = remember(spools) { knownValues(spools) { it.location } }
+    val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
+    val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
 
     Scaffold(
         topBar = {
@@ -228,6 +227,8 @@ fun DetailScreen(
             shelf = spool.shelf,
             compartment = spool.compartment,
             knownLocations = knownLocations,
+            knownShelves = knownShelves,
+            knownCompartments = knownCompartments,
             onDismiss = { showLocationDialog = false },
             onSave = { location, shelf, compartment ->
                 showLocationDialog = false
@@ -246,6 +247,14 @@ private fun DetailContent(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val actionColors = IconButtonDefaults.outlinedIconButtonColors(
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+    val actionBorder = BorderStroke(
+        width = 1.dp,
+        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+    )
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
@@ -336,9 +345,11 @@ private fun DetailContent(
             InfoCard(
                 title = "Gewichte",
                 action = {
-                    FilledTonalIconButton(
+                    OutlinedIconButton(
                         onClick = onWeightClick,
                         modifier = Modifier.size(34.dp),
+                        colors = actionColors,
+                        border = actionBorder,
                     ) {
                         Icon(
                             Icons.Default.Scale,
@@ -358,9 +369,11 @@ private fun DetailContent(
             InfoCard(
                 title = "Lagerort",
                 action = {
-                    FilledTonalIconButton(
+                    OutlinedIconButton(
                         onClick = onLocationClick,
                         modifier = Modifier.size(34.dp),
+                        colors = actionColors,
+                        border = actionBorder,
                     ) {
                         Icon(
                             Icons.Default.EditLocation,
@@ -466,6 +479,7 @@ internal fun WeightDialog(
     onSave: (measured: String) -> Unit,
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
+    var measuredFocused by remember { mutableStateOf(false) }
 
     val rest = measured.trim().toIntOrNull()?.let { m ->
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
@@ -507,7 +521,14 @@ internal fun WeightDialog(
                 OutlinedTextField(
                     value = measured,
                     onValueChange = { measured = it.filter(Char::isDigit) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focus ->
+                            // Beim Antippen den alten Messwert leeren, damit
+                            // direkt der neue Wert getippt werden kann.
+                            if (focus.isFocused && !measuredFocused) measured = ""
+                            measuredFocused = focus.isFocused
+                        },
                     label = { Text("Messwert (g)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

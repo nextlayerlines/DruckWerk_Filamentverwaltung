@@ -31,14 +31,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -53,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -97,18 +92,10 @@ fun EditSpoolScreen(
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     var lastDensitySuggestion by remember { mutableStateOf<String?>(null) }
     val densityProvided = isNew && copyFrom?.density != null
-    val knownMaterials = remember(spools) {
-        spools.map { it.material.trim() }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-            .sorted()
-    }
-    val knownLocations = remember(spools) {
-        spools.map { it.location.trim() }
-            .filter { it.isNotBlank() }
-            .distinctBy { it.lowercase() }
-            .sorted()
-    }
+    val knownMaterials = remember(spools) { knownValues(spools) { it.material } }
+    val knownLocations = remember(spools) { knownValues(spools) { it.location } }
+    val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
+    val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
     // Beim Anlegen lässt sich die Zieltabelle direkt in der Kopfzeile wechseln.
     val canSwitchTable = isNew && profiles.count { it.endpoint.isNotBlank() } > 1
 
@@ -441,11 +428,12 @@ fun EditSpoolScreen(
                             )
                         },
                     )
-                    SuggestFormField(
+                    SuggestField(
                         value = form.material,
                         onValueChange = { form.material = it },
                         options = knownMaterials,
                         label = "Material",
+                        modifier = Modifier.fillMaxWidth(),
                         helper = "PLA, PETG, ABS, TPU …",
                         required = true,
                     )
@@ -620,24 +608,27 @@ fun EditSpoolScreen(
 
             item {
                 Section("Lagerort") {
-                    SuggestFormField(
+                    SuggestField(
                         value = form.location,
                         onValueChange = { form.location = it },
                         options = knownLocations,
                         label = "Ort",
+                        modifier = Modifier.fillMaxWidth(),
                         helper = "Vorhandenen Ort wählen oder neu eingeben",
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FormField(
-                            label = "Regal",
+                        SuggestField(
                             value = form.shelf,
                             onValueChange = { form.shelf = it },
+                            options = knownShelves,
+                            label = "Regal",
                             modifier = Modifier.weight(1f),
                         )
-                        FormField(
-                            label = "Fach",
+                        SuggestField(
                             value = form.compartment,
                             onValueChange = { form.compartment = it },
+                            options = knownCompartments,
+                            label = "Fach",
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -775,65 +766,6 @@ private fun FormField(
         supportingText = helper?.let { { Text(it) } },
         trailingIcon = trailingIcon,
     )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SuggestFormField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    options: List<String>,
-    label: String,
-    helper: String? = null,
-    required: Boolean = false,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val matches = remember(value, options) {
-        val query = value.trim()
-        if (query.isEmpty()) {
-            options
-        } else {
-            options.filter { it.contains(query, ignoreCase = true) }
-        }
-    }
-    val showMenu = expanded && matches.isNotEmpty()
-
-    ExposedDropdownMenuBox(
-        expanded = showMenu,
-        onExpandedChange = { if (matches.isNotEmpty()) expanded = it },
-    ) {
-        OutlinedTextField(
-            value = value,
-            onValueChange = {
-                onValueChange(it)
-                expanded = true
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .onFocusChanged { if (it.isFocused) expanded = true }
-                .menuAnchor(MenuAnchorType.PrimaryEditable),
-            label = { Text(if (required) "$label *" else label) },
-            singleLine = true,
-            supportingText = helper?.let { { Text(it) } },
-            trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = showMenu)
-            },
-        )
-        ExposedDropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { expanded = false },
-        ) {
-            matches.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option) },
-                    onClick = {
-                        onValueChange(option)
-                        expanded = false
-                    },
-                )
-            }
-        }
-    }
 }
 
 /** Erlaubt nur Ziffern und ein Dezimaltrennzeichen (deutsch: Komma). */
