@@ -195,6 +195,7 @@ app/src/main/java/de/druckwerk/filament/
 │   └── ThemeMode.kt             # System / Hell / Dunkel
 ├── scan/
 │   ├── SpoolIdParser.kt         # ID-Erkennung & Normalisierung
+│   ├── HandwritingIdRecognizer.kt # Handschrift-Fallback (Vorlagen)
 │   └── SpoolScanAnalyzer.kt     # ML Kit Barcode + OCR
 └── ui/                          # Compose-Screens
     ├── ColorPickerDialog.kt     # HSV-Farbpicker
@@ -504,6 +505,15 @@ von rund 1,6 Sekunden mehrfach gelesen wurde. So lösen einzelne unscharfe Bilde
 keinen Treffer aus, und leicht abweichende OCR-Ergebnisse verhindern die
 Erkennung nicht.
 
+Reicht die OCR nicht – ML Kit übersieht z. B. eine gekreuzte Handschrift-7 und
+liest nur `1Dooo` –, läuft als Fallback eine eigene, offline auf dem Gerät
+arbeitende Handschrift-Erkennung: Die Tinte wird in einzelne Zeichen zerlegt,
+jedes Zeichen mit Ziffern-Vorlagen verglichen (Druckbuchstaben, Schreibschrift
+und eine gezeichnete gekreuzte 7) und das Ergebnis gegen die vorhandene Tabelle
+geprüft. Nur IDs, die dort vorkommen, werden gemeldet – so entsteht aus einem
+Fehllesen kein falscher neuer Spool. Es werden keine Daten an einen Server
+geschickt.
+
 Erkannt werden IDs mit Präfix `ID`, z. B.:
 
 | Eingabe | Ergebnis |
@@ -612,11 +622,13 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 65 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden 70 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
-Scan-Geometrie (Rahmen-Ausschnitt und Rotation), CSV-Import, Farbnamen-Suche,
-Farbkarten-Zoom, Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Formatierung
-sowie `matchKnownMaterial` (Übernahme der vorhandenen Material-Schreibweise).
+Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Auswahl der
+Handschrift-ID gegen die vorhandene Tabelle (`HandwritingIdRecognizer`),
+CSV-Import, Farbnamen-Suche, Farbkarten-Zoom, Farbverlauf-Sortierung,
+Füllgewicht-Vorschlag, Formatierung sowie `matchKnownMaterial` (Übernahme der
+vorhandenen Material-Schreibweise).
 
 ---
 
@@ -654,8 +666,9 @@ Defaults fallen.
 
 - Auf ausreichend Licht und Schärfe achten.
 - ID möglichst vollständig und gerade im Rahmen positionieren.
-- Handschriftliche IDs werden per OCR erkannt; bei sehr unleserlicher
-  Handschrift die manuelle Eingabe verwenden.
+- Handschriftliche IDs werden per OCR und – falls die OCR die Schrift nicht
+  liest – per eigener Vorlagen-Erkennung gelesen. Übernommen werden nur IDs,
+  die in der Tabelle vorkommen; sonst die manuelle Eingabe verwenden.
 - Kamera-Berechtigung prüfen (Android-Einstellungen → Apps → DruckWerk
   Filament → Berechtigungen).
 

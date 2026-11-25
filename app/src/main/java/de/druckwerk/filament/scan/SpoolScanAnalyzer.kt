@@ -7,6 +7,8 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
@@ -54,6 +56,7 @@ class SpoolScanAnalyzer(
 ) : ImageAnalysis.Analyzer {
 
     private val textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val barcodeScanner = BarcodeScanning.getClient(
         BarcodeScannerOptions.Builder()
             .setBarcodeFormats(
@@ -194,11 +197,41 @@ class SpoolScanAnalyzer(
                 textRecognizer.process(InputImage.fromBitmap(inverted, 0))
                     .addOnCompleteListener { task ->
                         collectText(task, found, allowBare = true)
-                        finish(image, bitmaps + inverted, found)
+                        if (found.isEmpty()) {
+                            // ML Kit hat nichts gefunden: eigene Handschrift-
+                            // Erkennung auf demselben Ausschnitt versuchen.
+                            val queued = runCatching {
+                                executor.execute {
+                                    val ids = linkedSetOf<String>()
+                                    runCatching { recognizeHandwriting(tight, inverted, ids) }
+                                    mainHandler.post {
+                                        found += ids
+                                        finish(image, bitmaps + inverted, found)
+                                    }
+                                }
+                            }.isSuccess
+                            if (!queued) finish(image, bitmaps + inverted, found)
+                        } else {
+                            finish(image, bitmaps + inverted, found)
+                        }
                     }
             }
         }.isSuccess
         if (!started) finish(image, bitmaps, found)
+    }
+
+    private fun recognizeHandwriting(tight: Bitmap, inverted: Bitmap, found: MutableSet<String>) {
+        val normal = runCatching {
+            HandwritingIdRecognizer.recognize(tight) { id -> isKnownId(id) }
+        }.getOrNull()
+        if (normal != null) {
+            found += normal
+            return
+        }
+        val onInverted = runCatching {
+            HandwritingIdRecognizer.recognize(inverted) { id -> isKnownId(id) }
+        }.getOrNull()
+        if (onInverted != null) found += onInverted
     }
 
     private fun finish(image: ImageProxy, bitmaps: List<Bitmap>, found: Set<String>) {
