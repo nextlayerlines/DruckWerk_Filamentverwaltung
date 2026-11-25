@@ -114,6 +114,7 @@ class RemoteInventoryRepository(
             prepared = response.prepared == true,
             sheet = response.sheet.orEmpty(),
             migrated = response.migrated == true,
+            viewCreated = response.viewCreated == true,
             version = response.version,
         )
     }

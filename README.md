@@ -233,23 +233,29 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.2.0 | Tabelle vorbereiten richtet RAW und die Leseansicht VIEW ein und blendet RAW aus |
 | 1.1.0 | Füllgewicht (g), Versionsabfrage `version`, Version in jeder Antwort |
 
-### Leere Tabelle vorbereiten
+### Tabelle vorbereiten
 
 Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
-vorbereiten**. Er legt an:
+vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- Titel „DruckWerk Filamentverwaltung“ in Zeile 1
-- die 24 Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert)
-- passende Spaltenbreiten
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 24
+  Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
+  Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
+- **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
+  übernommen; die Datenzeilen spiegeln RAW automatisch per Formel.
+- **RAW** wird ausgeblendet, damit der Freigabe-Link direkt die Leseansicht
+  zeigt.
 
 Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
 `Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperatur-,
-`Rest (m)`- und `Füllgewicht (g)`-Spalten und meldet die Aktualisierung. Ist das
-Blatt nicht leer, bricht der Vorgang mit einer Meldung ab, statt Daten zu
-überschreiben.
+`Rest (m)`- und `Füllgewicht (g)`-Spalten, legt die Leseansicht an und blendet
+das Datenblatt aus. Ist das Blatt nicht leer und hat keine Kopfzeile, bricht
+der Vorgang mit einer Meldung ab, statt Daten zu überschreiben. Eine bereits
+vorhandene Leseansicht wird nicht überschrieben.
 
 ---
 
@@ -301,12 +307,10 @@ Schreibrechte oder ein Secret weiterzugeben.
 
 **Im Google-Sheet (Aufgabe des Erstellers):**
 
-1. Zwei Tabellenblätter anlegen: **RAW** mit allen Daten und **VIEW** als
-   Ansicht für Leser.
+1. In der App **Tabelle vorbereiten** ausführen – dabei entstehen **RAW** mit
+   allen Daten und **VIEW** als Leseansicht; RAW wird ausgeblendet.
 2. Im Blatt **VIEW** die Spalten ausblenden, die Leser nicht sehen sollen.
-3. Das Blatt **RAW** ausblenden, damit es beim Öffnen über den Link nicht
-   sichtbar ist.
-4. Freigeben über **Freigeben → Jeder mit dem Link → Betrachter**.
+3. Freigeben über **Freigeben → Jeder mit dem Link → Betrachter**.
 
 Die App liest ausschließlich das Blatt **VIEW** über den öffentlichen
 CSV-Export (`…/gviz/tq?tqx=out:csv&sheet=VIEW`). Es wird kein Apps Script und

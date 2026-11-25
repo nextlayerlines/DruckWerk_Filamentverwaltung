@@ -285,13 +285,14 @@ fun TableSettingsScreen(
     prepareProfile?.let { profile ->
         AlertDialog(
             onDismissRequest = { prepareProfile = null },
-            title = { Text("Leere Tabelle vorbereiten?") },
+            title = { Text("Tabelle vorbereiten?") },
             text = {
                 Text(
-                    "In der Tabelle „${profile.name}“ werden ein Titel und die Kopfzeile " +
-                        "mit allen benötigten Spalten in Zeile 2 angelegt. Vorhandene Daten " +
-                        "werden nicht verändert. Ist bereits eine Kopfzeile vorhanden, " +
-                        "passiert nichts.",
+                    "In der Tabelle „${profile.name}“ werden Titel und Kopfzeile in Zeile 2 " +
+                        "angelegt und eine Leseansicht für Nur-Lese-Links eingerichtet. " +
+                        "Die Datentabelle wird dabei ausgeblendet. Vorhandene Daten werden " +
+                        "nicht verändert. Ist bereits eine Kopfzeile vorhanden, werden " +
+                        "fehlende Spalten ergänzt.",
                 )
             },
             confirmButton = {
@@ -980,8 +981,8 @@ private fun TablePrepareSection(
         color = MaterialTheme.colorScheme.primary,
     )
     Text(
-        text = "Legt Titel und Kopfzeile in Zeile 2 an. Vorhandene Daten bleiben " +
-            "unberührt.",
+        text = "Legt Titel und Kopfzeile in Zeile 2 an und richtet die Leseansicht " +
+            "ein. Vorhandene Daten bleiben unberührt.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

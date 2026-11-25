@@ -14,6 +14,11 @@
  * Browser-Test:
  *   .../exec?action=list&secret=DEIN_SECRET
  *
+ * Datenblatt und Leseansicht:
+ *   Die App schreibt in das Blatt RAW. Beim Vorbereiten legt das Skript
+ *   zusätzlich das Blatt VIEW an, das die Daten per Formel spiegelt. VIEW ist
+ *   die öffentliche Ansicht für Nur-Lese-Links; RAW wird ausgeblendet.
+ *
  * Wichtig: Bei jeder Code-Änderung eine NEUE Version bereitstellen.
  */
 
@@ -22,8 +27,15 @@
 // 40+ zufällige Zeichen. Nichts aus diesem Repo übernehmen!
 const SECRET = 'BITTE_AENDERN_40_ZEICHEN_ZUFAELLIG';
 
-// Leer lassen = Blatt automatisch anhand der Kopfzeile "Spool ID #" finden.
+// Leer lassen = Datenblatt automatisch anhand der Kopfzeile "Spool ID #" finden.
 const SHEET_NAME = '';
+
+// Namen der beiden Blätter für den Nur-Lese-Ablauf.
+const DATA_SHEET_NAME = 'RAW';
+const VIEW_SHEET_NAME = 'VIEW';
+
+// Bis zu dieser Zeile spiegelt VIEW die Daten aus RAW (per ARRAYFORMULA).
+const VIEW_FORMULA_ROWS = 10000;
 
 const HEADER_ID = 'Spool ID #';
 
@@ -32,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.1.0';
+const BACKEND_VERSION = '1.2.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -141,65 +153,111 @@ const COLUMN_SPECS = [
   { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 23 },
 ];
 
-function getSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-
+/**
+ * Sucht das Datenblatt: bevorzugt RAW, danach ein beliebiges Blatt mit
+ * Kopfzeile. VIEW ist nur die Leseansicht und wird nie beschrieben.
+ */
+function findDataSheet_(ss) {
   if (SHEET_NAME) {
     const named = ss.getSheetByName(SHEET_NAME);
-    if (named) return named;
+    if (named && findHeaderRow_(named) > 0) return named;
   }
+
+  const raw = ss.getSheetByName(DATA_SHEET_NAME);
+  if (raw && findHeaderRow_(raw) > 0) return raw;
 
   const sheets = ss.getSheets();
   for (let i = 0; i < sheets.length; i++) {
+    if (sheets[i].getName() === VIEW_SHEET_NAME) continue;
     if (findHeaderRow_(sheets[i]) > 0) return sheets[i];
   }
+  return null;
+}
+
+function getSheet_() {
+  const sheet = findDataSheet_(SpreadsheetApp.getActiveSpreadsheet());
+  if (sheet) return sheet;
   throw new Error('header not found');
 }
 
-/** Blatt für "prepare": vorhandenes Blatt oder ein neues anlegen. */
-function getOrCreateSheet_() {
+/** Datenblatt für "prepare": vorhandenes RAW oder ein neues anlegen. */
+function getOrCreateRawSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
   if (SHEET_NAME) {
     return ss.getSheetByName(SHEET_NAME) || ss.insertSheet(SHEET_NAME);
   }
 
-  const sheets = ss.getSheets();
-  if (sheets.length === 0) return ss.insertSheet('Filament');
-  return sheets[0];
+  const raw = ss.getSheetByName(DATA_SHEET_NAME);
+  if (raw) return raw;
+
+  // Ein einziges Standardblatt wird verwendet: leer zu RAW umbenannt,
+  // andernfalls bricht prepare_ mit "sheet not empty" ab.
+  const sheets = ss.getSheets().filter(function (sheet) {
+    return sheet.getName() !== VIEW_SHEET_NAME;
+  });
+  if (sheets.length === 1) {
+    const only = sheets[0];
+    if (only.getLastRow() === 0 && only.getLastColumn() === 0) {
+      only.setName(DATA_SHEET_NAME);
+    }
+    return only;
+  }
+
+  return ss.insertSheet(DATA_SHEET_NAME);
 }
 
 /**
- * Bereitet eine leere Tabelle vor: Titel in Zeile 1, Kopfzeile in Zeile 2.
+ * Bereitet eine Tabelle für den RAW/VIEW-Ablauf vor:
+ *   - RAW erhält Titel, Kopfzeile und Spaltenbreiten.
+ *   - VIEW spiegelt RAW per Formel und ist die Ansicht für Nur-Lese-Links.
+ *   - Die Datentabelle wird ausgeblendet, damit der Freigabe-Link VIEW zeigt.
  * Vorhandene Kopfzeilen werden nicht angefasst.
  */
 function prepare_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // Gibt es bereits ein passendes Blatt, ist nichts zu tun – außer neue
-  // Spalten zu ergänzen, falls die Tabelle aus einer älteren Version stammt.
-  const sheets = ss.getSheets();
-  for (let i = 0; i < sheets.length; i++) {
-    if (findHeaderRow_(sheets[i]) > 0) {
-      const existing = sheets[i];
-      const migration = ensureFastColumns_(existing);
-      return {
-        ok: true,
-        prepared: false,
-        migrated: migration.migrated,
-        restMetersVariant: PropertiesService.getScriptProperties()
-          .getProperty('restMetersVariant') || '',
-        sheet: existing.getName(),
-        message: migration.migrated ? 'columns added' : 'already prepared',
-      };
-    }
+  // Gibt es bereits ein Datenblatt, nur ergänzen und die Leseansicht anlegen.
+  const existing = findDataSheet_(ss);
+  if (existing) {
+    const migration = ensureFastColumns_(existing);
+    const view = ensureViewSheet_(ss, existing);
+    hideDataSheet_(existing);
+    if (view.created) view.sheet.activate();
+    return {
+      ok: true,
+      prepared: false,
+      migrated: migration.migrated,
+      viewCreated: view.created,
+      restMetersVariant: PropertiesService.getScriptProperties()
+        .getProperty('restMetersVariant') || '',
+      sheet: existing.getName(),
+      message: view.created
+        ? 'view created'
+        : (migration.migrated ? 'columns added' : 'already prepared'),
+    };
   }
 
-  const sheet = getOrCreateSheet_();
+  const sheet = getOrCreateRawSheet_();
   if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) {
     return { ok: false, error: 'sheet not empty' };
   }
 
+  writeTableHead_(sheet);
+  const view = ensureViewSheet_(ss, sheet);
+  hideDataSheet_(sheet);
+  view.sheet.activate();
+
+  return {
+    ok: true,
+    prepared: true,
+    viewCreated: view.created,
+    sheet: sheet.getName(),
+  };
+}
+
+/** Titel, Kopfzeile und Spaltenbreiten in ein leeres Datenblatt schreiben. */
+function writeTableHead_(sheet) {
   const headers = COLUMN_SPECS.map(function (spec) { return spec.title; });
   const headerRow = 2;
 
@@ -221,8 +279,115 @@ function prepare_() {
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
+}
 
-  return { ok: true, prepared: true, sheet: sheet.getName() };
+/**
+ * Legt VIEW an (falls nötig) und spiegelt die Kopfzeile sowie alle Daten
+ * zeilenweise aus dem Datenblatt. Eine vorhandene Leseansicht wird nicht
+ * überschrieben.
+ */
+function ensureViewSheet_(ss, dataSheet) {
+  let view = ss.getSheetByName(VIEW_SHEET_NAME);
+  let created = false;
+  if (!view) {
+    view = ss.insertSheet(VIEW_SHEET_NAME);
+    created = true;
+  }
+
+  const headerRow = findHeaderRow_(dataSheet);
+  if (headerRow < 1) return { sheet: view, created: created };
+
+  // Neu, leer oder nur mit Titel/Kopfzeile: Inhalt und Formeln aufbauen.
+  if (view.getLastRow() < headerRow + 1) {
+    copyTableHead_(dataSheet, view, headerRow);
+    writeViewFormulas_(view, dataSheet, headerRow);
+    created = true;
+  }
+
+  return { sheet: view, created: created };
+}
+
+/** Kopiert Titel und Kopfzeile inklusive Formatierung und Breiten. */
+function copyTableHead_(source, target, headerRow) {
+  const width = Math.max(source.getLastColumn(), 1);
+  source.getRange(1, 1, headerRow, width).copyTo(
+    target.getRange(1, 1, headerRow, width),
+    SpreadsheetApp.CopyPasteType.PASTE_NORMAL,
+    false
+  );
+
+  for (let col = 1; col <= width; col++) {
+    target.setColumnWidth(col, source.getColumnWidth(col));
+  }
+  target.setFrozenRows(headerRow);
+  target.setRowHeight(headerRow, source.getRowHeight(headerRow));
+}
+
+/**
+ * Schreibt je Spalte eine ARRAYFORMULA, die die Werte aus dem Datenblatt
+ * übernimmt. Neue Zeilen erscheinen dadurch automatisch in VIEW.
+ */
+function writeViewFormulas_(view, dataSheet, headerRow) {
+  const width = Math.max(dataSheet.getLastColumn(), 1);
+  const ref = sheetReference_(dataSheet.getName());
+  const start = headerRow + 1;
+
+  // Je nach Tabellen-Locale werden englische oder lokalisierte Funktionsnamen
+  // und Komma oder Semikolon erwartet. Die passende Variante wird an der
+  // ersten Spalte erkannt und danach für alle Spalten verwendet.
+  let variant = -1;
+  for (let i = 0; i < 4 && variant < 0; i++) {
+    try {
+      const cell = view.getRange(start, 1);
+      cell.setFormula(viewFormula_(ref, colLetter_(1), start, i));
+      SpreadsheetApp.flush();
+      if (String(cell.getDisplayValue()).charAt(0) !== '#') variant = i;
+    } catch (_) {
+      // Nächste Schreibweise versuchen.
+    }
+  }
+
+  if (variant < 0) {
+    throw new Error('view formula not supported');
+  }
+
+  for (let col = 1; col <= width; col++) {
+    view.getRange(start, col).setFormula(
+      viewFormula_(ref, colLetter_(col), start, variant)
+    );
+  }
+}
+
+/** Formel zum Spiegeln einer Spalte aus RAW in VIEW. */
+function viewFormula_(ref, letter, start, variant) {
+  const range = ref + '!' + letter + start + ':' + letter + VIEW_FORMULA_ROWS;
+  switch (variant) {
+    case 1:
+      return '=ARRAYFORMULA(IF(' + range + '="";"";' + range + '))';
+    case 2:
+      return '=ARRAYFORMEL(WENN(' + range + '="";"";' + range + '))';
+    case 3:
+      return '=ARRAYFORMEL(WENN(' + range + '="","",' + range + '))';
+    default:
+      return '=ARRAYFORMULA(IF(' + range + '="","",' + range + '))';
+  }
+}
+
+/** Blattname für Formeln sicher in Anführungszeichen setzen. */
+function sheetReference_(name) {
+  return "'" + String(name).replace(/'/g, "''") + "'";
+}
+
+/** Blendet die Datentabelle aus, solange mindestens ein Blatt sichtbar bleibt. */
+function hideDataSheet_(sheet) {
+  if (sheet.isSheetHidden()) return;
+
+  const visible = SpreadsheetApp.getActiveSpreadsheet().getSheets().filter(
+    function (item) { return !item.isSheetHidden(); }
+  );
+  if (visible.length <= 1) return;
+
+  sheet.hideSheet();
 }
 
 /**

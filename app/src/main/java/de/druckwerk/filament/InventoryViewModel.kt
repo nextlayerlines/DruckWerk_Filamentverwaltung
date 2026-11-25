@@ -545,11 +545,19 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             testResult = when {
                                 result.prepared ->
                                     "Tabelle „${result.sheet}“ wurde vorbereitet. " +
-                                        "Die Kopfzeile steht in Zeile 2." + versionInfo
+                                        "Kopfzeile in Zeile 2, Leseansicht eingerichtet." +
+                                        versionInfo
+                                result.migrated && result.viewCreated ->
+                                    "Tabelle „${result.sheet}“ wurde aktualisiert: " +
+                                        "fehlende Spalten ergänzt und Leseansicht " +
+                                        "eingerichtet." + versionInfo
                                 result.migrated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
                                         "fehlende Spalten (Temperatur, Rest (m), " +
                                         "Füllgewicht) sind jetzt vorhanden." + versionInfo
+                                result.viewCreated ->
+                                    "Tabelle „${result.sheet}“ wurde aktualisiert: " +
+                                        "Leseansicht eingerichtet." + versionInfo
                                 else ->
                                     "Die Tabelle „${result.sheet}“ ist bereits vorbereitet." +
                                         versionInfo
