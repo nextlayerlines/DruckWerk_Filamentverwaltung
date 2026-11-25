@@ -78,6 +78,20 @@ class SheetViewTest {
     }
 
     @Test
+    fun `erkennt die ID auch hinter einem vorangestellten Titel`() {
+        val text = listOf(
+            "\"DruckWerk Filamentverwaltung Spool ID #\",Material,Hersteller,Rest (g)",
+            "ID0001,PLA Wood,GEEETECH,1000",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parseSheetView(text)
+
+        assertNull(result.error)
+        assertEquals(1, result.spools.size)
+        assertEquals("ID0001", result.spools[0].id)
+    }
+
+    @Test
     fun `meldet leere Antwort`() {
         val result = CsvImport.parseSheetView("   ")
 

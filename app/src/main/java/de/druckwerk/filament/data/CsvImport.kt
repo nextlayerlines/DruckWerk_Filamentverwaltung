@@ -262,7 +262,13 @@ object CsvImport {
         val header = records[headerIndex].map(::normalizeHeader)
         fun findIndex(key: String): Int {
             val aliases = headerAliases[key].orEmpty()
-            return header.indexOfFirst { it in aliases }
+            val exact = header.indexOfFirst { it in aliases }
+            if (exact >= 0) return exact
+            // Im öffentlichen Export kann der Titel der Tabelle der ersten
+            // Überschrift vorangestellt sein (z. B. „… Spool ID #“).
+            return header.indexOfFirst { name ->
+                aliases.any { alias -> name.endsWith(alias) }
+            }
         }
 
         val keys = listOf(
