@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -36,7 +35,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -430,71 +428,107 @@ internal fun WeightDialog(
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Gewicht erfassen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+            ),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 Text(
-                    text = "Wiege die volle Spule. Der Rest wird aus Messwert minus " +
-                        "Leerspule berechnet. Die Leerspule steht in den Spulendaten.",
+                    text = "Gewicht erfassen",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Wiege die volle Spule.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
+                Text(
+                    text = "Der Rest wird aus Messwert minus Leerspule berechnet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = measured,
                     onValueChange = { measured = it.filter(Char::isDigit) },
+                    modifier = Modifier.fillMaxWidth(),
                     label = { Text("Messwert (g)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 if (spool.spoolWeight == null) {
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Für diese Spule ist noch keine leere Spule hinterlegt. " +
-                            "Bitte zuerst in den Spulendaten ergänzen.",
+                        text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = "Bitte zuerst in den Spulendaten ergänzen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
                     )
                 } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Leere Spule",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = "${spool.spoolWeight} g",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
-                }
-                HorizontalDivider()
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "Rest",
+                        text = "Leere Spule: ${spool.spoolWeight} g",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(
+                        text = "Rest: ",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                     )
                     Text(
                         text = rest?.let { "$it g" } ?: "–",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
                     )
                 }
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = { onSave(measured.trim()) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Speichern")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(onClick = { onSave(measured.trim()) }) {
-                Text("Speichern")
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss) { Text("Abbrechen") }
-        },
-    )
+        }
+    }
 }
 
 @Composable
