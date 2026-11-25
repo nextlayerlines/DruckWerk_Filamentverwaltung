@@ -332,24 +332,26 @@ private fun DetailContent(
         }
 
         item {
-            InfoCard(title = "Drucktemperaturen") {
-                val hasFast = spool.nozzleFastMin != null || spool.nozzleFastMax != null
-                InfoRow(
-                    if (hasFast) "Düse (HS)" else "Düse",
-                    formatNozzleTemperature(
+            val hasFast = spool.nozzleFastMin != null || spool.nozzleFastMax != null
+            DetailInfoCard(
+                title = "Drucktemperaturen",
+                readOnly = readOnly,
+                rows = listOf(
+                    (if (hasFast) "Düse (HS)" else "Düse") to formatNozzleTemperature(
                         spool.nozzleMin,
                         spool.nozzleMax,
                         spool.nozzleFastMin,
                         spool.nozzleFastMax,
                     ),
-                )
-                InfoRow("Bett", formatTemperature(spool.bedMin, spool.bedMax))
-            }
+                    "Bett" to formatTemperature(spool.bedMin, spool.bedMax),
+                ),
+            )
         }
 
         item {
-            InfoCard(
+            DetailInfoCard(
                 title = "Gewichte",
+                readOnly = readOnly,
                 action = {
                     if (!readOnly) {
                         OutlinedIconButton(
@@ -366,16 +368,18 @@ private fun DetailContent(
                         }
                     }
                 },
-            ) {
-                InfoRow("Messwert", formatGrams(spool.measuredWeight))
-                InfoRow("Leere Spule", formatGrams(spool.spoolWeight))
-                InfoRow("Rest", formatRest(spool.remaining, spool.restMeters))
-            }
+                rows = listOf(
+                    "Messwert" to formatGrams(spool.measuredWeight),
+                    "Leere Spule" to formatGrams(spool.spoolWeight),
+                    "Rest" to formatRest(spool.remaining, spool.restMeters),
+                ),
+            )
         }
 
         item {
-            InfoCard(
+            DetailInfoCard(
                 title = "Lagerort",
+                readOnly = readOnly,
                 action = {
                     if (!readOnly) {
                         OutlinedIconButton(
@@ -392,25 +396,30 @@ private fun DetailContent(
                         }
                     }
                 },
-            ) {
-                InfoRow("Ort", spool.location.ifBlank { "–" })
-                InfoRow("Regal", spool.shelf.ifBlank { "–" })
-                InfoRow("Fach", spool.compartment.ifBlank { "–" })
-            }
+                rows = listOf(
+                    "Ort" to spool.location.ifBlank { "–" },
+                    "Regal" to spool.shelf.ifBlank { "–" },
+                    "Fach" to spool.compartment.ifBlank { "–" },
+                ),
+            )
         }
 
         item {
-            InfoCard(title = "Artikel") {
-                InfoRow("Material", spool.material.ifBlank { "–" })
-                InfoRow("Hersteller", spool.manufacturer.ifBlank { "–" })
-                InfoRow("Artikelnummer", spool.articleNumber.ifBlank { "–" })
-                InfoRow("Farbe", spool.color.ifBlank { "–" })
-                InfoRow("Farbwert", spool.colorHex.ifBlank { "–" })
-                InfoRow("Füllgewicht", formatGrams(spool.fillWeight))
-                InfoRow("Dichte", formatDensity(spool.density))
-                InfoRow("Preis", spool.price.ifBlank { "–" })
-                InfoRow("Bezugsquelle", spool.source.ifBlank { "–" })
-            }
+            DetailInfoCard(
+                title = "Artikel",
+                readOnly = readOnly,
+                rows = listOf(
+                    "Material" to spool.material.ifBlank { "–" },
+                    "Hersteller" to spool.manufacturer.ifBlank { "–" },
+                    "Artikelnummer" to spool.articleNumber.ifBlank { "–" },
+                    "Farbe" to spool.color.ifBlank { "–" },
+                    "Farbwert" to spool.colorHex.ifBlank { "–" },
+                    "Füllgewicht" to formatGrams(spool.fillWeight),
+                    "Dichte" to formatDensity(spool.density),
+                    "Preis" to spool.price.ifBlank { "–" },
+                    "Bezugsquelle" to spool.source.ifBlank { "–" },
+                ),
+            )
         }
 
         if (spool.note.isNotBlank()) {
@@ -425,6 +434,28 @@ private fun DetailContent(
         }
 
         item { Spacer(Modifier.height(72.dp)) }
+    }
+}
+
+/**
+ * Info-Karte für die Detailansicht. In einer Nur-Lese-Tabelle werden Zeilen
+ * ohne Wert ausgeblendet; eine Karte ohne sichtbare Zeilen entfällt ganz.
+ */
+@Composable
+private fun DetailInfoCard(
+    title: String,
+    readOnly: Boolean,
+    rows: List<Pair<String, String>>,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val visible = if (readOnly) {
+        rows.filter { (_, value) -> value.isNotBlank() && value != "–" }
+    } else {
+        rows
+    }
+    if (visible.isEmpty()) return
+    InfoCard(title = title, action = action) {
+        visible.forEach { (label, value) -> InfoRow(label, value) }
     }
 }
 
