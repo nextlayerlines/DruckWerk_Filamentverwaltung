@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -42,10 +43,8 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -54,10 +53,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -143,9 +145,14 @@ fun InventoryScreen(
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
 
     Scaffold(
+        modifier = Modifier.glassBackdrop(),
+        containerColor = Color.Transparent,
         floatingActionButtonPosition = FabPosition.Center,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = {
                     Column {
                         Row(
@@ -220,11 +227,13 @@ fun InventoryScreen(
                 FloatingActionButton(
                     onClick = onScan,
                     shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier
                         .size(68.dp)
                         .border(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                            brush = glassBorderBrush(),
                             shape = CircleShape,
                         ),
                 ) {
@@ -268,6 +277,13 @@ fun InventoryScreen(
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f),
+                    focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.70f),
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                ),
+                shape = RoundedCornerShape(18.dp),
             )
 
             if (materials.isNotEmpty() || (!colorBoard && state.spools.isNotEmpty())) {
@@ -276,7 +292,7 @@ fun InventoryScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
-                        FilterChip(
+                        GlassFilterChip(
                             selected = materialFilter == null && !lowActive,
                             onClick = {
                                 materialFilter = null
@@ -287,7 +303,7 @@ fun InventoryScreen(
                     }
                     if (!colorBoard) {
                         item {
-                            FilterChip(
+                            GlassFilterChip(
                                 selected = lowOnly,
                                 onClick = { lowOnly = !lowOnly },
                                 label = { Text("Fast leer") },
@@ -295,7 +311,7 @@ fun InventoryScreen(
                         }
                     }
                     items(materials) { material ->
-                        FilterChip(
+                        GlassFilterChip(
                             selected = materialFilter.equals(material, ignoreCase = true),
                             onClick = {
                                 materialFilter = if (materialFilter.equals(material, ignoreCase = true)) {
@@ -337,12 +353,12 @@ fun InventoryScreen(
                             onMessage("Einkaufsliste kopiert")
                         },
                         colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
                         border = BorderStroke(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
                         ),
                     ) {
                         Icon(
@@ -370,12 +386,12 @@ fun InventoryScreen(
                     OutlinedIconButton(
                         onClick = onAdd,
                         colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         ),
                         border = BorderStroke(
                             width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
                         ),
                     ) {
                         Icon(
@@ -518,65 +534,63 @@ fun ColorSwatch(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
-    ElevatedCard(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .glassSurface(shape = RoundedCornerShape(22.dp))
             .combinedClickable(
                 onClickLabel = "Details öffnen",
                 onLongClickLabel = if (onLongClick != null) "Gewicht erfassen" else null,
                 onLongClick = onLongClick,
                 onClick = onClick,
-            ),
-        colors = CardDefaults.elevatedCardColors(),
+            )
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ColorSwatch(spool.colorHex)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        ColorSwatch(spool.colorHex)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = spool.displayName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val meta = listOf(spool.id, spool.manufacturer)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            if (meta.isNotBlank()) {
                 Text(
-                    text = spool.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val meta = listOf(spool.id, spool.manufacturer)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · ")
-                if (meta.isNotBlank()) {
-                    Text(
-                        text = meta,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = spool.locationLine(),
+                    text = meta,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = formatGrams(spool.remaining),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = "Rest",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = spool.locationLine(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = formatGrams(spool.remaining),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "Rest",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
