@@ -22,16 +22,13 @@ sealed interface WeightCheck {
  *
  * @property total Gesamtgewicht der vollen Spule.
  * @property fill Füllgewicht (netto).
- * @property assumed true, wenn das Füllgewicht nicht in der Tabelle steht und
- *   1 kg angenommen wurde (wie beim Füllstandsbalken).
  */
 data class FullWeight(
     val total: Int,
     val fill: Int,
-    val assumed: Boolean,
 )
 
-/** Angenommenes Füllgewicht, wenn in der Tabelle keins steht. */
+/** Füllgewicht, wenn in der Tabelle keins steht. */
 const val ASSUMED_FILL_WEIGHT = 1000
 
 /**
@@ -44,31 +41,15 @@ fun weightTolerance(fillWeight: Int): Int =
     minOf(50, (fillWeight / 10).coerceAtLeast(10))
 
 /**
- * Erwartetes Gewicht der vollen Spule oder null, wenn es sich nicht
- * abschätzen lässt.
+ * Erwartetes Gewicht der vollen Spule oder null, wenn die leere Spule fehlt.
  *
  * Steht kein Füllgewicht in der Tabelle, werden – wie beim Füllstandsbalken –
- * 1000 g angenommen. Das gilt aber nur, solange der bisherige Messwert diese
- * Annahme nicht widerlegt (z. B. bei 2-kg-Spulen); sonst bleibt es bei der
- * Prüfung gegen den bisherigen Messwert.
+ * 1000 g angesetzt. Diese Regel gilt immer, ohne Ausnahme.
  */
 fun expectedFullWeight(spool: Spool): FullWeight? {
     val spoolWeight = spool.spoolWeight ?: return null
-    val fillWeight = spool.fillWeight?.takeIf { it > 0 }
-    if (fillWeight != null) {
-        return FullWeight(total = spoolWeight + fillWeight, fill = fillWeight, assumed = false)
-    }
-
-    val assumed = FullWeight(
-        total = spoolWeight + ASSUMED_FILL_WEIGHT,
-        fill = ASSUMED_FILL_WEIGHT,
-        assumed = true,
-    )
-    val previous = spool.measuredWeight
-    if (previous != null && previous > assumed.total + weightTolerance(assumed.fill)) {
-        return null
-    }
-    return assumed
+    val fillWeight = spool.fillWeight?.takeIf { it > 0 } ?: ASSUMED_FILL_WEIGHT
+    return FullWeight(total = spoolWeight + fillWeight, fill = fillWeight)
 }
 
 /**
@@ -99,15 +80,11 @@ fun checkMeasuredWeight(spool: Spool, measured: Int?): WeightCheck {
     if (full != null) {
         val tolerance = weightTolerance(full.fill)
         if (measured > full.total + tolerance) {
-            val message = if (full.assumed) {
-                "Der Messwert liegt über der vollen Spule " +
-                    "(geschätzt ${full.total} g, Toleranz ${tolerance} g)."
-            } else {
+            return WeightCheck.Warn(
                 "Der Messwert liegt über der vollen Spule " +
                     "(${spoolWeight} g + ${full.fill} g = ${full.total} g, " +
-                    "Toleranz ${tolerance} g)."
-            }
-            return WeightCheck.Warn(message)
+                    "Toleranz ${tolerance} g).",
+            )
         }
     }
 

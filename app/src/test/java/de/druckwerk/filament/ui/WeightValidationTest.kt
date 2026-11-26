@@ -2,7 +2,6 @@ package de.druckwerk.filament.ui
 
 import de.druckwerk.filament.data.Spool
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -58,21 +57,19 @@ class WeightValidationTest {
     }
 
     @Test
-    fun `ohne Fuellgewicht werden 1000 g angenommen`() {
+    fun `ohne Fuellgewicht werden 1000 g angesetzt`() {
         val withoutFill = spool.copy(fillWeight = null, measuredWeight = null)
         val full = expectedFullWeight(withoutFill)
         assertEquals(1215, full?.total)
-        assertTrue(full?.assumed == true)
+        assertEquals(1000, full?.fill)
         assertTrue(checkMeasuredWeight(withoutFill, 1266) is WeightCheck.Warn)
         assertEquals(WeightCheck.Ok, checkMeasuredWeight(withoutFill, 1265))
     }
 
     @Test
-    fun `grosse Spule ohne Fuellgewicht wird nicht falsch gewarnt`() {
-        // Bisheriger Messwert widerlegt die Annahme von 1 kg Füllgewicht.
+    fun `die 1000 g gelten auch bei grossem bisherigem Messwert`() {
         val big = spool.copy(fillWeight = null, measuredWeight = 2200)
-        assertNull(expectedFullWeight(big))
-        assertEquals(WeightCheck.Ok, checkMeasuredWeight(big, 2200))
+        assertEquals(1215, expectedFullWeight(big)?.total)
         assertTrue(checkMeasuredWeight(big, 2300) is WeightCheck.Warn)
     }
 
