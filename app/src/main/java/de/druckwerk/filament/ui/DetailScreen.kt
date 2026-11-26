@@ -546,7 +546,6 @@ internal fun WeightDialog(
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
     val parsed = measured.trim().toIntOrNull()
-    val full = remember(spool) { expectedFullWeight(spool) }
     val rest = parsed?.let { m ->
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
@@ -621,18 +620,6 @@ internal fun WeightDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                    if (full != null) {
-                        Text(
-                            text = if (full.assumed) {
-                                "Volle Spule: ${full.total} g (geschätzt)"
-                            } else {
-                                "Volle Spule: ${full.total} g"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(
