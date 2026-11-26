@@ -93,7 +93,7 @@ fun DetailScreen(
                 title = { Text(spool?.id ?: "Spule") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "ZurÃ¼ck")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
                     }
                 },
                 actions = {
@@ -105,7 +105,7 @@ fun DetailScreen(
                             Icon(Icons.Default.ContentCopy, contentDescription = "Spule kopieren")
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "LÃ¶schen")
+                            Icon(Icons.Default.Delete, contentDescription = "Löschen")
                         }
                     }
                 },
@@ -176,7 +176,7 @@ fun DetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Spule lÃ¶schen?",
+                        text = "Spule löschen?",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -188,7 +188,7 @@ fun DetailScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Das kann nicht rÃ¼ckgÃ¤ngig gemacht werden.",
+                        text = "Das kann nicht rückgängig gemacht werden.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -211,7 +211,7 @@ fun DetailScreen(
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
                         ) {
-                            Text("LÃ¶schen")
+                            Text("Löschen")
                         }
                     }
                 }
@@ -325,7 +325,7 @@ private fun DetailContent(
                         if (spool.measuredWeight != null) {
                             Text(
                                 text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                    (spool.spoolWeight?.let { " Â· Leerspule: $it g" } ?: ""),
+                                    (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -341,7 +341,7 @@ private fun DetailContent(
                 title = "Drucktemperaturen",
                 readOnly = readOnly,
                 rows = listOf(
-                    (if (hasFast) "DÃ¼se (HS)" else "DÃ¼se") to formatNozzleTemperature(
+                    (if (hasFast) "Düse (HS)" else "Düse") to formatNozzleTemperature(
                         spool.nozzleMin,
                         spool.nozzleMax,
                         spool.nozzleFastMin,
@@ -413,9 +413,9 @@ private fun DetailContent(
                     }
                 },
                 rows = listOf(
-                    "Ort" to spool.location.ifBlank { "â€“" },
-                    "Regal" to spool.shelf.ifBlank { "â€“" },
-                    "Fach" to spool.compartment.ifBlank { "â€“" },
+                    "Ort" to spool.location.ifBlank { "–" },
+                    "Regal" to spool.shelf.ifBlank { "–" },
+                    "Fach" to spool.compartment.ifBlank { "–" },
                 ),
             )
         }
@@ -425,16 +425,16 @@ private fun DetailContent(
                 title = "Artikel",
                 readOnly = readOnly,
                 rows = buildList {
-                    add("Material" to spool.material.ifBlank { "â€“" })
-                    add("Hersteller" to spool.manufacturer.ifBlank { "â€“" })
-                    add("Artikelnummer" to spool.articleNumber.ifBlank { "â€“" })
-                    add("Farbe" to spool.color.ifBlank { "â€“" })
-                    add("Farbwert" to spool.colorHex.ifBlank { "â€“" })
-                    // FÃ¼llgewicht nur zeigen, wenn es in der Tabelle steht.
-                    spool.fillWeight?.let { add("FÃ¼llgewicht" to formatGrams(it)) }
+                    add("Material" to spool.material.ifBlank { "–" })
+                    add("Hersteller" to spool.manufacturer.ifBlank { "–" })
+                    add("Artikelnummer" to spool.articleNumber.ifBlank { "–" })
+                    add("Farbe" to spool.color.ifBlank { "–" })
+                    add("Farbwert" to spool.colorHex.ifBlank { "–" })
+                    // Füllgewicht nur zeigen, wenn es in der Tabelle steht.
+                    spool.fillWeight?.let { add("Füllgewicht" to formatGrams(it)) }
                     add("Dichte" to formatDensity(spool.density))
                     add("Preis" to formatPrice(spool.price))
-                    add("Bezugsquelle" to spool.source.ifBlank { "â€“" })
+                    add("Bezugsquelle" to spool.source.ifBlank { "–" })
                 },
             )
         }
@@ -455,8 +455,8 @@ private fun DetailContent(
 }
 
 /**
- * Info-Karte fÃ¼r die Detailansicht. In einer Nur-Lese-Tabelle werden Zeilen
- * ohne Wert ausgeblendet; eine Karte ohne sichtbare Zeilen entfÃ¤llt ganz.
+ * Info-Karte für die Detailansicht. In einer Nur-Lese-Tabelle werden Zeilen
+ * ohne Wert ausgeblendet; eine Karte ohne sichtbare Zeilen entfällt ganz.
  */
 @Composable
 private fun DetailInfoCard(
@@ -466,7 +466,7 @@ private fun DetailInfoCard(
     action: (@Composable () -> Unit)? = null,
 ) {
     val visible = if (readOnly) {
-        rows.filter { (_, value) -> value.isNotBlank() && value != "â€“" }
+        rows.filter { (_, value) -> value.isNotBlank() && value != "–" }
     } else {
         rows
     }
@@ -597,13 +597,13 @@ internal fun WeightDialog(
                 if (spool.spoolWeight == null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "FÃ¼r diese Spule ist noch keine leere Spule hinterlegt.",
+                        text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Bitte zuerst in den Spulendaten ergÃ¤nzen.",
+                        text = "Bitte zuerst in den Spulendaten ergänzen.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -629,7 +629,7 @@ internal fun WeightDialog(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = rest?.let { "$it g" } ?: "â€“",
+                        text = rest?.let { "$it g" } ?: "–",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
