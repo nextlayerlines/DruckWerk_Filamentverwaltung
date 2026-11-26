@@ -275,7 +275,7 @@ fun ScanScreen(
 }
 
 @Composable
-private fun CameraPreview(
+internal fun CameraPreview(
     paused: Boolean,
     knownIds: Set<String>,
     onIds: (List<String>) -> Unit,
@@ -422,7 +422,7 @@ private fun CameraPreview(
 }
 
 @Composable
-private fun ScanOverlay() {
+internal fun ScanOverlay() {
     val accent = MaterialTheme.colorScheme.primary
     Canvas(modifier = Modifier.fillMaxSize()) {
         val scrim = Color.Black.copy(alpha = 0.55f)
@@ -572,7 +572,7 @@ private fun DetectedCard(
 }
 
 @Composable
-private fun PermissionRequest(
+internal fun PermissionRequest(
     onRequest: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -613,9 +613,10 @@ private fun PermissionRequest(
 }
 
 @Composable
-private fun ManualEntryDialog(
+internal fun ManualEntryDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    confirmLabel: String = "Öffnen",
 ) {
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -655,7 +656,7 @@ private fun ManualEntryDialog(
                     }
                 },
             ) {
-                Text("Öffnen")
+                Text(confirmLabel)
             }
         },
         dismissButton = {

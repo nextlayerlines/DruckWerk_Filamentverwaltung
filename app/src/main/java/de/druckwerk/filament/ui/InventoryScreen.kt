@@ -1,5 +1,8 @@
 package de.druckwerk.filament.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -29,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
@@ -64,6 +68,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,15 +90,18 @@ fun InventoryScreen(
     onSelectProfile: (String) -> Unit,
     onSaveWeight: (String, String) -> Unit = { _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
+    onMessage: (String) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var lowOnly by rememberSaveable { mutableStateOf(false) }
     var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     // Änderungen an der Startansicht sofort übernehmen, aber ein manuelles
     // Umschalten in dieser Sitzung nicht zurücksetzen.
@@ -108,7 +116,7 @@ fun InventoryScreen(
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
     }
-    val filtered = remember(state.spools, query, materialFilter) {
+    val filtered = remember(state.spools, query, materialFilter, lowOnly) {
         state.spools.filter { spool ->
             val matchesMaterial = materialFilter == null ||
                 spool.material.equals(materialFilter, ignoreCase = true)
@@ -124,7 +132,8 @@ fun InventoryScreen(
                 spool.compartment,
                 spool.note,
             ).any { it.contains(query, ignoreCase = true) }
-            matchesMaterial && matchesQuery
+            val matchesLow = !lowOnly || spool.isLowStock()
+            matchesMaterial && matchesQuery && matchesLow
         }
     }
     val totalRemaining = filtered.sumOf { it.remaining ?: 0 }
@@ -251,16 +260,26 @@ fun InventoryScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
-            if (materials.size > 1) {
+            if (materials.isNotEmpty() || state.spools.isNotEmpty()) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
                         FilterChip(
-                            selected = materialFilter == null,
-                            onClick = { materialFilter = null },
+                            selected = materialFilter == null && !lowOnly,
+                            onClick = {
+                                materialFilter = null
+                                lowOnly = false
+                            },
                             label = { Text("Alle") },
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = lowOnly,
+                            onClick = { lowOnly = !lowOnly },
+                            label = { Text("Fast leer") },
                         )
                     }
                     items(materials) { material ->
@@ -291,6 +310,30 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
+                if (lowOnly && filtered.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            val clipboard = context.getSystemService(
+                                Context.CLIPBOARD_SERVICE,
+                            ) as ClipboardManager
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    "Einkaufsliste",
+                                    shoppingListText(filtered),
+                                ),
+                            )
+                            onMessage("Einkaufsliste kopiert")
+                        },
+                    ) {
+                        Icon(
+                            Icons.Default.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Einkaufsliste")
+                    }
+                }
                 if (readOnly) {
                     Icon(
                         Icons.Default.Lock,
@@ -348,8 +391,16 @@ fun InventoryScreen(
 
                 filtered.isEmpty() && !state.loading -> {
                     EmptyState(
-                        title = "Nichts gefunden",
-                        text = "Für „$query“ gibt es keinen Treffer.",
+                        title = if (lowOnly && query.isBlank()) {
+                            "Nichts fast leer"
+                        } else {
+                            "Nichts gefunden"
+                        },
+                        text = if (lowOnly && query.isBlank()) {
+                            "Alle Spulen haben mehr als 20 % Rest."
+                        } else {
+                            "Für „$query“ gibt es keinen Treffer."
+                        },
                         onScan = onScan,
                         onAdd = onAdd,
                         onRefresh = onRefresh,

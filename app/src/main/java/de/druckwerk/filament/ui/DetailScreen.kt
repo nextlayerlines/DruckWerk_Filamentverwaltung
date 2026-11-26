@@ -2,7 +2,6 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,7 +26,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
-import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -55,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -97,7 +93,7 @@ fun DetailScreen(
                 title = { Text(spool?.id ?: "Spule") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
+                        Icon(Icons.Default.ArrowBack, contentDescription = "ZurÃ¼ck")
                     }
                 },
                 actions = {
@@ -109,7 +105,7 @@ fun DetailScreen(
                             Icon(Icons.Default.ContentCopy, contentDescription = "Spule kopieren")
                         }
                         IconButton(onClick = { showDeleteDialog = true }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Löschen")
+                            Icon(Icons.Default.Delete, contentDescription = "LÃ¶schen")
                         }
                     }
                 },
@@ -180,7 +176,7 @@ fun DetailScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Spule löschen?",
+                        text = "Spule lÃ¶schen?",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -192,7 +188,7 @@ fun DetailScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Das kann nicht rückgängig gemacht werden.",
+                        text = "Das kann nicht rÃ¼ckgÃ¤ngig gemacht werden.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -215,7 +211,7 @@ fun DetailScreen(
                                 contentColor = MaterialTheme.colorScheme.onError,
                             ),
                         ) {
-                            Text("Löschen")
+                            Text("LÃ¶schen")
                         }
                     }
                 }
@@ -329,7 +325,7 @@ private fun DetailContent(
                         if (spool.measuredWeight != null) {
                             Text(
                                 text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                    (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
+                                    (spool.spoolWeight?.let { " Â· Leerspule: $it g" } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -345,7 +341,7 @@ private fun DetailContent(
                 title = "Drucktemperaturen",
                 readOnly = readOnly,
                 rows = listOf(
-                    (if (hasFast) "Düse (HS)" else "Düse") to formatNozzleTemperature(
+                    (if (hasFast) "DÃ¼se (HS)" else "DÃ¼se") to formatNozzleTemperature(
                         spool.nozzleMin,
                         spool.nozzleMax,
                         spool.nozzleFastMin,
@@ -417,9 +413,9 @@ private fun DetailContent(
                     }
                 },
                 rows = listOf(
-                    "Ort" to spool.location.ifBlank { "–" },
-                    "Regal" to spool.shelf.ifBlank { "–" },
-                    "Fach" to spool.compartment.ifBlank { "–" },
+                    "Ort" to spool.location.ifBlank { "â€“" },
+                    "Regal" to spool.shelf.ifBlank { "â€“" },
+                    "Fach" to spool.compartment.ifBlank { "â€“" },
                 ),
             )
         }
@@ -429,16 +425,16 @@ private fun DetailContent(
                 title = "Artikel",
                 readOnly = readOnly,
                 rows = buildList {
-                    add("Material" to spool.material.ifBlank { "–" })
-                    add("Hersteller" to spool.manufacturer.ifBlank { "–" })
-                    add("Artikelnummer" to spool.articleNumber.ifBlank { "–" })
-                    add("Farbe" to spool.color.ifBlank { "–" })
-                    add("Farbwert" to spool.colorHex.ifBlank { "–" })
-                    // Füllgewicht nur zeigen, wenn es in der Tabelle steht.
-                    spool.fillWeight?.let { add("Füllgewicht" to formatGrams(it)) }
+                    add("Material" to spool.material.ifBlank { "â€“" })
+                    add("Hersteller" to spool.manufacturer.ifBlank { "â€“" })
+                    add("Artikelnummer" to spool.articleNumber.ifBlank { "â€“" })
+                    add("Farbe" to spool.color.ifBlank { "â€“" })
+                    add("Farbwert" to spool.colorHex.ifBlank { "â€“" })
+                    // FÃ¼llgewicht nur zeigen, wenn es in der Tabelle steht.
+                    spool.fillWeight?.let { add("FÃ¼llgewicht" to formatGrams(it)) }
                     add("Dichte" to formatDensity(spool.density))
                     add("Preis" to formatPrice(spool.price))
-                    add("Bezugsquelle" to spool.source.ifBlank { "–" })
+                    add("Bezugsquelle" to spool.source.ifBlank { "â€“" })
                 },
             )
         }
@@ -459,8 +455,8 @@ private fun DetailContent(
 }
 
 /**
- * Info-Karte für die Detailansicht. In einer Nur-Lese-Tabelle werden Zeilen
- * ohne Wert ausgeblendet; eine Karte ohne sichtbare Zeilen entfällt ganz.
+ * Info-Karte fÃ¼r die Detailansicht. In einer Nur-Lese-Tabelle werden Zeilen
+ * ohne Wert ausgeblendet; eine Karte ohne sichtbare Zeilen entfÃ¤llt ganz.
  */
 @Composable
 private fun DetailInfoCard(
@@ -470,7 +466,7 @@ private fun DetailInfoCard(
     action: (@Composable () -> Unit)? = null,
 ) {
     val visible = if (readOnly) {
-        rows.filter { (_, value) -> value.isNotBlank() && value != "–" }
+        rows.filter { (_, value) -> value.isNotBlank() && value != "â€“" }
     } else {
         rows
     }
@@ -601,13 +597,13 @@ internal fun WeightDialog(
                 if (spool.spoolWeight == null) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
+                        text = "FÃ¼r diese Spule ist noch keine leere Spule hinterlegt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Bitte zuerst in den Spulendaten ergänzen.",
+                        text = "Bitte zuerst in den Spulendaten ergÃ¤nzen.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
@@ -633,7 +629,7 @@ internal fun WeightDialog(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = rest?.let { "$it g" } ?: "–",
+                        text = rest?.let { "$it g" } ?: "â€“",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -667,102 +663,16 @@ internal fun WeightDialog(
 
     val action = pendingAction
     if (action != null) {
-        val deleting = action is WeightCheck.Delete
-        val accent = if (deleting) {
-            MaterialTheme.colorScheme.error
-        } else {
-            MaterialTheme.colorScheme.primary
-        }
-        Dialog(onDismissRequest = { pendingAction = null }) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                tonalElevation = 8.dp,
-                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(accent.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = if (deleting) {
-                                Icons.Default.Delete
-                            } else {
-                                Icons.Default.WarningAmber
-                            },
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(28.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = if (deleting) "Spule löschen?" else "Messwert prüfen",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = accent.copy(alpha = 0.10f),
-                    ) {
-                        Text(
-                            text = "${parsed ?: 0} g",
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = accent,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = if (deleting) {
-                            "${spool.id} (${spool.displayName}) wird aus der Tabelle " +
-                                "entfernt. Das kann nicht rückgängig gemacht werden."
-                        } else {
-                            (action as WeightCheck.Warn).message
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(
-                            onClick = { pendingAction = null },
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Text(if (deleting) "Behalten" else "Zurück")
-                        }
-                        Button(
-                            onClick = {
-                                pendingAction = null
-                                if (deleting) onDelete() else onSave(measured.trim())
-                            },
-                            modifier = Modifier.weight(1f),
-                            colors = if (deleting) {
-                                ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError,
-                                )
-                            } else {
-                                ButtonDefaults.buttonColors()
-                            },
-                        ) {
-                            Text(if (deleting) "Löschen" else "Speichern")
-                        }
-                    }
-                }
-            }
-        }
+        WeightCheckDialog(
+            spool = spool,
+            measured = parsed ?: 0,
+            action = action,
+            onDismiss = { pendingAction = null },
+            onConfirm = {
+                pendingAction = null
+                if (action is WeightCheck.Delete) onDelete() else onSave(measured.trim())
+            },
+        )
     }
 }
 

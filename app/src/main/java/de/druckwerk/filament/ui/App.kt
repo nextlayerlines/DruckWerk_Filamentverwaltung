@@ -128,6 +128,7 @@ fun App(
                         vm.updateSpool(id, mapOf("measuredWeight" to measured))
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
+                    onMessage = vm::showMessage,
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
                 )
@@ -318,6 +319,19 @@ fun App(
                     onBack = { navController.popBackStack() },
                     onTables = { navController.navigate("settings/tables") },
                     onAppearance = { navController.navigate("settings/appearance") },
+                    onInventory = { navController.navigate("settings/inventory") },
+                )
+            }
+
+            composable("settings/inventory") {
+                InventorySessionScreen(
+                    spools = state.spools,
+                    readOnly = state.readOnly,
+                    onBack = { navController.popBackStack() },
+                    onSaveWeight = { id, measured ->
+                        vm.updateSpool(id, mapOf("measuredWeight" to measured))
+                    },
+                    onDeleteSpool = { id -> vm.deleteSpool(id) },
                 )
             }
 

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -118,6 +119,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onTables: () -> Unit,
     onAppearance: () -> Unit,
+    onInventory: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -183,6 +185,15 @@ fun SettingsScreen(
                     title = "Tabellen",
                     subtitle = tableSummary,
                     onClick = onTables,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.Inventory2,
+                    title = "Inventur",
+                    subtitle = "Scan, wiegen, speichern – eine Spule nach der anderen",
+                    onClick = onInventory,
                 )
             }
 
