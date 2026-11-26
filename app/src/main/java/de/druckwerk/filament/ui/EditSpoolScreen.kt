@@ -199,6 +199,9 @@ fun EditSpoolScreen(
             "Düse MAX schnell" to form.nozzleFastMax,
             "Bett MIN" to form.bedMin,
             "Bett MAX" to form.bedMax,
+            "Erste Schicht" to form.firstLayerSpeed,
+            "Normal" to form.printSpeed,
+            "Ironing" to form.ironingSpeed,
             "Leere Spule" to form.spoolWeight,
             "Füllgewicht" to form.fillWeight,
             "Messwert" to form.measuredWeight,
@@ -539,6 +542,33 @@ fun EditSpoolScreen(
                             label = "Bett MAX",
                             value = form.bedMax,
                             onValueChange = { form.bedMax = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item {
+                Section("Geschwindigkeiten (mm/s)") {
+                    FormField(
+                        label = "Erste Schicht",
+                        value = form.firstLayerSpeed,
+                        onValueChange = { form.firstLayerSpeed = it.filter(Char::isDigit) },
+                        keyboardType = KeyboardType.Number,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Normal",
+                            value = form.printSpeed,
+                            onValueChange = { form.printSpeed = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Ironing",
+                            value = form.ironingSpeed,
+                            onValueChange = { form.ironingSpeed = it.filter(Char::isDigit) },
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                         )
@@ -894,6 +924,9 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var nozzleFastMax by mutableStateOf(existing?.nozzleFastMax?.toString().orEmpty())
     var bedMin by mutableStateOf(existing?.bedMin?.toString().orEmpty())
     var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
+    var firstLayerSpeed by mutableStateOf(existing?.firstLayerSpeed?.toString().orEmpty())
+    var printSpeed by mutableStateOf(existing?.printSpeed?.toString().orEmpty())
+    var ironingSpeed by mutableStateOf(existing?.ironingSpeed?.toString().orEmpty())
     var density by mutableStateOf(existing?.density?.toString().orEmpty())
     var spoolWeight by mutableStateOf(existing?.spoolWeight?.toString().orEmpty())
     var fillWeight by mutableStateOf(existing?.fillWeight?.toString().orEmpty())
@@ -917,6 +950,9 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "nozzleFastMax" to nozzleFastMax.trim(),
         "bedMin" to bedMin.trim(),
         "bedMax" to bedMax.trim(),
+        "firstLayerSpeed" to firstLayerSpeed.trim(),
+        "printSpeed" to printSpeed.trim(),
+        "ironingSpeed" to ironingSpeed.trim(),
         "density" to density.trim().replace(',', '.'),
         "spoolWeight" to spoolWeight.trim(),
         "fillWeight" to fillWeight.trim(),

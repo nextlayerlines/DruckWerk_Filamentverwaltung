@@ -41,6 +41,17 @@ object CsvImport {
         "nozzleFastMax" to setOf("düsemaxschnellc", "düsemaxschnell", "maxschnell", "nozzlefastmax"),
         "bedMin" to setOf("bettminc", "bettmin", "bedmin"),
         "bedMax" to setOf("bettmaxc", "bettmax", "bedmax"),
+        "firstLayerSpeed" to setOf(
+            "geschwindigkeitersteschichtmms", "ersteschichtmms", "ersteschicht",
+            "firstlayerspeed",
+        ),
+        "printSpeed" to setOf(
+            "geschwindigkeitnormalmms", "geschwindigkeitdruckmms", "normalmms",
+            "printspeed", "druckspeed",
+        ),
+        "ironingSpeed" to setOf(
+            "geschwindigkeitironingmms", "ironingmms", "ironingspeed",
+        ),
         "density" to setOf("dichtegcm3", "dichte", "density"),
         "spoolWeight" to setOf("spuleg", "spule", "leerespuleg", "spoolweight"),
         "fillWeight" to setOf(
@@ -92,6 +103,7 @@ object CsvImport {
         listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
+            "firstLayerSpeed", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
         ).forEach { key ->
@@ -211,6 +223,11 @@ object CsvImport {
 
             firstInt(cell("bedMin"))?.let { fields["bedMin"] = it.toString() }
             firstInt(cell("bedMax"))?.let { fields["bedMax"] = it.toString() }
+            firstInt(cell("firstLayerSpeed"))?.let {
+                fields["firstLayerSpeed"] = it.toString()
+            }
+            firstInt(cell("printSpeed"))?.let { fields["printSpeed"] = it.toString() }
+            firstInt(cell("ironingSpeed"))?.let { fields["ironingSpeed"] = it.toString() }
 
             rows += CsvSpool(id = id, fields = fields)
         }
@@ -274,6 +291,7 @@ object CsvImport {
         val keys = listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
+            "firstLayerSpeed", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
             "restMeters", "location", "shelf", "compartment", "price", "source", "note",
         )
@@ -319,6 +337,9 @@ object CsvImport {
                 nozzleFastMax = firstInt(cell("nozzleFastMax")),
                 bedMin = firstInt(cell("bedMin")),
                 bedMax = firstInt(cell("bedMax")),
+                firstLayerSpeed = firstInt(cell("firstLayerSpeed")),
+                printSpeed = firstInt(cell("printSpeed")),
+                ironingSpeed = firstInt(cell("ironingSpeed")),
                 density = decimal(cell("density")),
                 spoolWeight = firstInt(cell("spoolWeight")),
                 fillWeight = firstInt(cell("fillWeight")),

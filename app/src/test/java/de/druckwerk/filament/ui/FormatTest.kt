@@ -46,4 +46,27 @@ class FormatTest {
         assertEquals("87,63 m", formatRest(null, 87.63))
         assertEquals("–", formatRest(null, null))
     }
+
+    @Test
+    fun `Preis wird deutsch mit Euro formatiert`() {
+        assertEquals("12,99 €", formatPrice("12,99"))
+        assertEquals("12,99 €", formatPrice("12.99"))
+        assertEquals("12,99 €", formatPrice("12,99 €"))
+        assertEquals("12,99 €", formatPrice("EUR 12.99"))
+        assertEquals("12,00 €", formatPrice("12"))
+        assertEquals("1.299,00 €", formatPrice("1.299,00"))
+    }
+
+    @Test
+    fun `Preis bleibt bei leerem oder unlesbarem Wert`() {
+        assertEquals("–", formatPrice(""))
+        assertEquals("–", formatPrice("   "))
+        assertEquals("k. A.", formatPrice("k. A."))
+    }
+
+    @Test
+    fun `Geschwindigkeit mit Einheit`() {
+        assertEquals("50 mm/s", formatSpeed(50))
+        assertEquals("–", formatSpeed(null))
+    }
 }

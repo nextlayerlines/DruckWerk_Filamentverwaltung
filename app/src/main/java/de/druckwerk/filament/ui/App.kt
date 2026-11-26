@@ -127,6 +127,7 @@ fun App(
                     onSaveWeight = { id, measured ->
                         vm.updateSpool(id, mapOf("measuredWeight" to measured))
                     },
+                    onDeleteSpool = { id -> vm.deleteSpool(id) },
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
                 )

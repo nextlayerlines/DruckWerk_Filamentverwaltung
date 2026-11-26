@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.2.3';
+const BACKEND_VERSION = '1.3.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -139,18 +139,21 @@ const COLUMN_SPECS = [
     legacy: [{ header: 'min (°c)', occurrence: 2 }] },
   { key: 'bedMax',          header: 'bett max (°c)', title: 'Bett MAX (°C)',  fallback: 11,
     legacy: [{ header: 'max (°c)', occurrence: 2 }] },
-  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 12, prefix: true },
-  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 13 },
+  { key: 'firstLayerSpeed', header: 'geschwindigkeit erste schicht (mm/s)', title: 'Geschwindigkeit erste Schicht (mm/s)', fallback: -1 },
+  { key: 'printSpeed',      header: 'geschwindigkeit normal (mm/s)', title: 'Geschwindigkeit normal (mm/s)', fallback: -1 },
+  { key: 'ironingSpeed',    header: 'geschwindigkeit ironing (mm/s)', title: 'Geschwindigkeit Ironing (mm/s)', fallback: -1 },
+  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 15, prefix: true },
+  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 16 },
   { key: 'fillWeight',      header: 'füllgewicht (g)', title: 'Füllgewicht (g)', fallback: -1 },
-  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 15 },
-  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 16 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 18 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 19 },
   { key: 'restMeters',      header: 'rest (m)',     title: 'Rest (m)',        fallback: -1 },
-  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 18 },
-  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 19 },
-  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 20 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 21 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 22 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 23 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 21 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 22 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 23 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 24 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 25 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 26 },
 ];
 
 /**
@@ -307,7 +310,7 @@ function writeTableHead_(sheet) {
   sheet.setFrozenRows(headerRow);
   sheet.setRowHeight(headerRow, 32);
 
-  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 100, 90, 95, 100, 90, 90, 100, 80, 70, 80, 120, 220];
+  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 130, 120, 120, 100, 90, 95, 100, 90, 90, 100, 80, 70, 80, 120, 220];
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
@@ -540,8 +543,9 @@ function hideDataSheet_(sheet) {
 function ensureFastColumns_(sheet) {
   const fill = ensureFillWeightColumn_(sheet);
   const fast = ensureFastColumnSet_(sheet);
+  const speeds = ensureSpeedColumns_(sheet);
   const rest = ensureRestMetersColumn_(sheet);
-  return { migrated: fill || fast.migrated || rest };
+  return { migrated: fill || fast.migrated || speeds || rest };
 }
 
 /**
@@ -644,6 +648,55 @@ function ensureFastColumnSet_(sheet) {
   });
 
   return { migrated: true };
+}
+
+/**
+ * Ergänzt in einer bestehenden Tabelle die drei Geschwindigkeitsspalten
+ * direkt hinter "Bett MAX (°C)". Vorhandene Daten und Formeln verschieben
+ * sich dabei automatisch mit.
+ */
+function ensureSpeedColumns_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) return false;
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
+  const bedMax = normalized.indexOf(norm_('Bett MAX (°C)'));
+  if (bedMax < 0) return false;
+
+  const speedSpecs = COLUMN_SPECS.filter(function (spec) {
+    return spec.key === 'firstLayerSpeed' ||
+      spec.key === 'printSpeed' ||
+      spec.key === 'ironingSpeed';
+  });
+
+  const missing = speedSpecs.filter(function (spec) {
+    return normalized.indexOf(norm_(spec.title)) < 0;
+  });
+  if (!missing.length) return false;
+
+  const template = sheet.getRange(headerRow, bedMax + 1);
+  let anchor = bedMax + 1; // 1-basierte Spalte von Bett MAX
+
+  speedSpecs.forEach(function (spec) {
+    const existing = normalized.indexOf(norm_(spec.title));
+    if (existing >= 0) {
+      anchor = Math.max(anchor, existing + 1);
+      return;
+    }
+    const insertAt = anchor + 1;
+    sheet.insertColumnBefore(insertAt);
+    template.copyTo(
+      sheet.getRange(headerRow, insertAt),
+      SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+      false
+    );
+    sheet.getRange(headerRow, insertAt).setValue(spec.title);
+    sheet.setColumnWidth(insertAt, 120);
+    anchor = insertAt;
+  });
+
+  return true;
 }
 
 /**
@@ -943,6 +996,9 @@ function rowToSpool_(row, c) {
     nozzleFastMax: intOrNull_(row[c.nozzleFastMax]),
     bedMin: intOrNull_(row[c.bedMin]),
     bedMax: intOrNull_(row[c.bedMax]),
+    firstLayerSpeed: intOrNull_(row[c.firstLayerSpeed]),
+    printSpeed: intOrNull_(row[c.printSpeed]),
+    ironingSpeed: intOrNull_(row[c.ironingSpeed]),
     density: numOrNull_(row[c.density]),
     spoolWeight: intOrNull_(row[c.spoolWeight]),
     fillWeight: intOrNull_(row[c.fillWeight]),
@@ -988,7 +1044,8 @@ function update_(sheet, req) {
   const fields = req.fields || {};
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'spoolWeight', 'fillWeight', 'measuredWeight',
+    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeed', 'ironingSpeed',
+    'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
   const numKeys = ['density'];
 
@@ -1050,7 +1107,8 @@ function create_(sheet, req) {
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'spoolWeight', 'fillWeight', 'measuredWeight',
+    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeed', 'ironingSpeed',
+    'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
 
   textKeys.forEach(function (key) {

@@ -3,7 +3,7 @@ package de.druckwerk.filament.data
 import java.time.LocalDate
 
 /**
- * Schreibt den Bestand als CSV mit denselben 24 Spalten wie das Google-Sheet.
+ * Schreibt den Bestand als CSV mit denselben 27 Spalten wie das Google-Sheet.
  *
  * Trennzeichen ist das Semikolon, Zahlen bekommen ein Dezimalkomma und die
  * Datei wird als UTF-8 mit BOM geschrieben, damit Excel die Umlaute korrekt
@@ -26,6 +26,9 @@ object CsvExport {
         "Düse MAX schnell (°C)",
         "Bett MIN (°C)",
         "Bett MAX (°C)",
+        "Geschwindigkeit erste Schicht (mm/s)",
+        "Geschwindigkeit normal (mm/s)",
+        "Geschwindigkeit Ironing (mm/s)",
         "Dichte (g/cm³)",
         "Spule (g)",
         "Füllgewicht (g)",
@@ -56,6 +59,9 @@ object CsvExport {
                 spool.nozzleFastMax?.toString().orEmpty(),
                 spool.bedMin?.toString().orEmpty(),
                 spool.bedMax?.toString().orEmpty(),
+                spool.firstLayerSpeed?.toString().orEmpty(),
+                spool.printSpeed?.toString().orEmpty(),
+                spool.ironingSpeed?.toString().orEmpty(),
                 formatDecimal(spool.density?.toString().orEmpty()),
                 spool.spoolWeight?.toString().orEmpty(),
                 spool.fillWeight?.toString().orEmpty(),

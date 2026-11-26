@@ -22,18 +22,18 @@ möglich.
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperaturbereiche, Lagerort; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert) |
-| Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach** und **Farbpicker für Farbe HEX** |
-| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
-| Bearbeiten | Stammdaten ändern, mit blockierendem Fortschrittsdialog |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert) |
+| Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
+| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
+| Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
 | Einstellungen | Zwei Unterseiten – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets) und **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
-Das Feld **Rest (g)** ist im Sheet eine Formel (`=O3-N3`, also Messwert minus
+Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
 leere Spule). Die App liest den berechneten Wert und überschreibt die Formel
 nie. Beim Anlegen einer neuen Spule wird die einfache Differenz passend zur
 erkannten Spaltenposition gesetzt.
@@ -108,23 +108,28 @@ bleibt am besten leer (automatische Erkennung).
 | J | `Düse MAX schnell (°C)` | `nozzleFastMax` | Düsentemperatur, hohe Geschwindigkeit |
 | K | `Bett MIN (°C)` | `bedMin` | Bettemperatur |
 | L | `Bett MAX (°C)` | `bedMax` | Bettemperatur |
-| M | `Dichte (g/cm³)` | `density` | Dezimalzahl |
-| N | `Spule (g)` | `spoolWeight` | Leergewicht |
-| O | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
-| P | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
-| Q | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
-| R | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
-| S | `Ort` | `location` | |
-| T | `Regal` | `shelf` | |
-| U | `Fach` | `compartment` | |
-| V | `Preis` | `price` | Text |
-| W | `Bezugsquelle` | `source` | |
-| X | `Notizen` | `note` | |
+| M | `Geschwindigkeit erste Schicht (mm/s)` | `firstLayerSpeed` | Druckgeschwindigkeit |
+| N | `Geschwindigkeit normal (mm/s)` | `printSpeed` | Druckgeschwindigkeit |
+| O | `Geschwindigkeit Ironing (mm/s)` | `ironingSpeed` | Druckgeschwindigkeit |
+| P | `Dichte (g/cm³)` | `density` | Dezimalzahl |
+| Q | `Spule (g)` | `spoolWeight` | Leergewicht |
+| R | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
+| S | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| T | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| U | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
+| V | `Ort` | `location` | |
+| W | `Regal` | `shelf` | |
+| X | `Fach` | `compartment` | |
+| Y | `Preis` | `price` | Text |
+| Z | `Bezugsquelle` | `source` | |
+| AA | `Notizen` | `note` | |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
 vorbereiten“ automatisch umbenannt und um die beiden Schnellwert-Spalten
-ergänzt; die App liest sie übergangsweise auch über die alten Namen.
+ergänzt; die App liest sie übergangsweise auch über die alten Namen. Beim
+Vorbereiten ergänzt der Server außerdem die drei Geschwindigkeitsspalten
+direkt hinter `Bett MAX (°C)`.
 
 `Rest (m)` wird ebenfalls als Formel geführt und nur berechnet, wenn Restgewicht
 und Dichte vorhanden sind (1,75-mm-Filament):
@@ -141,7 +146,7 @@ keine, trägt es den berechneten Wert ein; die Spalte ist dann auf `0.00`
 formatiert und zeigt trotzdem zwei Nachkommastellen. Die App rechnet ebenfalls
 mit `PI() * 49/64` und zeigt/exportiert immer zwei Nachkommastellen.
 
-Spalte R ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
+Spalte U ist schreibgeschützt; die App zeigt den berechneten Wert nur an.
 
 `Füllgewicht (g)` ist optional und beschreibt das Netto-Gewicht einer vollen
 Spule (z. B. 1100 g bei JAYO). Der Füllstandsbalken der Farbkarten rechnet
@@ -234,6 +239,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.3.0 | Druckgeschwindigkeiten (erste Schicht, normal, Ironing) in Sheet, App und CSV |
 | 1.2.3 | Fehler beim Prüfen ausgeblendeter Spalten behoben |
 | 1.2.2 | Leseansicht wird beim Vorbereiten aktualisiert; ausgeblendete Spalten bleiben im Export leer |
 | 1.2.1 | Tabelle vorbereiten übernimmt Daten aus einer bisherigen VIEW ins Datenblatt |
@@ -246,7 +252,7 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
 vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 24
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 27
   Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
   Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
 - **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
@@ -256,10 +262,11 @@ vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
 Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
 `Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperatur-,
-`Rest (m)`- und `Füllgewicht (g)`-Spalten, legt die Leseansicht an und blendet
-das Datenblatt aus. Stammen ältere Tabellen aus der Zeit, in der **VIEW**
-selbst das Datenblatt war, übernimmt der Server die vorhandenen Zeilen zuerst
-ins Datenblatt und baut **VIEW** danach neu als Leseansicht auf.
+`Rest (m)`-, `Füllgewicht (g)`- und Geschwindigkeits-Spalten, legt die
+Leseansicht an und blendet das Datenblatt aus. Stammen ältere Tabellen aus der
+Zeit, in der **VIEW** selbst das Datenblatt war, übernimmt der Server die
+vorhandenen Zeilen zuerst ins Datenblatt und baut **VIEW** danach neu als
+Leseansicht auf.
 
 Ein erneutes **Tabelle vorbereiten** aktualisiert die Leseansicht: neu
 hinzugekommene Spalten werden gespiegelt, und ausgeblendete Spalten bleiben im
@@ -626,13 +633,14 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 75 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden 87 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
 Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Zeichensegmentierung
 (Querstrich, mehrteilige Zeichen) und die Auswahl der Handschrift-ID gegen die
 vorhandene Tabelle (`HandwritingIdRecognizer`),
-CSV-Import, Farbnamen-Suche, Farbkarten-Zoom, Farbverlauf-Sortierung,
-Füllgewicht-Vorschlag, Formatierung sowie `matchKnownMaterial` (Übernahme der
+CSV-Import inklusive Druckgeschwindigkeiten, Farbnamen-Suche, Farbkarten-Zoom,
+Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Preisformatierung,
+Gewichts-Plausibilität, Formatierung sowie `matchKnownMaterial` (Übernahme der
 vorhandenen Material-Schreibweise).
 
 ---

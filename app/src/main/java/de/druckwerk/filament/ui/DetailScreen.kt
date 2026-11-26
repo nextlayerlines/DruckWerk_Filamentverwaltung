@@ -154,6 +154,10 @@ fun DetailScreen(
                 onSaveWeight(measured)
                 showWeightDialog = false
             },
+            onDelete = {
+                showWeightDialog = false
+                onDelete()
+            },
         )
     }
 
@@ -350,6 +354,18 @@ private fun DetailContent(
 
         item {
             DetailInfoCard(
+                title = "Druckgeschwindigkeiten",
+                readOnly = readOnly,
+                rows = listOf(
+                    "Erste Schicht" to formatSpeed(spool.firstLayerSpeed),
+                    "Normal" to formatSpeed(spool.printSpeed),
+                    "Ironing" to formatSpeed(spool.ironingSpeed),
+                ),
+            )
+        }
+
+        item {
+            DetailInfoCard(
                 title = "Gewichte",
                 readOnly = readOnly,
                 action = {
@@ -408,17 +424,18 @@ private fun DetailContent(
             DetailInfoCard(
                 title = "Artikel",
                 readOnly = readOnly,
-                rows = listOf(
-                    "Material" to spool.material.ifBlank { "–" },
-                    "Hersteller" to spool.manufacturer.ifBlank { "–" },
-                    "Artikelnummer" to spool.articleNumber.ifBlank { "–" },
-                    "Farbe" to spool.color.ifBlank { "–" },
-                    "Farbwert" to spool.colorHex.ifBlank { "–" },
-                    "Füllgewicht" to formatGrams(spool.fillWeight),
-                    "Dichte" to formatDensity(spool.density),
-                    "Preis" to spool.price.ifBlank { "–" },
-                    "Bezugsquelle" to spool.source.ifBlank { "–" },
-                ),
+                rows = buildList {
+                    add("Material" to spool.material.ifBlank { "–" })
+                    add("Hersteller" to spool.manufacturer.ifBlank { "–" })
+                    add("Artikelnummer" to spool.articleNumber.ifBlank { "–" })
+                    add("Farbe" to spool.color.ifBlank { "–" })
+                    add("Farbwert" to spool.colorHex.ifBlank { "–" })
+                    // Füllgewicht nur zeigen, wenn es in der Tabelle steht.
+                    spool.fillWeight?.let { add("Füllgewicht" to formatGrams(it)) }
+                    add("Dichte" to formatDensity(spool.density))
+                    add("Preis" to formatPrice(spool.price))
+                    add("Bezugsquelle" to spool.source.ifBlank { "–" })
+                },
             )
         }
 
@@ -518,11 +535,15 @@ internal fun WeightDialog(
     spool: Spool,
     onDismiss: () -> Unit,
     onSave: (measured: String) -> Unit,
+    onDelete: () -> Unit = {},
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
     var measuredFocused by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
-    val rest = measured.trim().toIntOrNull()?.let { m ->
+    val parsed = measured.trim().toIntOrNull()
+    val check = checkMeasuredWeight(spool, parsed)
+    val rest = parsed?.let { m ->
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
 
@@ -616,6 +637,28 @@ internal fun WeightDialog(
                         textAlign = TextAlign.Center,
                     )
                 }
+                when (val result = check) {
+                    is WeightCheck.Warn -> {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = result.message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    WeightCheck.Delete -> {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "0 g – beim Speichern wird gefragt, ob die Spule " +
+                                "gelöscht werden soll.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    else -> Unit
+                }
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
@@ -625,10 +668,99 @@ internal fun WeightDialog(
                         Text("Abbrechen")
                     }
                     Button(
-                        onClick = { onSave(measured.trim()) },
+                        onClick = {
+                            when (val result = checkMeasuredWeight(spool, parsed)) {
+                                WeightCheck.Delete, is WeightCheck.Warn ->
+                                    pendingAction = result
+                                else -> onSave(measured.trim())
+                            }
+                        },
                         modifier = Modifier.weight(1f),
                     ) {
                         Text("Speichern")
+                    }
+                }
+            }
+        }
+    }
+
+    val action = pendingAction
+    if (action != null) {
+        val deleting = action is WeightCheck.Delete
+        Dialog(onDismissRequest = { pendingAction = null }) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 6.dp,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (deleting) {
+                        MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
+                    } else {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+                    },
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = if (deleting) "Spule löschen?" else "Messwert prüfen",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = if (deleting) {
+                            "Der Messwert ist 0 g. Soll ${spool.id} " +
+                                "(${spool.displayName}) aus der Tabelle entfernt werden?"
+                        } else {
+                            (action as WeightCheck.Warn).message
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (!deleting) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Trotzdem speichern?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Das kann nicht rückgängig gemacht werden.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { pendingAction = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(if (deleting) "Behalten" else "Zurück")
+                        }
+                        Button(
+                            onClick = {
+                                pendingAction = null
+                                if (deleting) onDelete() else onSave(measured.trim())
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = if (deleting) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError,
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            },
+                        ) {
+                            Text(if (deleting) "Löschen" else "Trotzdem speichern")
+                        }
                     }
                 }
             }

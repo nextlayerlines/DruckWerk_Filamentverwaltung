@@ -75,6 +75,25 @@ class CsvImportTest {
     }
 
     @Test
+    fun `liest Druckgeschwindigkeiten`() {
+        val text = listOf(
+            "Spool ID #;Material;Hersteller;Farbe;Spule (g);Messwert (g);" +
+                "Geschwindigkeit erste Schicht (mm/s);Geschwindigkeit normal (mm/s);" +
+                "Geschwindigkeit Ironing (mm/s)",
+            "ID0011;PLA;Test;Schwarz;215;800;25;150;40",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parse(text)
+
+        assertNull(result.error)
+        assertEquals(1, result.rows.size)
+        val fields = result.rows[0].fields
+        assertEquals("25", fields["firstLayerSpeed"])
+        assertEquals("150", fields["printSpeed"])
+        assertEquals("40", fields["ironingSpeed"])
+    }
+
+    @Test
     fun `Export laesst sich wieder importieren`() {
         val csv = CsvExport.build(
             listOf(
@@ -90,6 +109,9 @@ class CsvImportTest {
                     nozzleFastMax = 260,
                     bedMin = 70,
                     bedMax = 80,
+                    firstLayerSpeed = 25,
+                    printSpeed = 150,
+                    ironingSpeed = 40,
                     density = 1.27,
                     spoolWeight = 200,
                     fillWeight = 1100,
@@ -107,6 +129,14 @@ class CsvImportTest {
             csv.substringAfter("\uFEFF").substringBefore("\r\n")
                 .contains("Spule (g);Füllgewicht (g);Messwert (g)"),
         )
+        assertTrue(
+            csv.substringAfter("\uFEFF").substringBefore("\r\n")
+                .contains(
+                    "Geschwindigkeit erste Schicht (mm/s);" +
+                        "Geschwindigkeit normal (mm/s);" +
+                        "Geschwindigkeit Ironing (mm/s)",
+                ),
+        )
         assertNull(result.error)
         assertEquals(1, result.rows.size)
         val fields = result.rows[0].fields
@@ -117,6 +147,9 @@ class CsvImportTest {
         assertEquals("260", fields["nozzleFastMax"])
         assertEquals("70", fields["bedMin"])
         assertEquals("80", fields["bedMax"])
+        assertEquals("25", fields["firstLayerSpeed"])
+        assertEquals("150", fields["printSpeed"])
+        assertEquals("40", fields["ironingSpeed"])
         assertEquals("1,27", fields["density"]?.replace('.', ','))
         assertEquals("1100", fields["fillWeight"])
         assertEquals("19,99", fields["price"])

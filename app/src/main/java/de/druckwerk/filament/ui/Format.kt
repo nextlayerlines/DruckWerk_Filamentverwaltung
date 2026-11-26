@@ -70,6 +70,34 @@ fun formatRest(grams: Int?, meters: Double?): String {
 fun formatDensity(value: Double?): String =
     value?.let { String.format(Locale.GERMAN, "%.2f g/cm³", it) } ?: "–"
 
+/** Druckgeschwindigkeit, z. B. „50 mm/s“. */
+fun formatSpeed(value: Int?): String = value?.let { "$it mm/s" } ?: "–"
+
+/**
+ * Preis in deutscher Schreibweise, z. B. „12,99 €“. Nimmt auch Werte mit
+ * Punkt, Tausenderpunkt oder angehängtem Eurozeichen entgegen.
+ */
+fun formatPrice(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return "–"
+
+    val cleaned = trimmed
+        .replace("€", "")
+        .replace("EUR", "", ignoreCase = true)
+        .replace(" ", "")
+        .replace("\u00A0", "")
+    if (cleaned.isEmpty()) return "–"
+
+    val normalized = when {
+        cleaned.contains(',') && cleaned.contains('.') ->
+            cleaned.replace(".", "").replace(',', '.')
+        cleaned.contains(',') -> cleaned.replace(',', '.')
+        else -> cleaned
+    }
+    val number = normalized.toDoubleOrNull() ?: return trimmed
+    return String.format(Locale.GERMAN, "%,.2f €", number)
+}
+
 fun Spool.locationLine(): String {
     val parts = buildList {
         if (location.isNotBlank()) add(location)

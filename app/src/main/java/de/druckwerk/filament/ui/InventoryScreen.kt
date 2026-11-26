@@ -84,6 +84,7 @@ fun InventoryScreen(
     onManageTables: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onSaveWeight: (String, String) -> Unit = { _, _ -> },
+    onDeleteSpool: (String) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
 ) {
@@ -414,6 +415,10 @@ fun InventoryScreen(
             onSave = { measured ->
                 onSaveWeight(weighSpool.id, measured)
                 weighId = null
+            },
+            onDelete = {
+                weighId = null
+                onDeleteSpool(weighSpool.id)
             },
         )
     }
