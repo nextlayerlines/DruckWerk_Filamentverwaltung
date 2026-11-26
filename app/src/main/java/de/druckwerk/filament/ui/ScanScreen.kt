@@ -633,7 +633,7 @@ internal fun ManualEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Spool-ID eingeben") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

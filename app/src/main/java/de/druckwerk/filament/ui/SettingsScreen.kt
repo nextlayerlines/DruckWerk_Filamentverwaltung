@@ -328,7 +328,7 @@ fun TableSettingsScreen(
     prepareProfile?.let { profile ->
         AlertDialog(
             onDismissRequest = { prepareProfile = null },
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Tabelle vorbereiten?") },
             text = {
                 Text(
@@ -360,7 +360,7 @@ fun TableSettingsScreen(
     profileToDelete?.let { profile ->
         AlertDialog(
             onDismissRequest = { profileToDelete = null },
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text("Tabelle löschen?") },
             text = {
                 Text("„${profile.name}“ wird aus der App entfernt.")
@@ -867,7 +867,7 @@ private fun AddSheetLinkDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        containerColor = MaterialTheme.colorScheme.surface,
         title = { Text("Nur-Lese-Link hinzufügen") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -382,7 +382,7 @@ fun App(
             Snackbar(
                 snackbarData = data,
                 shape = MaterialTheme.shapes.medium,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
