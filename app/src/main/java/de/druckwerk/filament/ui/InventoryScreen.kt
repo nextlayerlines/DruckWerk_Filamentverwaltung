@@ -323,7 +323,7 @@ fun InventoryScreen(
                     modifier = Modifier.weight(1f),
                 )
                 if (lowActive && filtered.isNotEmpty()) {
-                    TextButton(
+                    OutlinedIconButton(
                         onClick = {
                             val clipboard = context.getSystemService(
                                 Context.CLIPBOARD_SERVICE,
@@ -336,15 +336,22 @@ fun InventoryScreen(
                             )
                             onMessage("Einkaufsliste kopiert")
                         },
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                        ),
                     ) {
                         Icon(
                             Icons.Default.ContentCopy,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            contentDescription = "Einkaufsliste kopieren",
+                            modifier = Modifier.size(22.dp),
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Einkaufsliste")
                     }
+                    Spacer(Modifier.width(8.dp))
                 }
                 if (readOnly) {
                     Icon(
