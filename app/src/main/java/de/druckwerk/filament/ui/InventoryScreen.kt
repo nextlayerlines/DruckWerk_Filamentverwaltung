@@ -110,13 +110,16 @@ fun InventoryScreen(
         if (startInGrid != appliedStartView) {
             appliedStartView = startInGrid
             colorBoard = startInGrid
+            if (startInGrid) lowOnly = false
         }
     }
 
     val materials = remember(state.spools) {
         state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
     }
-    val filtered = remember(state.spools, query, materialFilter, lowOnly) {
+    // „Fast leer“ gibt es nur in der Listenansicht.
+    val lowActive = lowOnly && !colorBoard
+    val filtered = remember(state.spools, query, materialFilter, lowActive) {
         state.spools.filter { spool ->
             val matchesMaterial = materialFilter == null ||
                 spool.material.equals(materialFilter, ignoreCase = true)
@@ -132,7 +135,7 @@ fun InventoryScreen(
                 spool.compartment,
                 spool.note,
             ).any { it.contains(query, ignoreCase = true) }
-            val matchesLow = !lowOnly || spool.isLowStock()
+            val matchesLow = !lowActive || spool.isLowStock()
             matchesMaterial && matchesQuery && matchesLow
         }
     }
@@ -182,7 +185,14 @@ fun InventoryScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { colorBoard = !colorBoard }) {
+                    IconButton(
+                        onClick = {
+                            val next = !colorBoard
+                            colorBoard = next
+                            // Beim Wechsel in die Farbkarten den Fast-leer-Filter beenden.
+                            if (next) lowOnly = false
+                        },
+                    ) {
                         Icon(
                             imageVector = if (colorBoard) {
                                 Icons.AutoMirrored.Filled.ViewList
@@ -260,14 +270,14 @@ fun InventoryScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             )
 
-            if (materials.isNotEmpty() || state.spools.isNotEmpty()) {
+            if (materials.isNotEmpty() || (!colorBoard && state.spools.isNotEmpty())) {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     item {
                         FilterChip(
-                            selected = materialFilter == null && !lowOnly,
+                            selected = materialFilter == null && !lowActive,
                             onClick = {
                                 materialFilter = null
                                 lowOnly = false
@@ -275,12 +285,14 @@ fun InventoryScreen(
                             label = { Text("Alle") },
                         )
                     }
-                    item {
-                        FilterChip(
-                            selected = lowOnly,
-                            onClick = { lowOnly = !lowOnly },
-                            label = { Text("Fast leer") },
-                        )
+                    if (!colorBoard) {
+                        item {
+                            FilterChip(
+                                selected = lowOnly,
+                                onClick = { lowOnly = !lowOnly },
+                                label = { Text("Fast leer") },
+                            )
+                        }
                     }
                     items(materials) { material ->
                         FilterChip(
@@ -310,7 +322,7 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (lowOnly && filtered.isNotEmpty()) {
+                if (lowActive && filtered.isNotEmpty()) {
                     TextButton(
                         onClick = {
                             val clipboard = context.getSystemService(
@@ -391,12 +403,12 @@ fun InventoryScreen(
 
                 filtered.isEmpty() && !state.loading -> {
                     EmptyState(
-                        title = if (lowOnly && query.isBlank()) {
+                        title = if (lowActive && query.isBlank()) {
                             "Nichts fast leer"
                         } else {
                             "Nichts gefunden"
                         },
-                        text = if (lowOnly && query.isBlank()) {
+                        text = if (lowActive && query.isBlank()) {
                             "Alle Spulen haben mehr als 20 % Rest."
                         } else {
                             "Für „$query“ gibt es keinen Treffer."
@@ -451,6 +463,7 @@ fun InventoryScreen(
             onSelect = { id ->
                 query = ""
                 materialFilter = null
+                lowOnly = false
                 onSelectProfile(id)
             },
             isProfileEnabled = { true },
