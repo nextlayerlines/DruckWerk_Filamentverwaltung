@@ -77,9 +77,12 @@ class SpoolScanAnalyzer(
             if (value) resetVotes()
         }
 
-    /** Prüft, ob eine ID in der aktiven Tabelle vorkommt. */
+    /** IDs der aktiven Tabelle. */
     @Volatile
-    var isKnownId: (String) -> Boolean = { false }
+    var knownIds: Set<String> = emptySet()
+
+    /** Prüft, ob eine ID in der aktiven Tabelle vorkommt. */
+    fun isKnownId(id: String): Boolean = knownIds.any { it.equals(id, ignoreCase = true) }
 
     @Volatile
     private var busy = false
@@ -220,16 +223,20 @@ class SpoolScanAnalyzer(
         if (!started) finish(image, bitmaps, found)
     }
 
-    private fun recognizeHandwriting(tight: Bitmap, inverted: Bitmap, found: MutableSet<String>) {
+    private fun recognizeHandwriting(
+        tight: Bitmap,
+        inverted: Bitmap,
+        found: MutableSet<String>,
+    ) {
         val normal = runCatching {
-            HandwritingIdRecognizer.recognize(tight) { id -> isKnownId(id) }
+            HandwritingIdRecognizer.recognize(tight, knownIds)
         }.getOrNull()
         if (normal != null) {
             found += normal
             return
         }
         val onInverted = runCatching {
-            HandwritingIdRecognizer.recognize(inverted) { id -> isKnownId(id) }
+            HandwritingIdRecognizer.recognize(inverted, knownIds)
         }.getOrNull()
         if (onInverted != null) found += onInverted
     }
@@ -275,7 +282,7 @@ class SpoolScanAnalyzer(
         text.textBlocks.forEach { block ->
             block.lines.forEach { line ->
                 SpoolIdParser.fromBareLine(line.text)
-                    ?.takeIf(isKnownId)
+                    ?.takeIf(::isKnownId)
                     ?.let(found::add)
             }
         }

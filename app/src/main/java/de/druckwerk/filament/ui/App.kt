@@ -136,6 +136,7 @@ fun App(
                 ScanScreen(
                     onBack = { backToOverview() },
                     findSpool = { id -> state.spools.firstOrNull { it.id.equals(id, true) } },
+                    knownIds = state.spools.map { it.id }.toSet(),
                     onScanned = { id ->
                         val exists = state.spools.any { it.id.equals(id, true) }
                         if (exists) {

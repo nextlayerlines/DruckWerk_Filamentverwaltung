@@ -100,6 +100,7 @@ private const val SCAN_FRAME_WIDTH = 0.82f
 fun ScanScreen(
     onBack: () -> Unit,
     findSpool: (String) -> Spool?,
+    knownIds: Set<String>,
     onScanned: (String) -> Unit,
     onWeigh: (String) -> Unit,
     onCreateWithId: (String) -> Unit,
@@ -138,7 +139,7 @@ fun ScanScreen(
         if (permissionGranted) {
             CameraPreview(
                 paused = paused,
-                isKnownId = { id -> findSpool(id) != null },
+                knownIds = knownIds,
                 onIds = { ids ->
                     if (!paused && ids.isNotEmpty()) {
                         detected = ids.first()
@@ -276,7 +277,7 @@ fun ScanScreen(
 @Composable
 private fun CameraPreview(
     paused: Boolean,
-    isKnownId: (String) -> Boolean,
+    knownIds: Set<String>,
     onIds: (List<String>) -> Unit,
 ) {
     val context = LocalContext.current
@@ -290,7 +291,7 @@ private fun CameraPreview(
     }
     val executor = remember { Executors.newSingleThreadExecutor() }
     val currentOnIds by rememberUpdatedState(onIds)
-    val currentIsKnownId by rememberUpdatedState(isKnownId)
+    val currentKnownIds by rememberUpdatedState(knownIds)
     val analyzer = remember {
         SpoolScanAnalyzer(
             executor = executor,
@@ -307,7 +308,7 @@ private fun CameraPreview(
 
     SideEffect {
         analyzer.enabled = !paused
-        analyzer.isKnownId = { id -> currentIsKnownId(id) }
+        analyzer.knownIds = currentKnownIds
     }
 
     // Nach dem Fortsetzen kurz Zeit zum Scharfstellen geben und auf die Mitte

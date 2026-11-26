@@ -508,11 +508,14 @@ Erkennung nicht.
 Reicht die OCR nicht – ML Kit übersieht z. B. eine gekreuzte Handschrift-7 und
 liest nur `1Dooo` –, läuft als Fallback eine eigene, offline auf dem Gerät
 arbeitende Handschrift-Erkennung: Die Tinte wird in einzelne Zeichen zerlegt,
-jedes Zeichen mit Ziffern-Vorlagen verglichen (Druckbuchstaben, Schreibschrift
-und eine gezeichnete gekreuzte 7) und das Ergebnis gegen die vorhandene Tabelle
-geprüft. Nur IDs, die dort vorkommen, werden gemeldet – so entsteht aus einem
-Fehllesen kein falscher neuer Spool. Es werden keine Daten an einen Server
-geschickt.
+dünne waagerechte Striche (etwa der Querstrich einer 7) werden dem Zeichen
+zugeordnet, in dem sie enden, und jedes Zeichen wird mit Ziffern-Vorlagen
+verglichen (Druckbuchstaben, Schreibschrift sowie gezeichnete 7-Varianten –
+auch mit fast senkrechtem Stiel und tiefem Querstrich). Das Ergebnis wird
+direkt gegen die vorhandene Tabelle geprüft; ein festes „ID"-Präfix wird nicht
+vorausgesetzt. Nur IDs, die dort vorkommen, werden gemeldet – so entsteht aus
+einem Fehllesen kein falscher neuer Spool. Es werden keine Daten an einen
+Server geschickt.
 
 Erkannt werden IDs mit Präfix `ID`, z. B.:
 
@@ -622,10 +625,11 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 70 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden 75 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
-Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Auswahl der
-Handschrift-ID gegen die vorhandene Tabelle (`HandwritingIdRecognizer`),
+Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Zeichensegmentierung
+(Querstrich, mehrteilige Zeichen) und die Auswahl der Handschrift-ID gegen die
+vorhandene Tabelle (`HandwritingIdRecognizer`),
 CSV-Import, Farbnamen-Suche, Farbkarten-Zoom, Farbverlauf-Sortierung,
 Füllgewicht-Vorschlag, Formatierung sowie `matchKnownMaterial` (Übernahme der
 vorhandenen Material-Schreibweise).

@@ -19,7 +19,10 @@ import kotlin.math.roundToInt
  * z. B. „1Dooo". Dieser Erkenner arbeitet deshalb unabhängig davon:
  *
  * 1. Das Bild wird in Schwarz (Tinte) und Weiß (Papier) getrennt.
- * 2. Zusammenhängende Tintenflächen werden zu Zeichen gruppiert.
+ * 2. Zusammenhängende Tintenflächen werden zu Zeichen gruppiert. Dünne
+ *    waagerechte Striche – etwa der Querstrich einer gekreuzten 7 – zählen
+ *    nicht als eigenes Zeichen, sondern werden dem Zeichen zugeordnet, in dem
+ *    sie enden.
  * 3. Jedes Zeichen wird auf 32×32 normiert und mit Ziffern-Vorlagen
  *    verglichen (Druckbuchstaben, Schreibschrift und eine gezeichnete
  *    gekreuzte 7).
@@ -32,22 +35,27 @@ object HandwritingIdRecognizer {
     private const val GRID = 32
     private const val TEMPLATE_SIZE = 96
     private const val MAX_PIXELS = 600_000
-    private const val BEAM_WIDTH = 600
     private const val HOLE_PENALTY = 0.7
 
-    /** Liefert die erkannte, in [isKnownId] vorhandene ID oder null. */
-    fun recognize(bitmap: Bitmap, isKnownId: (String) -> Boolean): String? {
+    /** Höchstens so viele Zeichen werden ausgewertet (ID + bis zu 6 Ziffern). */
+    private const val MAX_GLYPHS = 9
+
+    /** So viele Zeichen dürfen vor der ID stehen (das „ID"-Präfix). */
+    private const val MAX_PREFIX_GLYPHS = 3
+
+    /** Liefert die erkannte, in [knownIds] vorhandene ID oder null. */
+    fun recognize(bitmap: Bitmap, knownIds: Collection<String>): String? {
         if (bitmap.width < 16 || bitmap.height < 16) return null
         val source = scaleDown(bitmap)
         try {
-            val perGlyph = digitScores(source) ?: return null
-            return chooseKnownId(perGlyph, isKnownId)
+            val perGlyph = glyphScores(source) ?: return null
+            return chooseKnownId(perGlyph, knownIds)
         } finally {
             if (source !== bitmap) source.recycle()
         }
     }
 
-    private fun digitScores(source: Bitmap): Array<DoubleArray>? {
+    private fun glyphScores(source: Bitmap): Array<DoubleArray>? {
         val w = source.width
         val h = source.height
         val pixels = IntArray(w * h)
@@ -61,59 +69,14 @@ object HandwritingIdRecognizer {
         val threshold = otsu(gray)
         val ink = BooleanArray(gray.size) { gray[it] < threshold }
 
-        val (labels, comps) = components(ink, w, h)
-        if (comps.isEmpty()) return null
+        val segmented = segmentInk(ink, w, h) ?: return null
+        val glyphs = segmented.glyphs
+        if (glyphs.size > MAX_GLYPHS) return null
 
-        val minArea = max(20, w * h / 25_000)
-        val candidates = comps.filter { c ->
-            val cw = c.width
-            val ch = c.height
-            c.area >= minArea &&
-                c.minX > 1 && c.minY > 1 && c.maxX < w - 2 && c.maxY < h - 2 &&
-                cw <= w * 0.85f && ch <= h * 0.95f && ch >= 6
-        }
-        if (candidates.isEmpty()) return null
-
-        val heights = candidates.map { it.height }.sorted()
-        val medianHeight = heights[heights.size / 2]
-        val plausible = candidates.filter {
-            it.height >= medianHeight * 0.45f && it.height <= medianHeight * 2.4f
-        }
-        if (plausible.isEmpty()) return null
-
-        // Zeichen einer Zeile teilen sich die vertikale Mitte. Die größte
-        // Gruppe ist die geschriebene ID.
-        val clusters = ArrayList<MutableList<Component>>()
-        for (c in plausible) {
-            val cy = (c.minY + c.maxY) / 2.0
-            var target: MutableList<Component>? = null
-            for (cluster in clusters) {
-                val ccy = cluster.sumOf { (it.minY + it.maxY) / 2.0 } / cluster.size
-                if (abs(cy - ccy) < medianHeight * 0.6) {
-                    target = cluster
-                    break
-                }
-            }
-            if (target == null) {
-                target = ArrayList()
-                clusters.add(target)
-            }
-            target.add(c)
-        }
-        val line = clusters.maxByOrNull { it.size } ?: return null
-        if (line.size < 3) return null
-
-        val glyphs = mergeGlyphs(line.sortedBy { it.minX }, medianHeight)
-        // Erste zwei Zeichen sind das Präfix "ID" (bzw. "1D").
-        if (glyphs.size < 3) return null
-        val digitGlyphs = glyphs.drop(2)
-        if (digitGlyphs.isEmpty() || digitGlyphs.size > 6) return null
-
-        val glyphMasks = ArrayList<BooleanArray>(digitGlyphs.size)
-        for (glyph in digitGlyphs) {
-            val mask = normalizeGlyph(glyph, labels, w)
-            val inkCount = mask.count { it }
-            if (inkCount < 6) return null
+        val glyphMasks = ArrayList<BooleanArray>(glyphs.size)
+        for (glyph in glyphs) {
+            val mask = normalizeGlyph(glyph, segmented.labels, w)
+            if (mask.count { it } < 6) return null
             glyphMasks.add(mask)
         }
 
@@ -160,6 +123,150 @@ object HandwritingIdRecognizer {
         val height: Int get() = maxY - minY + 1
     }
 
+    private class Segmented(val labels: IntArray, val glyphs: List<Glyph>)
+
+    /** Nur für Tests: Zeichenkästen der Segmentierung als [minX, minY, maxX, maxY]. */
+    internal fun glyphBoxes(ink: BooleanArray, width: Int, height: Int): List<IntArray>? =
+        segmentInk(ink, width, height)?.glyphs?.map {
+            intArrayOf(it.minX, it.minY, it.maxX, it.maxY)
+        }
+
+    private fun segmentInk(ink: BooleanArray, w: Int, h: Int): Segmented? {
+        val (labels, comps) = components(ink, w, h)
+        if (comps.isEmpty()) return null
+
+        val minArea = max(12, w * h / 40_000)
+        val usable = comps.filter { c ->
+            c.area >= minArea &&
+                c.minX > 1 && c.minY > 1 && c.maxX < w - 2 && c.maxY < h - 2 &&
+                c.width <= w * 0.85f && c.height <= h * 0.95f && c.height >= 6
+        }
+        if (usable.isEmpty()) return null
+
+        val line = mainLine(usable)
+        val typical = typicalHeight(line)
+        if (typical < 6) return null
+
+        // Einzelne Punkte und Splitter gehören zu keinem Zeichen.
+        val solid = line.filter { it.area >= typical * typical * 0.012f }
+        if (solid.isEmpty()) return null
+
+        val (marks, cores) = solid.partition { isMark(it, typical) }
+        if (cores.isEmpty()) return null
+
+        val glyphs = groupCores(cores, typical)
+        for (mark in marks) attachMark(mark, glyphs, typical)
+        if (glyphs.isEmpty()) return null
+        return Segmented(labels, glyphs.sortedBy { it.minX })
+    }
+
+    /** Die Zeile mit den meisten Zeichen – dort steht die geschriebene ID. */
+    private fun mainLine(comps: List<Component>): List<Component> {
+        val heights = comps.map { it.height }.sorted()
+        val median = heights[heights.size / 2]
+        // Nur Ausreißer nach oben aussortieren. Dünne Striche (Querstrich)
+        // gehören zur Zeile und werden erst später zugeordnet.
+        val plausible = comps.filter { it.height <= median * 2.5f }
+        if (plausible.isEmpty()) return comps
+
+        val clusters = ArrayList<MutableList<Component>>()
+        for (c in plausible.sortedBy { it.minX }) {
+            val cy = (c.minY + c.maxY) / 2.0
+            val target = clusters.firstOrNull { cluster ->
+                val mean = cluster.sumOf { (it.minY + it.maxY) / 2.0 } / cluster.size
+                abs(cy - mean) < median * 0.6
+            }
+            if (target != null) target.add(c) else clusters.add(mutableListOf(c))
+        }
+        return clusters.maxWithOrNull(
+            compareBy<List<Component>>(
+                { it.size },
+                { cluster -> cluster.maxOf { it.maxX } - cluster.minOf { it.minX } },
+            ),
+        ) ?: comps
+    }
+
+    /** Übliche Zeichenhöhe der Zeile. */
+    private fun typicalHeight(line: List<Component>): Int {
+        val heights = line.map { it.height }.sorted()
+        return heights[heights.size / 2]
+    }
+
+    /**
+     * Ein dünner, breiter Strich ist kein eigenes Zeichen, sondern ein
+     * Querstrich (typisch für die gekreuzte 7) oder der Balken einer 4.
+     */
+    private fun isMark(c: Component, typical: Int): Boolean =
+        c.height <= typical * 0.6f && c.width >= c.height * 1.5f
+
+    /**
+     * Fasst Striche zu Zeichen zusammen. Mehrere Striche desselben Zeichens
+     * überlappen sich waagerecht; benachbarte Ziffern nicht.
+     */
+    private fun groupCores(cores: List<Component>, typical: Int): MutableList<Glyph> {
+        val glyphs = ArrayList<Glyph>()
+        for (c in cores.sortedBy { it.minX }) {
+            val last = glyphs.lastOrNull()
+            if (last != null) {
+                val overlap = min(last.maxX, c.maxX) - max(last.minX, c.minX) + 1
+                val minWidth = min(last.width, c.width)
+                val verticalGap = max(last.minY, c.minY) - min(last.maxY, c.maxY) - 1
+                if (overlap >= minWidth * 0.4f && verticalGap <= typical * 0.2f) {
+                    glyphs[glyphs.size - 1] = Glyph(last.members + c)
+                    continue
+                }
+            }
+            glyphs.add(Glyph(listOf(c)))
+        }
+        return glyphs
+    }
+
+    /**
+     * Ordnet einen Querstrich dem Zeichen zu, in dem sein rechtes Ende liegt.
+     * Bei der gekreuzten 7 ist das die 7 – auch wenn der Strich weit nach
+     * links bis an die vorige 0 reicht.
+     */
+    private fun attachMark(mark: Component, glyphs: MutableList<Glyph>, typical: Int) {
+        if (glyphs.isEmpty()) return
+        val tolerance = typical * 0.2f
+
+        var index = glyphs.indices
+            .filter { mark.maxX >= glyphs[it].minX - tolerance && mark.maxX <= glyphs[it].maxX + tolerance }
+            .maxByOrNull { glyphs[it].minX }
+            ?: -1
+
+        if (index < 0) {
+            // Sonst das nächste Zeichen rechts davon, wenn es nah genug ist.
+            var bestRight = -1
+            var bestDistance = Float.MAX_VALUE
+            glyphs.forEachIndexed { i, glyph ->
+                val distance = (glyph.minX - mark.maxX).toFloat()
+                if (distance >= -tolerance && distance < bestDistance) {
+                    bestDistance = distance
+                    bestRight = i
+                }
+            }
+            if (bestRight >= 0 && bestDistance <= typical * 0.8f) index = bestRight
+        }
+
+        if (index < 0) {
+            var bestOverlap = 0
+            glyphs.forEachIndexed { i, glyph ->
+                val overlap = min(glyph.maxX, mark.maxX) - max(glyph.minX, mark.minX) + 1
+                if (overlap > bestOverlap) {
+                    bestOverlap = overlap
+                    index = i
+                }
+            }
+        }
+
+        if (index < 0) {
+            index = glyphs.indices.minByOrNull { abs(glyphs[it].maxX - mark.minX) } ?: return
+        }
+
+        glyphs[index] = Glyph(glyphs[index].members + mark)
+    }
+
     private fun components(ink: BooleanArray, w: Int, h: Int): Pair<IntArray, List<Component>> {
         val labels = IntArray(ink.size)
         val stack = IntArray(ink.size)
@@ -201,29 +308,6 @@ object HandwritingIdRecognizer {
             if (comp.maxX >= 0) comps.add(comp)
         }
         return labels to comps
-    }
-
-    /** Fügt lose Teile (z. B. abgesetzte Striche) zu einem Zeichen zusammen. */
-    private fun mergeGlyphs(sorted: List<Component>, medianHeight: Int): List<Glyph> {
-        val glyphs = ArrayList<Glyph>()
-        for (c in sorted) {
-            val last = glyphs.lastOrNull()
-            val gap = if (last == null) Int.MAX_VALUE else c.minX - last.maxX - 1
-            if (last != null && gap < medianHeight * 0.08f && verticalOverlap(last, c) > 0.2f) {
-                glyphs[glyphs.size - 1] = Glyph(last.members + c)
-            } else {
-                glyphs.add(Glyph(listOf(c)))
-            }
-        }
-        return glyphs
-    }
-
-    private fun verticalOverlap(a: Glyph, b: Component): Float {
-        val top = max(a.minY, b.minY)
-        val bottom = min(a.maxY, b.maxY)
-        val inter = bottom - top + 1
-        if (inter <= 0) return 0f
-        return inter.toFloat() / min(a.height, b.height)
     }
 
     private fun normalizeGlyph(glyph: Glyph, labels: IntArray, w: Int): BooleanArray {
@@ -310,70 +394,46 @@ object HandwritingIdRecognizer {
     // ---- Entscheidung ---------------------------------------------------------
 
     /**
-     * Wählt aus den Ziffernkandidaten die ID mit dem kleinsten Gesamtabstand,
-     * die in der Tabelle vorkommt. Ohne Treffer wird bewusst nichts gemeldet.
+     * Vergleicht die Zeichen mit allen bekannten IDs und liefert die ID mit
+     * dem kleinsten mittleren Abstand. Vor der ID dürfen bis zu
+     * [MAX_PREFIX_GLYPHS] Zeichen stehen (das „ID"-Präfix); fehlt das Präfix
+     * ganz, wird trotzdem erkannt.
      */
-    internal fun chooseKnownId(perGlyph: Array<DoubleArray>, isKnownId: (String) -> Boolean): String? {
-        val n = perGlyph.size
-        if (n == 0) return null
+    internal fun chooseKnownId(perGlyph: Array<DoubleArray>, knownIds: Collection<String>): String? {
+        if (perGlyph.isEmpty()) return null
 
         var bestId: String? = null
         var bestScore = Double.MAX_VALUE
 
-        fun consider(id: String, score: Double) {
-            if (score < bestScore && isKnownId(id)) {
-                bestScore = score
-                bestId = id
-            }
-        }
-
-        if (n <= 5) {
-            val total = pow10(n)
-            val digits = CharArray(n)
-            for (combo in 0 until total) {
-                var rest = combo
-                var score = 0.0
-                for (i in n - 1 downTo 0) {
-                    val digit = rest % 10
-                    rest /= 10
-                    digits[i] = '0' + digit
-                    score += perGlyph[i][digit]
-                }
-                val id = padId(String(digits)) ?: continue
-                consider(id, score)
-            }
-            return bestId
-        }
-
-        // Lange IDs: nur die besten Teilfolgen weiterverfolgen.
-        var beams = listOf("" to 0.0)
-        for (index in 0 until n) {
-            val next = ArrayList<Pair<String, Double>>(beams.size * 10)
-            for ((prefix, score) in beams) {
-                for (digit in 0..9) {
-                    next.add((prefix + digit) to (score + perGlyph[index][digit]))
+        for (id in knownIds) {
+            val body = idDigits(id) ?: continue
+            if (body.length > perGlyph.size) continue
+            val maxOffset = min(MAX_PREFIX_GLYPHS, perGlyph.size - body.length)
+            for (offset in 0..maxOffset) {
+                var sum = 0.0
+                for (i in body.indices) sum += perGlyph[offset + i][body[i] - '0']
+                val score = sum / body.length
+                if (score < bestScore) {
+                    bestScore = score
+                    bestId = id
                 }
             }
-            next.sortBy { it.second }
-            beams = if (next.size > BEAM_WIDTH) next.subList(0, BEAM_WIDTH) else next
-        }
-        for ((body, score) in beams) {
-            val id = padId(body) ?: continue
-            consider(id, score)
         }
         return bestId
     }
 
-    private fun pow10(n: Int): Int {
-        var value = 1
-        repeat(n) { value *= 10 }
-        return value
-    }
-
-    internal fun padId(digits: String): String? {
-        if (digits.length !in 1..6) return null
-        if (digits.all { it == '0' }) return null
-        return "ID" + digits.padStart(4, '0')
+    /** Ziffernteil einer ID („ID0007" → „0007") oder null. */
+    internal fun idDigits(id: String): String? {
+        val trimmed = id.trim()
+        val body = if (trimmed.length > 2 && trimmed.regionMatches(0, "ID", 0, 2, ignoreCase = true)) {
+            trimmed.substring(2)
+        } else {
+            trimmed
+        }
+        if (body.length !in 1..6) return null
+        if (!body.all { it in '0'..'9' }) return null
+        if (body.all { it == '0' }) return null
+        return body
     }
 
     // ---- Vorlagen -------------------------------------------------------------
@@ -399,14 +459,32 @@ object HandwritingIdRecognizer {
                 addTemplate(result, digit, mask)
             }
         }
-        for (skew in listOf(-0.6f, 0f, 0.6f)) {
-            val plain = renderCustomSeven(false, skew, 0.54f)
-            addTemplate(result, 7, normalizeBitmap(plain))
-            plain.recycle()
-            for (crossY in listOf(0.48f, 0.54f, 0.60f)) {
-                val crossed = renderCustomSeven(true, skew, crossY)
-                addTemplate(result, 7, normalizeBitmap(crossed))
-                crossed.recycle()
+        // Handschrift-7: klassisch schräg und – wie auf den Spulen – mit fast
+        // senkrechtem Stiel und tiefem Querstrich.
+        val sevens = listOf(
+            floatArrayOf(0.20f, 0.80f, 0.38f, 0.54f, 0.24f, 0.86f),
+            floatArrayOf(0.20f, 0.80f, 0.38f, 0.68f, 0.24f, 0.90f),
+            floatArrayOf(0.05f, 0.69f, 0.64f, 0.54f, 0.22f, 0.96f),
+            floatArrayOf(0.05f, 0.69f, 0.64f, 0.42f, 0.22f, 0.96f),
+            floatArrayOf(0.05f, 0.69f, 0.64f, 0.66f, 0.22f, 0.96f),
+            floatArrayOf(0.12f, 0.76f, 0.58f, 0.54f, 0.22f, 0.94f),
+        )
+        for (geometry in sevens) {
+            for (skew in listOf(-0.05f, 0f, 0.05f)) {
+                val bottomX = (geometry[2] + skew).coerceIn(0.2f, 0.9f)
+                for (crossed in listOf(false, true)) {
+                    val bitmap = renderSeven(
+                        topLeft = geometry[0],
+                        topRight = geometry[1],
+                        bottomX = bottomX,
+                        crossY = geometry[3],
+                        crossLeft = geometry[4],
+                        crossRight = geometry[5],
+                        crossed = crossed,
+                    )
+                    addTemplate(result, 7, normalizeBitmap(bitmap))
+                    bitmap.recycle()
+                }
             }
         }
         return result
@@ -503,7 +581,15 @@ object HandwritingIdRecognizer {
         return bitmap
     }
 
-    private fun renderCustomSeven(crossed: Boolean, skew: Float, crossY: Float): Bitmap {
+    private fun renderSeven(
+        topLeft: Float,
+        topRight: Float,
+        bottomX: Float,
+        crossY: Float,
+        crossLeft: Float,
+        crossRight: Float,
+        crossed: Boolean,
+    ): Bitmap {
         val size = TEMPLATE_SIZE
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -511,17 +597,19 @@ object HandwritingIdRecognizer {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = size * 0.085f
+            strokeWidth = size * 0.10f
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
+        val topY = size * 0.20f
+        val bottomY = size * 0.86f
         val path = Path().apply {
-            moveTo(size * 0.20f, size * 0.22f)
-            lineTo(size * 0.80f, size * 0.22f)
-            lineTo(size * (0.40f - skew * 0.10f), size * 0.82f)
+            moveTo(size * topLeft, topY)
+            lineTo(size * topRight, topY)
+            lineTo(size * bottomX, bottomY)
             if (crossed) {
-                moveTo(size * 0.24f, size * crossY)
-                lineTo(size * 0.86f, size * crossY)
+                moveTo(size * crossLeft, size * crossY)
+                lineTo(size * crossRight, size * crossY)
             }
         }
         canvas.drawPath(path, paint)
