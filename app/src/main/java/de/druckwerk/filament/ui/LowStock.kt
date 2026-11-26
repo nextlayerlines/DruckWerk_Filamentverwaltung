@@ -1,6 +1,7 @@
 package de.druckwerk.filament.ui
 
 import de.druckwerk.filament.data.Spool
+import kotlin.math.roundToInt
 
 /** Ab diesem Anteil des Füllgewichts gilt eine Spule als fast leer. */
 const val LOW_STOCK_RATIO = 0.20
@@ -25,7 +26,8 @@ fun Spool.isLowStock(threshold: Double = LOW_STOCK_RATIO): Boolean {
 
 /**
  * Einkaufsliste als Text: eine Zeile je Spule, die am wenigsten gefüllte
- * zuerst – direkt zum Kopieren oder Weitergeben.
+ * zuerst – direkt zum Kopieren oder Weitergeben. Darunter steht eingerückt,
+ * was zum Nachbestellen hilft; leere Angaben werden ausgelassen.
  */
 fun shoppingListText(spools: List<Spool>): String {
     val sorted = spools.sortedBy { it.remaining ?: Int.MAX_VALUE }
@@ -39,6 +41,34 @@ fun shoppingListText(spools: List<Spool>): String {
             append(" Rest (")
             append(spool.id)
             append(")")
+            val details = shoppingListDetails(spool)
+            if (details.isNotEmpty()) {
+                append("\n   ")
+                append(details)
+            }
         }
     }
 }
+
+/** Zusatzangaben einer Spule für die Einkaufsliste, nur vorhandene Werte. */
+fun shoppingListDetails(spool: Spool): String = buildList {
+    if (spool.manufacturer.isNotBlank()) add("Hersteller: ${spool.manufacturer}")
+    if (spool.articleNumber.isNotBlank()) add("Art.-Nr.: ${spool.articleNumber}")
+
+    val fill = spool.fillWeight?.takeIf { it > 0 } ?: ASSUMED_FILL_WEIGHT
+    val percent = spool.restRatio()?.let { (it * 100).roundToInt() }
+    add(
+        if (percent != null) {
+            "Füllgewicht: ${formatGrams(fill)} (Rest $percent %)"
+        } else {
+            "Füllgewicht: ${formatGrams(fill)}"
+        },
+    )
+
+    if (spool.location.isNotBlank() ||
+        spool.shelf.isNotBlank() ||
+        spool.compartment.isNotBlank()
+    ) {
+        add("Lagerort: ${spool.locationLine()}")
+    }
+}.joinToString(" · ")

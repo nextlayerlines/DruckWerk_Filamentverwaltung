@@ -56,4 +56,33 @@ class LowStockTest {
         assertTrue(text.contains("20 g Rest (ID0002)"))
         assertTrue(text.indexOf("ID0002") < text.indexOf("ID0001"))
     }
+
+    @Test
+    fun `Einkaufsliste nennt Hersteller und weitere Angaben`() {
+        val detailed = spool.copy(
+            id = "ID0007",
+            manufacturer = "Prusament",
+            articleNumber = "PLA-SW-1K",
+            location = "Werkstatt",
+            shelf = "2",
+            compartment = "B",
+        )
+        val text = shoppingListText(listOf(detailed))
+        assertTrue(text.contains("Hersteller: Prusament"))
+        assertTrue(text.contains("Art.-Nr.: PLA-SW-1K"))
+        assertTrue(text.contains("Füllgewicht: 1000 g (Rest 20 %)"))
+        assertTrue(text.contains("Lagerort: Werkstatt · Regal 2 · Fach B"))
+    }
+
+    @Test
+    fun `Einkaufsliste laesst leere Angaben weg`() {
+        val details = shoppingListDetails(spool)
+        assertEquals("Füllgewicht: 1000 g (Rest 20 %)", details)
+    }
+
+    @Test
+    fun `Einkaufsliste nutzt 1000 g ohne Fuellgewicht`() {
+        val withoutFill = spool.copy(fillWeight = null, measuredWeight = 300)
+        assertTrue(shoppingListDetails(withoutFill).contains("Füllgewicht: 1000 g (Rest 10 %)"))
+    }
 }
