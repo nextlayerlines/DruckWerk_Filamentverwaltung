@@ -52,7 +52,7 @@ internal fun WeightCheckDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
-            tonalElevation = 8.dp,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
             border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
         ) {
             Column(

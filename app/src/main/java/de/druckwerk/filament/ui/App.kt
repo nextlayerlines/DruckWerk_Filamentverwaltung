@@ -107,6 +107,7 @@ fun App(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .glassBackdrop()
             .pointerInput(Unit) {
                 // Tippen außerhalb eines Eingabefelds schließt die Tastatur.
                 detectTapGestures(onTap = { focusManager.clearFocus() })
@@ -381,8 +382,8 @@ fun App(
             Snackbar(
                 snackbarData = data,
                 shape = MaterialTheme.shapes.medium,
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                contentColor = MaterialTheme.colorScheme.onSurface,
             )
         }
 

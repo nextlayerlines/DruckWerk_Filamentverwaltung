@@ -28,10 +28,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Icon
@@ -45,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -88,8 +87,12 @@ fun DetailScreen(
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = { Text(spool?.id ?: "Spule") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -165,7 +168,7 @@ fun DetailScreen(
         Dialog(onDismissRequest = { showDeleteDialog = false }) {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 border = BorderStroke(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
@@ -258,12 +261,12 @@ private fun DetailContent(
     modifier: Modifier = Modifier,
 ) {
     val actionColors = IconButtonDefaults.outlinedIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     )
     val actionBorder = BorderStroke(
         width = 1.dp,
-        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
     )
     LazyColumn(
         modifier = modifier,
@@ -271,13 +274,16 @@ private fun DetailContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ElevatedCard(
-                modifier = Modifier.combinedClickable(
-                    onClickLabel = null,
-                    onLongClickLabel = if (readOnly) null else "Gewicht erfassen",
-                    onClick = {},
-                    onLongClick = if (readOnly) null else onWeightClick,
-                ),
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(
+                        onClickLabel = null,
+                        onLongClickLabel = if (readOnly) null else "Gewicht erfassen",
+                        onClick = {},
+                        onLongClick = if (readOnly) null else onWeightClick,
+                    ),
+                contentPadding = PaddingValues(0.dp),
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -482,11 +488,9 @@ private fun InfoCard(
     action: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-        ),
+        contentPadding = PaddingValues(0.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -549,7 +553,7 @@ internal fun WeightDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = MaterialTheme.shapes.large,
-            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
             border = BorderStroke(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),

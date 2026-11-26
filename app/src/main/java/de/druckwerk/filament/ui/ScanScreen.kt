@@ -17,6 +17,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,10 +46,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
@@ -57,6 +59,7 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -225,11 +228,7 @@ fun ScanScreen(
 
     createId?.let { id ->
         Dialog(onDismissRequest = { createId = null }) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            ) {
+            GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -461,34 +460,34 @@ internal fun ScanOverlay() {
 
 @Composable
 private fun HintCard(onManual: () -> Unit, visible: Boolean) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.62f)),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cameraGlassSurface()
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = if (visible) "ID in den Rahmen halten" else "Kamera nicht verfügbar",
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = if (visible) {
-                    "ID deutlich in den Rahmen schreiben, z. B. ID0001 – gedruckt " +
-                        "oder mit kräftigem Stift. Barcodes werden auch erkannt."
-                } else {
-                    "Du kannst die ID auch manuell eingeben."
-                },
-                color = Color.White.copy(alpha = 0.78f),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(6.dp))
-            TextButton(onClick = onManual) {
-                Icon(Icons.Default.Keyboard, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Manuell eingeben", color = Color.White)
-            }
+        Text(
+            text = if (visible) "ID in den Rahmen halten" else "Kamera nicht verfügbar",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = if (visible) {
+                "ID deutlich in den Rahmen schreiben, z. B. ID0001 – gedruckt " +
+                    "oder mit kräftigem Stift. Barcodes werden auch erkannt."
+            } else {
+                "Du kannst die ID auch manuell eingeben."
+            },
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(6.dp))
+        TextButton(onClick = onManual) {
+            Icon(Icons.Default.Keyboard, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Manuell eingeben", color = Color.White)
         }
     }
 }
@@ -502,8 +501,13 @@ private fun DetectedCard(
     onContinue: () -> Unit,
     onManual: () -> Unit,
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    CompositionLocalProvider(LocalContentColor provides Color.White) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .cameraGlassSurface()
+                .padding(16.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
@@ -516,7 +520,7 @@ private fun DetectedCard(
                     Text(
                         text = "ID erkannt",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White.copy(alpha = 0.7f),
                     )
                     Text(
                         text = id,
@@ -534,7 +538,7 @@ private fun DetectedCard(
                 text = spool?.let { "${it.displayName} · ${formatGrams(it.remaining)} Rest · ${it.locationLine()}" }
                     ?: "Diese ID ist noch nicht in der Tabelle. Du kannst sie jetzt anlegen.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = Color.White.copy(alpha = 0.75f),
             )
 
             Spacer(Modifier.height(14.dp))
@@ -545,7 +549,13 @@ private fun DetectedCard(
                 Button(onClick = onOpen, modifier = Modifier.weight(1f)) {
                     Text(if (spool != null) "Öffnen" else "Neu anlegen")
                 }
-                OutlinedIconButton(onClick = onContinue) {
+                OutlinedIconButton(
+                    onClick = onContinue,
+                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                        contentColor = Color.White,
+                    ),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                ) {
                     Icon(
                         Icons.Default.FilterCenterFocus,
                         contentDescription = "Weiter scannen",
@@ -565,7 +575,7 @@ private fun DetectedCard(
                 }
             }
             TextButton(onClick = onManual) {
-                Text("Andere ID eingeben")
+                Text("Andere ID eingeben", color = Color.White)
             }
         }
     }
@@ -623,6 +633,7 @@ internal fun ManualEntryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         title = { Text("Spool-ID eingeben") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

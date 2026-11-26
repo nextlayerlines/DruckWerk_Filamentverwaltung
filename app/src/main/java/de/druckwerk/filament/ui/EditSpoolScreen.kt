@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -28,8 +30,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -41,6 +41,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -234,7 +236,7 @@ fun EditSpoolScreen(
         Dialog(onDismissRequest = { showCancelDialog = false }) {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 border = BorderStroke(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.error.copy(alpha = 0.5f),
@@ -315,8 +317,12 @@ fun EditSpoolScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = {
                     val titleText = if (isNew) {
                         // Zeigt, in welche Tabelle die neue Spule geschrieben wird.
@@ -374,14 +380,15 @@ fun EditSpoolScreen(
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
-                Column(
-                    modifier = Modifier
-                        .windowInsetsPadding(
-                            WindowInsets.navigationBars.union(WindowInsets.ime),
-                        )
-                        .padding(16.dp),
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars.union(WindowInsets.ime),
+                    )
+                    .padding(16.dp),
+            ) {
                     error?.let {
                         Text(
                             text = it,
@@ -399,7 +406,6 @@ fun EditSpoolScreen(
                     ) {
                         Text(if (isNew) "Spule anlegen" else "Speichern")
                     }
-                }
             }
         },
     ) { padding ->
@@ -713,7 +719,7 @@ fun EditSpoolScreen(
         Dialog(onDismissRequest = {}) {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                tonalElevation = 6.dp,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
                 border = BorderStroke(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
@@ -752,14 +758,11 @@ fun EditSpoolScreen(
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        ),
+        contentPadding = PaddingValues(14.dp),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(

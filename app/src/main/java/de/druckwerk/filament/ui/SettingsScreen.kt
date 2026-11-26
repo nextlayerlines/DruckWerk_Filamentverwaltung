@@ -44,11 +44,8 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -64,6 +61,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -145,8 +143,12 @@ fun SettingsScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = { Text("Einstellungen") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -218,13 +220,11 @@ private fun SettingsEntry(
     subtitle: String,
     onClick: () -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        contentPadding = PaddingValues(0.dp),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -327,6 +327,7 @@ fun TableSettingsScreen(
     prepareProfile?.let { profile ->
         AlertDialog(
             onDismissRequest = { prepareProfile = null },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("Tabelle vorbereiten?") },
             text = {
                 Text(
@@ -358,6 +359,7 @@ fun TableSettingsScreen(
     profileToDelete?.let { profile ->
         AlertDialog(
             onDismissRequest = { profileToDelete = null },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("Tabelle löschen?") },
             text = {
                 Text("„${profile.name}“ wird aus der App entfernt.")
@@ -406,8 +408,12 @@ fun TableSettingsScreen(
     }
 
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = { Text("Tabellen") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -427,11 +433,9 @@ fun TableSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -596,11 +600,9 @@ private fun TableCard(
     onCsv: () -> Unit,
     onClearTest: () -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        contentPadding = PaddingValues(0.dp),
     ) {
         Column {
             Row(
@@ -704,11 +706,9 @@ private fun ReadOnlyTableCard(
     onTest: (url: String) -> Unit,
     onClearTest: () -> Unit,
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        contentPadding = PaddingValues(0.dp),
     ) {
         Column {
             Row(
@@ -838,6 +838,7 @@ private fun AddSheetLinkDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
         title = { Text("Nur-Lese-Link hinzufügen") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -889,30 +890,31 @@ private fun AddSheetLinkDialog(
 @Composable
 private fun TestResultCard(result: String, onClear: () -> Unit) {
     val isError = result.contains("Fehler")
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isError) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            },
-        ),
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = result,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (isError) {
-                    MaterialTheme.colorScheme.onErrorContainer
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassSurface(
+                tint = if (isError) {
+                    MaterialTheme.colorScheme.errorContainer
                 } else {
-                    MaterialTheme.colorScheme.onSecondaryContainer
+                    MaterialTheme.colorScheme.secondaryContainer
                 },
+                tintAlpha = 0.5f,
             )
-            Spacer(Modifier.height(6.dp))
-            OutlinedButton(onClick = onClear) {
-                Text("Ausblenden")
-            }
+            .padding(12.dp),
+    ) {
+        Text(
+            text = result,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isError) {
+                MaterialTheme.colorScheme.onErrorContainer
+            } else {
+                MaterialTheme.colorScheme.onSecondaryContainer
+            },
+        )
+        Spacer(Modifier.height(6.dp))
+        OutlinedButton(onClick = onClear) {
+            Text("Ausblenden")
         }
     }
 }
@@ -1138,13 +1140,7 @@ private fun CsvTableDialog(
             if (!exporting && !loadingExport && !state.importing) onDismiss()
         },
     ) {
-        Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        ) {
+        GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -1261,8 +1257,12 @@ fun AppearanceSettingsScreen(
         ThemeMode.DARK -> true
     }
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
                 title = { Text("Darstellung") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -1280,11 +1280,9 @@ fun AppearanceSettingsScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1314,11 +1312,9 @@ fun AppearanceSettingsScreen(
             }
 
             item {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1336,7 +1332,7 @@ fun AppearanceSettingsScreen(
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ThemeMode.entries.forEach { mode ->
-                                FilterChip(
+                                GlassFilterChip(
                                     selected = themeMode == mode,
                                     onClick = { onThemeModeChange(mode) },
                                     label = {
@@ -1356,11 +1352,9 @@ fun AppearanceSettingsScreen(
             }
 
             item {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1378,7 +1372,7 @@ fun AppearanceSettingsScreen(
                         Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             StartView.entries.forEach { view ->
-                                FilterChip(
+                                GlassFilterChip(
                                     selected = startView == view,
                                     onClick = { onStartViewChange(view) },
                                     label = {
@@ -1397,11 +1391,9 @@ fun AppearanceSettingsScreen(
             }
 
             item {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    ),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
@@ -1471,9 +1463,9 @@ private fun DesignOption(
             .clip(shape)
             .background(
                 if (selected) {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                 } else {
-                    MaterialTheme.colorScheme.surface
+                    MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
                 },
             )
             .border(

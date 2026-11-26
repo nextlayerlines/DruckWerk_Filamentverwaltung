@@ -27,9 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -134,7 +131,7 @@ fun InventorySessionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black),
+            .background(if (readOnly) Color.Transparent else Color.Black),
     ) {
         if (readOnly) {
             ReadOnlyNotice(onBack = onBack)
@@ -287,43 +284,43 @@ private fun ScanHintCard(
     lastSaved: String?,
     onManual: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.62f)),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cameraGlassSurface()
+            .padding(16.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Text(
+            text = "Spule scannen",
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "ID in den Rahmen halten, Messwert eintragen, speichern – " +
+                "danach ist die Kamera direkt für die nächste Spule bereit.",
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (lastSaved != null) {
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = "Spule scannen",
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "ID in den Rahmen halten, Messwert eintragen, speichern – " +
-                    "danach ist die Kamera direkt für die nächste Spule bereit.",
-                color = Color.White.copy(alpha = 0.78f),
+                text = "Zuletzt: $lastSaved",
+                color = Color.White.copy(alpha = 0.88f),
                 style = MaterialTheme.typography.bodySmall,
             )
-            if (lastSaved != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Zuletzt: $lastSaved",
-                    color = Color.White.copy(alpha = 0.88f),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            TextButton(onClick = onManual) {
-                Icon(
-                    Icons.Default.Keyboard,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("ID manuell eingeben", color = Color.White)
-            }
+        }
+        Spacer(Modifier.height(6.dp))
+        TextButton(onClick = onManual) {
+            Icon(
+                Icons.Default.Keyboard,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text("ID manuell eingeben", color = Color.White)
         }
     }
 }
@@ -334,31 +331,32 @@ private fun UnknownIdCard(
     onContinue: () -> Unit,
     onManual: () -> Unit,
 ) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "ID nicht gefunden",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "$id steht nicht in der Tabelle. Bitte die Spule zuerst anlegen " +
-                    "oder eine andere ID scannen.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Button(onClick = onContinue, modifier = Modifier.weight(1f)) {
-                    Text("Weiter scannen")
-                }
-                OutlinedButton(onClick = onManual) {
-                    Text("Andere ID")
-                }
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        tintAlpha = 0.9f,
+    ) {
+        Text(
+            text = "ID nicht gefunden",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "$id steht nicht in der Tabelle. Bitte die Spule zuerst anlegen " +
+                "oder eine andere ID scannen.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(14.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Button(onClick = onContinue, modifier = Modifier.weight(1f)) {
+                Text("Weiter scannen")
+            }
+            OutlinedButton(onClick = onManual) {
+                Text("Andere ID")
             }
         }
     }
@@ -380,81 +378,82 @@ private fun WeightEntryCard(
         spool.spoolWeight?.let { spoolWeight -> (value - spoolWeight).coerceAtLeast(0) }
     }
 
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ColorSwatch(spool.colorHex, size = 38.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${spool.id} · ${spool.displayName}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "Bisher ${formatGrams(spool.measuredWeight)} · " +
-                            "Rest ${formatGrams(spool.remaining)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = measured,
-                onValueChange = { measured = it.filter(Char::isDigit).take(5) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester),
-                label = { Text("Messwert (g)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-
-            Spacer(Modifier.height(8.dp))
-            if (spool.spoolWeight == null) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        tintAlpha = 0.9f,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ColorSwatch(spool.colorHex, size = 38.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    text = "${spool.id} · ${spool.displayName}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            } else {
                 Text(
-                    text = if (newRest != null) {
-                        "Leere Spule ${spool.spoolWeight} g · neuer Rest $newRest g"
-                    } else {
-                        "Leere Spule ${spool.spoolWeight} g"
-                    },
+                    text = "Bisher ${formatGrams(spool.measuredWeight)} · " +
+                        "Rest ${formatGrams(spool.remaining)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
 
-            Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f)) {
-                    Text("Überspringen")
-                }
-                Button(
-                    onClick = { parsed?.let(onSave) },
-                    modifier = Modifier.weight(1f),
-                    enabled = parsed != null && spool.spoolWeight != null,
-                ) {
-                    Text("Speichern")
-                }
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = measured,
+            onValueChange = { measured = it.filter(Char::isDigit).take(5) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+            label = { Text("Messwert (g)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+
+        Spacer(Modifier.height(8.dp))
+        if (spool.spoolWeight == null) {
+            Text(
+                text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else {
+            Text(
+                text = if (newRest != null) {
+                    "Leere Spule ${spool.spoolWeight} g · neuer Rest $newRest g"
+                } else {
+                    "Leere Spule ${spool.spoolWeight} g"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f)) {
+                Text("Überspringen")
             }
-            TextButton(onClick = onManual) {
-                Icon(
-                    Icons.Default.Keyboard,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text("Andere ID")
+            Button(
+                onClick = { parsed?.let(onSave) },
+                modifier = Modifier.weight(1f),
+                enabled = parsed != null && spool.spoolWeight != null,
+            ) {
+                Text("Speichern")
             }
+        }
+        TextButton(onClick = onManual) {
+            Icon(
+                Icons.Default.Keyboard,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text("Andere ID")
         }
     }
 }
@@ -462,9 +461,7 @@ private fun WeightEntryCard(
 @Composable
 private fun ReadOnlyNotice(onBack: () -> Unit) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Column(

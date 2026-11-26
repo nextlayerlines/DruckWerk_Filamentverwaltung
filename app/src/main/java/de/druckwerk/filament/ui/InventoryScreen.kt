@@ -41,8 +41,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.OutlinedIconButton
@@ -145,7 +143,6 @@ fun InventoryScreen(
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
 
     Scaffold(
-        modifier = Modifier.glassBackdrop(),
         containerColor = Color.Transparent,
         floatingActionButtonPosition = FabPosition.Center,
         topBar = {
@@ -597,13 +594,15 @@ private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Uni
 
 @Composable
 private fun SetupCard(onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .glassSurface(
+                tint = MaterialTheme.colorScheme.primaryContainer,
+                tintAlpha = 0.5f,
+            )
+            .padding(20.dp),
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
             Icon(
                 imageVector = Icons.Default.CloudOff,
                 contentDescription = null,
@@ -627,7 +626,6 @@ private fun SetupCard(onSettings: () -> Unit, modifier: Modifier = Modifier) {
             Button(onClick = onSettings) {
                 Text("Jetzt einrichten")
             }
-        }
     }
 }
 

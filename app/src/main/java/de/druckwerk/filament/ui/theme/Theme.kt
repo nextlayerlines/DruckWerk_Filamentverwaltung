@@ -60,9 +60,9 @@ private val PetrolDark = darkColorScheme(
 )
 
 /**
- * Clean Slate & Indigo: Slate-Flächen mit Indigo-Akzent. Tiefe entsteht im
- * Hellmodus über Schatten, im Dunkelmodus über hellere Kartenabstufungen –
- * reines Schwarz kommt nicht vor.
+ * Clean Slate & Indigo: Slate-Flächen mit Indigo-Akzent. Tiefe entsteht über
+ * hellere Kartenabstufungen und die Glas-Lichtkante – reines Schwarz kommt
+ * nicht vor.
  */
 private val SlateLight = lightColorScheme(
     primary = Color(0xFF4F46E5),

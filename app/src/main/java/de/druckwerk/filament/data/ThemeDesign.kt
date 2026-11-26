@@ -18,7 +18,7 @@ enum class ThemeDesign(
     CLEAN_SLATE_INDIGO(
         storageValue = "clean-slate-indigo",
         label = "Clean Slate & Indigo",
-        tagline = "Ruhige Slate-Flächen mit klarem Indigo und sanften Schatten.",
+        tagline = "Ruhige Slate-Flächen mit klarem Indigo und viel Luft.",
     ),
     NATUR(
         storageValue = "natur",

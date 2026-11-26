@@ -50,7 +50,7 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .glassBackdrop(),
         contentAlignment = Alignment.Center,
     ) {
         // Dezenter Farbschein passend zum gewählten Design hinter dem Logo.

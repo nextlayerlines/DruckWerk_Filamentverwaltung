@@ -81,6 +81,7 @@ fun rememberCsvImportAction(
         val warningLines = result.warnings.take(4)
         AlertDialog(
             onDismissRequest = { pending = null },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("CSV importieren") },
             text = {
                 Column {
@@ -138,6 +139,7 @@ fun rememberCsvImportAction(
     problem?.let { message ->
         AlertDialog(
             onDismissRequest = { problem = null },
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("Import nicht möglich") },
             text = { Text(message) },
             confirmButton = {
@@ -149,6 +151,7 @@ fun rememberCsvImportAction(
     if (importing) {
         AlertDialog(
             onDismissRequest = {},
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
             title = { Text("CSV wird importiert …") },
             text = {
                 Column {

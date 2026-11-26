@@ -1,22 +1,28 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -84,35 +90,18 @@ fun glassBorderBrush(strength: Float = 1f): Brush {
 }
 
 /**
- * Halbtransparente Fläche mit Lichtkante und weichem Schatten –
- * der Grundbaustein der Glas-Optik.
+ * Halbtransparente Fläche mit Lichtkante – der Grundbaustein der Glas-Optik.
+ * Bewusst ohne Schlagschatten: Die Tiefe entsteht nur über die helle Kante
+ * und die Transluzenz, in beiden Modi.
  */
 @Composable
 fun Modifier.glassSurface(
     shape: Shape = RoundedCornerShape(22.dp),
     tint: Color = MaterialTheme.colorScheme.surface,
     tintAlpha: Float = 0.55f,
-    elevation: Dp = 8.dp,
 ): Modifier {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val topAlpha = (tintAlpha + 0.12f).coerceAtMost(0.95f)
-    // Im Dunkeln keine Schlagschatten: Die Tiefe entsteht dort nur über die
-    // Lichtkante und die Transluzenz. Im Hellen bleibt ein weicher, getönter
-    // Schatten für die Abhebung vom Hintergrund.
-    val shadowColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-    val shadow = if (dark) {
-        Modifier
-    } else {
-        Modifier.shadow(
-            elevation = elevation,
-            shape = shape,
-            clip = false,
-            ambientColor = shadowColor,
-            spotColor = shadowColor,
-        )
-    }
     return this
-        .then(shadow)
         .clip(shape)
         .background(
             Brush.linearGradient(
@@ -149,4 +138,46 @@ fun GlassFilterChip(
             selectedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.55f),
         ),
     )
+}
+
+/** Glas-Karte mit passender Textfarbe für beliebige Inhalte. */
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(22.dp),
+    tintAlpha: Float = 0.55f,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(
+            modifier = modifier
+                .glassSurface(shape = shape, tintAlpha = tintAlpha)
+                .padding(contentPadding),
+            content = content,
+        )
+    }
+}
+
+/** Glasfläche für Kamera-Screens: dunkel getönt, damit weiße Schrift lesbar bleibt. */
+@Composable
+fun Modifier.cameraGlassSurface(shape: Shape = RoundedCornerShape(22.dp)): Modifier =
+    glassSurface(shape = shape, tint = Color(0xFF0B0F19), tintAlpha = 0.62f)
+
+/** Gemeinsame Glasfläche für Dialoge (halbtransparent mit Lichtkante). */
+@Composable
+fun GlassDialogSurface(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, glassBorderBrush()),
+    ) {
+        Column(content = content)
+    }
 }
