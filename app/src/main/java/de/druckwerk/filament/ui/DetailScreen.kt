@@ -2,6 +2,7 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,6 +55,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -542,7 +546,7 @@ internal fun WeightDialog(
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
     val parsed = measured.trim().toIntOrNull()
-    val check = checkMeasuredWeight(spool, parsed)
+    val full = remember(spool) { expectedFullWeight(spool) }
     val rest = parsed?.let { m ->
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
@@ -617,6 +621,18 @@ internal fun WeightDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
+                    if (full != null) {
+                        Text(
+                            text = if (full.assumed) {
+                                "Volle Spule: ${full.total} g (geschätzt)"
+                            } else {
+                                "Volle Spule: ${full.total} g"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(
@@ -636,28 +652,6 @@ internal fun WeightDialog(
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
                     )
-                }
-                when (val result = check) {
-                    is WeightCheck.Warn -> {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = result.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    WeightCheck.Delete -> {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "0 g – beim Speichern wird gefragt, ob die Spule " +
-                                "gelöscht werden soll.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                    else -> Unit
                 }
                 Spacer(Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -687,55 +681,72 @@ internal fun WeightDialog(
     val action = pendingAction
     if (action != null) {
         val deleting = action is WeightCheck.Delete
+        val accent = if (deleting) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
         Dialog(onDismissRequest = { pendingAction = null }) {
             Surface(
-                shape = MaterialTheme.shapes.large,
-                tonalElevation = 6.dp,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (deleting) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.5f)
-                    } else {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-                    },
-                ),
+                shape = MaterialTheme.shapes.extraLarge,
+                tonalElevation = 8.dp,
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(accent.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (deleting) {
+                                Icons.Default.Delete
+                            } else {
+                                Icons.Default.WarningAmber
+                            },
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         text = if (deleting) "Spule löschen?" else "Messwert prüfen",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.height(10.dp))
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = accent.copy(alpha = 0.10f),
+                    ) {
+                        Text(
+                            text = "${parsed ?: 0} g",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        )
+                    }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = if (deleting) {
-                            "Der Messwert ist 0 g. Soll ${spool.id} " +
-                                "(${spool.displayName}) aus der Tabelle entfernt werden?"
+                            "${spool.id} (${spool.displayName}) wird aus der Tabelle " +
+                                "entfernt. Das kann nicht rückgängig gemacht werden."
                         } else {
                             (action as WeightCheck.Warn).message
                         },
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
-                    if (!deleting) {
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = "Trotzdem speichern?",
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    } else {
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Das kann nicht rückgängig gemacht werden.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
                     Spacer(Modifier.height(20.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(
@@ -759,7 +770,7 @@ internal fun WeightDialog(
                                 ButtonDefaults.buttonColors()
                             },
                         ) {
-                            Text(if (deleting) "Löschen" else "Trotzdem speichern")
+                            Text(if (deleting) "Löschen" else "Speichern")
                         }
                     }
                 }

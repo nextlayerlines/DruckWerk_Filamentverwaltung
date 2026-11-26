@@ -2,6 +2,7 @@ package de.druckwerk.filament.ui
 
 import de.druckwerk.filament.data.Spool
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -41,10 +42,38 @@ class WeightValidationTest {
 
     @Test
     fun `Wert ueber der vollen Spule wird gemeldet`() {
-        // 215 g Leerspule + 1000 g Füllgewicht + 100 g Toleranz = 1315 g
+        // 215 g Leerspule + 1000 g Füllgewicht + 50 g Toleranz = 1265 g
         val noPrevious = spool.copy(measuredWeight = null)
-        assertTrue(checkMeasuredWeight(noPrevious, 1320) is WeightCheck.Warn)
-        assertEquals(WeightCheck.Ok, checkMeasuredWeight(noPrevious, 1315))
+        val result = checkMeasuredWeight(noPrevious, 1266)
+        assertTrue(result is WeightCheck.Warn)
+        assertTrue((result as WeightCheck.Warn).message.contains("vollen Spule"))
+        assertEquals(WeightCheck.Ok, checkMeasuredWeight(noPrevious, 1265))
+    }
+
+    @Test
+    fun `Toleranz ist bei grossen Spulen auf 50 g begrenzt`() {
+        assertEquals(50, weightTolerance(1100))
+        assertEquals(50, weightTolerance(5000))
+        assertEquals(20, weightTolerance(200))
+    }
+
+    @Test
+    fun `ohne Fuellgewicht werden 1000 g angenommen`() {
+        val withoutFill = spool.copy(fillWeight = null, measuredWeight = null)
+        val full = expectedFullWeight(withoutFill)
+        assertEquals(1215, full?.total)
+        assertTrue(full?.assumed == true)
+        assertTrue(checkMeasuredWeight(withoutFill, 1266) is WeightCheck.Warn)
+        assertEquals(WeightCheck.Ok, checkMeasuredWeight(withoutFill, 1265))
+    }
+
+    @Test
+    fun `grosse Spule ohne Fuellgewicht wird nicht falsch gewarnt`() {
+        // Bisheriger Messwert widerlegt die Annahme von 1 kg Füllgewicht.
+        val big = spool.copy(fillWeight = null, measuredWeight = 2200)
+        assertNull(expectedFullWeight(big))
+        assertEquals(WeightCheck.Ok, checkMeasuredWeight(big, 2200))
+        assertTrue(checkMeasuredWeight(big, 2300) is WeightCheck.Warn)
     }
 
     @Test
