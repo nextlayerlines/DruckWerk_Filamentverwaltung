@@ -510,12 +510,13 @@ liest nur `1Dooo` –, läuft als Fallback eine eigene, offline auf dem Gerät
 arbeitende Handschrift-Erkennung: Die Tinte wird in einzelne Zeichen zerlegt,
 dünne waagerechte Striche (etwa der Querstrich einer 7) werden dem Zeichen
 zugeordnet, in dem sie enden, und jedes Zeichen wird mit Ziffern-Vorlagen
-verglichen (Druckbuchstaben, Schreibschrift sowie gezeichnete 7-Varianten –
-auch mit fast senkrechtem Stiel und tiefem Querstrich). Das Ergebnis wird
-direkt gegen die vorhandene Tabelle geprüft; ein festes „ID"-Präfix wird nicht
-vorausgesetzt. Nur IDs, die dort vorkommen, werden gemeldet – so entsteht aus
-einem Fehllesen kein falscher neuer Spool. Es werden keine Daten an einen
-Server geschickt.
+verglichen (Druckbuchstaben, Schreibschrift, gezeichnete 7-Varianten – auch
+mit fast senkrechtem Stiel und tiefem Querstrich – sowie offene
+Handschrift-0en, bei denen der Stift den Kreis nicht ganz schließt). Das
+Ergebnis wird direkt gegen die vorhandene Tabelle geprüft; ein festes
+„ID"-Präfix wird nicht vorausgesetzt. Nur IDs, die dort vorkommen, werden
+gemeldet – so entsteht aus einem Fehllesen kein falscher neuer Spool. Es
+werden keine Daten an einen Server geschickt.
 
 Erkannt werden IDs mit Präfix `ID`, z. B.:
 

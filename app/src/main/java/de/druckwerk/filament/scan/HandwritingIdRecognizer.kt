@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -487,6 +488,31 @@ object HandwritingIdRecognizer {
                 }
             }
         }
+
+        // Handschrift-0: dicke, geschlossene Ovale und offene Ovale mit einer
+        // Lücke oben links – der Stift schließt den Kreis oft nicht ganz.
+        fun addZero(
+            rx: Float,
+            ry: Float,
+            stroke: Float,
+            gapCenter: Float,
+            gapWidth: Float,
+            rotation: Float,
+        ) {
+            val bitmap = renderZero(rx, ry, stroke, gapCenter, gapWidth, rotation)
+            addTemplate(result, 0, normalizeBitmap(bitmap))
+            bitmap.recycle()
+        }
+        addZero(36f, 38f, 10f, 0f, 0f, 0f)
+        addZero(38f, 36f, 10f, 0f, 0f, 0f)
+        addZero(37f, 37f, 8f, 0f, 0f, 0f)
+        for (gapCenter in listOf(225f, 240f)) {
+            for (gapWidth in listOf(30f, 45f)) {
+                for (rotation in listOf(-5f, 0f, 5f)) {
+                    addZero(36f, 38f, 10f, gapCenter, gapWidth, rotation)
+                }
+            }
+        }
         return result
     }
 
@@ -613,6 +639,45 @@ object HandwritingIdRecognizer {
             }
         }
         canvas.drawPath(path, paint)
+        return bitmap
+    }
+
+    /**
+     * Zeichnet eine Handschrift-0 als Oval. [rx]/[ry] sind die Radien und
+     * [stroke] die Strichstärke in Pixeln bei [TEMPLATE_SIZE]. Mit
+     * [gapWidthDeg] > 0 bleibt der Kreis um [gapCenterDeg] offen.
+     */
+    private fun renderZero(
+        rx: Float,
+        ry: Float,
+        stroke: Float,
+        gapCenterDeg: Float,
+        gapWidthDeg: Float,
+        rotationDeg: Float,
+    ): Bitmap {
+        val size = TEMPLATE_SIZE
+        val center = size / 2f
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.WHITE)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            strokeCap = Paint.Cap.ROUND
+        }
+        val rect = RectF(center - rx, center - ry, center + rx, center + ry)
+        canvas.save()
+        canvas.rotate(rotationDeg, center, center)
+        if (gapWidthDeg <= 0f) {
+            canvas.drawOval(rect, paint)
+        } else {
+            // Android zeichnet Winkel im Uhrzeigersinn; die Lücke liegt
+            // zwischen Start- und Endwinkel.
+            val start = gapCenterDeg + gapWidthDeg / 2f
+            canvas.drawArc(rect, start, 360f - gapWidthDeg, false, paint)
+        }
+        canvas.restore()
         return bitmap
     }
 
