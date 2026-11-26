@@ -144,6 +144,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -409,6 +410,7 @@ fun TableSettingsScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -430,7 +432,7 @@ fun TableSettingsScreen(
                 .padding(padding)
                 .imePadding(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 GlassCard(
@@ -464,116 +466,143 @@ fun TableSettingsScreen(
             }
 
             item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Tabellen",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedIconButton(
-                        onClick = onAddProfile,
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
-                        ),
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Neue Tabelle",
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Tabellen",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Verbundene Tabellen für Lager und Standorte. " +
+                                        "Die aktive Tabelle erscheint in der Übersicht.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            OutlinedIconButton(
+                                onClick = onAddProfile,
+                                colors = IconButtonDefaults.outlinedIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                                ),
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Neue Tabelle",
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
 
-            state.profiles.filterNot { it.readOnly }.forEach { profile ->
-                item(key = profile.id) {
-                    TableCard(
-                        profile = profile,
-                        active = profile.id == state.activeProfileId,
-                        expanded = expandedId == profile.id,
-                        canDelete = state.profiles.size > 1,
-                        busy = state.testing || state.preparing,
-                        running = (state.testing || state.preparing) &&
-                            state.testProfileId == profile.id,
-                        testResult = state.testResult
-                            ?.takeIf { state.testProfileId == profile.id },
-                        onToggle = {
-                            expandedId = if (expandedId == profile.id) null else profile.id
-                        },
-                        onSelect = { onSelectProfile(profile.id) },
-                        onDelete = { profileToDelete = profile },
-                        onSave = { name, endpoint, secret ->
-                            onSaveProfile(profile.id, name, endpoint, secret)
-                        },
-                        onTest = { endpoint, secret ->
-                            onTestProfile(profile, endpoint, secret)
-                        },
-                        onPrepare = { prepareProfile = profile },
-                        onCsv = { csvProfile = profile },
-                        onClearTest = onClearTest,
-                    )
+                        state.profiles.filterNot { it.readOnly }.forEach { profile ->
+                            Spacer(Modifier.height(12.dp))
+                            TableCard(
+                                profile = profile,
+                                active = profile.id == state.activeProfileId,
+                                expanded = expandedId == profile.id,
+                                canDelete = state.profiles.size > 1,
+                                busy = state.testing || state.preparing,
+                                running = (state.testing || state.preparing) &&
+                                    state.testProfileId == profile.id,
+                                testResult = state.testResult
+                                    ?.takeIf { state.testProfileId == profile.id },
+                                onToggle = {
+                                    expandedId = if (expandedId == profile.id) null else profile.id
+                                },
+                                onSelect = { onSelectProfile(profile.id) },
+                                onDelete = { profileToDelete = profile },
+                                onSave = { name, endpoint, secret ->
+                                    onSaveProfile(profile.id, name, endpoint, secret)
+                                },
+                                onTest = { endpoint, secret ->
+                                    onTestProfile(profile, endpoint, secret)
+                                },
+                                onPrepare = { prepareProfile = profile },
+                                onCsv = { csvProfile = profile },
+                                onClearTest = onClearTest,
+                            )
+                        }
+                    }
                 }
             }
 
             item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 8.dp),
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
                 ) {
-                    Text(
-                        text = "Nur-Lese-Links",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedIconButton(
-                        onClick = { showAddSheet = true },
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
-                        ),
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Nur-Lese-Link hinzufügen",
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-            }
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Nur-Lese-Links",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Schreibgeschützte Ansichten zum Teilen. " +
+                                        "Sie lassen sich nur lesen und nicht bearbeiten.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            OutlinedIconButton(
+                                onClick = { showAddSheet = true },
+                                colors = IconButtonDefaults.outlinedIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.35f),
+                                ),
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Nur-Lese-Link hinzufügen",
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
 
-            state.profiles.filter { it.readOnly }.forEach { profile ->
-                item(key = profile.id) {
-                    ReadOnlyTableCard(
-                        profile = profile,
-                        active = profile.id == state.activeProfileId,
-                        expanded = expandedId == profile.id,
-                        canDelete = state.profiles.size > 1,
-                        busy = state.testing || state.preparing,
-                        running = state.testing && state.testProfileId == profile.id,
-                        testResult = state.testResult
-                            ?.takeIf { state.testProfileId == profile.id },
-                        onToggle = {
-                            expandedId = if (expandedId == profile.id) null else profile.id
-                        },
-                        onSelect = { onSelectProfile(profile.id) },
-                        onDelete = { profileToDelete = profile },
-                        onSave = { name, url ->
-                            onUpdateSheetProfile(profile.id, name, url)
-                        },
-                        onTest = { url -> onTestSheetProfile(profile, url) },
-                        onClearTest = onClearTest,
-                    )
+                        state.profiles.filter { it.readOnly }.forEach { profile ->
+                            Spacer(Modifier.height(12.dp))
+                            ReadOnlyTableCard(
+                                profile = profile,
+                                active = profile.id == state.activeProfileId,
+                                expanded = expandedId == profile.id,
+                                canDelete = state.profiles.size > 1,
+                                busy = state.testing || state.preparing,
+                                running = state.testing && state.testProfileId == profile.id,
+                                testResult = state.testResult
+                                    ?.takeIf { state.testProfileId == profile.id },
+                                onToggle = {
+                                    expandedId = if (expandedId == profile.id) null else profile.id
+                                },
+                                onSelect = { onSelectProfile(profile.id) },
+                                onDelete = { profileToDelete = profile },
+                                onSave = { name, url ->
+                                    onUpdateSheetProfile(profile.id, name, url)
+                                },
+                                onTest = { url -> onTestSheetProfile(profile, url) },
+                                onClearTest = onClearTest,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1258,6 +1287,7 @@ fun AppearanceSettingsScreen(
     }
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(

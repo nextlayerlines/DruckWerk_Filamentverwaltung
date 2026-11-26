@@ -144,6 +144,7 @@ fun InventoryScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         floatingActionButtonPosition = FabPosition.Center,
         topBar = {
             TopAppBar(
