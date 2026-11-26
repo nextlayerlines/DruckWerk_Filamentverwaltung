@@ -49,12 +49,50 @@ class LowStockTest {
 
     @Test
     fun `Einkaufsliste nennt die leerste Spule zuerst`() {
-        val fifty = spool.copy(id = "ID0001", measuredWeight = 250)
-        val twenty = spool.copy(id = "ID0002", measuredWeight = 220)
+        val fifty = spool.copy(id = "ID0001", color = "Weiß", measuredWeight = 250)
+        val twenty = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
         val text = shoppingListText(listOf(fifty, twenty))
         assertTrue(text.startsWith("Filament nachbestellen:"))
         assertTrue(text.contains("20 g Rest (ID0002)"))
         assertTrue(text.indexOf("ID0002") < text.indexOf("ID0001"))
+    }
+
+    @Test
+    fun `Einkaufsliste ueberspringt Sorten mit Restbestand`() {
+        val low = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
+        val full = spool.copy(id = "ID0005", color = "Schwarz", measuredWeight = 900)
+        val text = shoppingListText(listOf(low), allSpools = listOf(low, full))
+        assertEquals("Filament nachbestellen:", text)
+    }
+
+    @Test
+    fun `Einkaufsliste nennt identische Sorten nur einmal`() {
+        val emptier = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
+        val other = spool.copy(id = "ID0008", color = "Schwarz", measuredWeight = 300)
+        val text = shoppingListText(listOf(emptier, other))
+        assertTrue(text.contains("20 g Rest (ID0002)"))
+        assertFalse(text.contains("ID0008"))
+    }
+
+    @Test
+    fun `Einkaufsliste ignoriert Sorten mit unbekanntem Rest nicht`() {
+        val low = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
+        val unknown = spool.copy(
+            id = "ID0009",
+            color = "Schwarz",
+            measuredWeight = null,
+            remainingWeight = null,
+        )
+        val text = shoppingListText(listOf(low), allSpools = listOf(low, unknown))
+        assertTrue(text.contains("20 g Rest (ID0002)"))
+    }
+
+    @Test
+    fun `Einkaufsliste vergleicht Sorten ohne Ruecksicht auf Grossschreibung`() {
+        val low = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
+        val full = spool.copy(id = "ID0005", color = " schwarz ", measuredWeight = 900)
+        val text = shoppingListText(listOf(low), allSpools = listOf(low, full))
+        assertEquals("Filament nachbestellen:", text)
     }
 
     @Test

@@ -141,6 +141,11 @@ fun InventoryScreen(
     }
     val totalRemaining = filtered.sumOf { it.remaining ?: 0 }
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
+    // Für die Einkaufsliste zählt der gesamte Bestand: Gibt es dieselbe Sorte
+    // noch mit Rest, muss sie nicht nachbestellt werden.
+    val shopping = remember(filtered, state.spools) {
+        shoppingListSpools(filtered, state.spools)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -336,7 +341,7 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (lowActive && filtered.isNotEmpty()) {
+                if (lowActive && shopping.isNotEmpty()) {
                     OutlinedIconButton(
                         onClick = {
                             val clipboard = context.getSystemService(
@@ -345,7 +350,7 @@ fun InventoryScreen(
                             clipboard.setPrimaryClip(
                                 ClipData.newPlainText(
                                     "Einkaufsliste",
-                                    shoppingListText(filtered),
+                                    shoppingListText(shopping),
                                 ),
                             )
                             onMessage("Einkaufsliste kopiert")

@@ -25,12 +25,45 @@ fun Spool.isLowStock(threshold: Double = LOW_STOCK_RATIO): Boolean {
 }
 
 /**
- * Einkaufsliste als Text: eine Zeile je Spule, die am wenigsten gefüllte
+ * Spulen für die Einkaufsliste: die am wenigsten gefüllte zuerst. Gibt es
+ * dieselbe Sorte (Material + Farbe) noch als Spule mit Restbestand über der
+ * Fast-leer-Grenze, wird sie nicht nachbestellt. Mehrere fast leere Spulen
+ * derselben Sorte erscheinen nur einmal.
+ *
+ * [allSpools] ist der gesamte Bestand – auch wenn [spools] gefiltert ist.
+ */
+fun shoppingListSpools(
+    spools: List<Spool>,
+    allSpools: List<Spool> = spools,
+): List<Spool> = spools
+    .groupBy { it.filamentKey() ?: "id:${it.id}" }
+    .values
+    .mapNotNull { group ->
+        val key = group.first().filamentKey()
+        val stillAvailable = key != null && allSpools.any { other ->
+            other.filamentKey() == key &&
+                (other.restRatio() ?: 0.0) > LOW_STOCK_RATIO
+        }
+        if (stillAvailable) null else group.minByOrNull { it.remaining ?: Int.MAX_VALUE }
+    }
+    .sortedBy { it.remaining ?: Int.MAX_VALUE }
+
+/** Gleiche Sorte, unabhängig von Spulen-ID; null wenn Material oder Farbe fehlt. */
+private fun Spool.filamentKey(): String? {
+    if (material.isBlank() || color.isBlank()) return null
+    return "${material.trim().lowercase()}|${color.trim().lowercase()}"
+}
+
+/**
+ * Einkaufsliste als Text: eine Zeile je Sorte, die am wenigsten gefüllte
  * zuerst – direkt zum Kopieren oder Weitergeben. Darunter steht eingerückt,
  * was zum Nachbestellen hilft; leere Angaben werden ausgelassen.
  */
-fun shoppingListText(spools: List<Spool>): String {
-    val sorted = spools.sortedBy { it.remaining ?: Int.MAX_VALUE }
+fun shoppingListText(
+    spools: List<Spool>,
+    allSpools: List<Spool> = spools,
+): String {
+    val sorted = shoppingListSpools(spools, allSpools)
     return buildString {
         append("Filament nachbestellen:")
         sorted.forEach { spool ->
