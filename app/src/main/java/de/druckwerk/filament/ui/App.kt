@@ -125,15 +125,10 @@ fun App(
                     onSettings = { navController.navigate("settings") },
                     onManageTables = { navController.navigate("settings/tables") },
                     onSelectProfile = vm::selectProfile,
-                    onSaveWeight = { id, measured, location, shelf, compartment ->
+                    onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
-                            mapOf(
-                                "measuredWeight" to measured,
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
+                            weightFields(measured, location, shelf, compartment, spoolWeight),
                         )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
@@ -195,15 +190,10 @@ fun App(
                     onBack = { backToOverview() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
-                    onSaveWeight = { measured, location, shelf, compartment ->
+                    onSaveWeight = { measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
-                            mapOf(
-                                "measuredWeight" to measured,
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
+                            weightFields(measured, location, shelf, compartment, spoolWeight),
                         )
                     },
                     onSaveLocation = { location, shelf, compartment ->
@@ -342,15 +332,10 @@ fun App(
                     spools = state.spools,
                     readOnly = state.readOnly,
                     onBack = { navController.popBackStack() },
-                    onSaveWeight = { id, measured, location, shelf, compartment ->
+                    onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
-                            mapOf(
-                                "measuredWeight" to measured,
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
+                            weightFields(measured, location, shelf, compartment, spoolWeight),
                         )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
@@ -417,4 +402,22 @@ fun App(
             LoadingOverlay()
         }
     }
+}
+
+/**
+ * Felder für einen Messwert-Update. Das Leerspulengewicht wird nur gesetzt,
+ * wenn es erfasst wurde – sonst bleibt der bisherige Wert erhalten.
+ */
+private fun weightFields(
+    measured: String,
+    location: String,
+    shelf: String,
+    compartment: String,
+    spoolWeight: String,
+): Map<String, String> = buildMap {
+    put("measuredWeight", measured)
+    put("location", location)
+    put("shelf", shelf)
+    put("compartment", compartment)
+    if (spoolWeight.isNotBlank()) put("spoolWeight", spoolWeight)
 }

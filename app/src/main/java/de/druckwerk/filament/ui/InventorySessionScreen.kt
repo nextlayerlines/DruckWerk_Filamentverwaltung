@@ -72,7 +72,14 @@ fun InventorySessionScreen(
     spools: List<Spool>,
     readOnly: Boolean,
     onBack: () -> Unit,
-    onSaveWeight: (id: String, measured: String, location: String, shelf: String, compartment: String) -> Unit,
+    onSaveWeight: (
+        id: String,
+        measured: String,
+        location: String,
+        shelf: String,
+        compartment: String,
+        spoolWeight: String,
+    ) -> Unit,
     onDeleteSpool: (id: String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -130,10 +137,24 @@ fun InventorySessionScreen(
         location: String,
         shelf: String,
         compartment: String,
+        spoolWeight: String,
     ) {
-        onSaveWeight(spool.id, measured.toString(), location, shelf, compartment)
+        onSaveWeight(
+            spool.id,
+            measured.toString(),
+            location,
+            shelf,
+            compartment,
+            spoolWeight,
+        )
         savedIds = savedIds + spool.id
-        val rest = spool.spoolWeight?.let { (measured - it).coerceAtLeast(0) }
+        val enteredSpool = spoolWeight.trim().toIntOrNull()
+        val effectiveSpool = when {
+            enteredSpool != null -> enteredSpool
+            spool.spoolWeight == 0 -> 0
+            else -> spool.spoolWeight
+        }
+        val rest = effectiveSpool?.let { (measured - it).coerceAtLeast(0) }
         lastSaved = buildString {
             append(spool.id)
             if (rest != null) append(" · $rest g Rest")
@@ -229,11 +250,25 @@ fun InventorySessionScreen(
                         knownLocations = knownLocations,
                         knownShelves = knownShelves,
                         knownCompartments = knownCompartments,
-                        onSave = { measured, location, shelf, compartment ->
-                            val check = checkMeasuredWeight(spool, measured)
+                        onSave = { measured, location, shelf, compartment, spoolWeight ->
+                            val checkSpool = if (spool.spoolWeight == 0) {
+                                spoolWeight.trim().toIntOrNull()
+                                    ?.let { spool.copy(spoolWeight = it) }
+                                    ?: spool
+                            } else {
+                                spool
+                            }
+                            val check = checkMeasuredWeight(checkSpool, measured)
                             when (check) {
                                 WeightCheck.Ok ->
-                                    save(spool, measured, location, shelf, compartment)
+                                    save(
+                                        spool,
+                                        measured,
+                                        location,
+                                        shelf,
+                                        compartment,
+                                        spoolWeight,
+                                    )
                                 WeightCheck.Empty -> Unit
                                 else -> pending = PendingCheck(
                                     measured,
@@ -241,6 +276,7 @@ fun InventorySessionScreen(
                                     location,
                                     shelf,
                                     compartment,
+                                    spoolWeight,
                                 )
                             }
                         },
@@ -300,6 +336,7 @@ fun InventorySessionScreen(
                         check.location,
                         check.shelf,
                         check.compartment,
+                        check.spoolWeight,
                     )
                 }
             },
@@ -313,6 +350,7 @@ private data class PendingCheck(
     val location: String,
     val shelf: String,
     val compartment: String,
+    val spoolWeight: String,
 )
 
 @Composable
@@ -405,11 +443,20 @@ private fun WeightEntryCard(
     knownLocations: List<String>,
     knownShelves: List<String>,
     knownCompartments: List<String>,
-    onSave: (measured: Int, location: String, shelf: String, compartment: String) -> Unit,
+    onSave: (
+        measured: Int,
+        location: String,
+        shelf: String,
+        compartment: String,
+        spoolWeight: String,
+    ) -> Unit,
     onSkip: () -> Unit,
     onManual: () -> Unit,
 ) {
     var measured by remember(spool.id) { mutableStateOf("") }
+    // Bei einem Refill (Leerspule 0 g) wird das Gewicht der Leerspule, auf die
+    // das Filament beim Anbruch gesetzt wird, zusätzlich erfasst.
+    var emptySpool by remember(spool.id) { mutableStateOf("") }
     var location by remember(spool.id) { mutableStateOf(spool.location) }
     var shelf by remember(spool.id) { mutableStateOf(spool.shelf) }
     var compartment by remember(spool.id) { mutableStateOf(spool.compartment) }
@@ -417,9 +464,12 @@ private fun WeightEntryCard(
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(spool.id) { focusRequester.requestFocus() }
 
+    val isRefill = spool.spoolWeight == 0
+    val enteredSpool = emptySpool.trim().toIntOrNull()
     val parsed = measured.trim().toIntOrNull()
+    val effectiveSpool = if (isRefill) enteredSpool ?: 0 else spool.spoolWeight
     val newRest = parsed?.let { value ->
-        spool.spoolWeight?.let { spoolWeight -> (value - spoolWeight).coerceAtLeast(0) }
+        effectiveSpool?.let { spoolWeight -> (value - spoolWeight).coerceAtLeast(0) }
     }
 
     fun placeLine(): String = listOfNotNull(
@@ -464,6 +514,18 @@ private fun WeightEntryCard(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
 
+        if (isRefill) {
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = emptySpool,
+                onValueChange = { emptySpool = it.filter(Char::isDigit).take(5) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Leerspule (g) hinzufügen") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+
         Spacer(Modifier.height(8.dp))
         if (spool.spoolWeight == null) {
             Text(
@@ -472,10 +534,10 @@ private fun WeightEntryCard(
                 color = MaterialTheme.colorScheme.error,
             )
         } else {
-            val spoolLabel = if (spool.spoolWeight == 0) {
-                "Refill (ohne Spule)"
-            } else {
-                "Leere Spule ${spool.spoolWeight} g"
+            val spoolLabel = when {
+                isRefill && enteredSpool != null -> "Leerspule $enteredSpool g"
+                isRefill -> "Refill (ohne Spule)"
+                else -> "Leere Spule ${spool.spoolWeight} g"
             }
             Text(
                 text = if (newRest != null) {
@@ -553,6 +615,7 @@ private fun WeightEntryCard(
                             location.trim(),
                             shelf.trim(),
                             compartment.trim(),
+                            if (isRefill) emptySpool.trim() else "",
                         )
                     }
                 },

@@ -74,7 +74,13 @@ fun DetailScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
-    onSaveWeight: (measured: String, location: String, shelf: String, compartment: String) -> Unit,
+    onSaveWeight: (
+        measured: String,
+        location: String,
+        shelf: String,
+        compartment: String,
+        spoolWeight: String,
+    ) -> Unit,
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onCopy: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -161,8 +167,8 @@ fun DetailScreen(
             knownShelves = knownShelves,
             knownCompartments = knownCompartments,
             onDismiss = { showWeightDialog = false },
-            onSave = { measured, location, shelf, compartment ->
-                onSaveWeight(measured, location, shelf, compartment)
+            onSave = { measured, location, shelf, compartment, spoolWeight ->
+                onSaveWeight(measured, location, shelf, compartment, spoolWeight)
                 showWeightDialog = false
             },
             onDelete = {
@@ -556,20 +562,43 @@ internal fun WeightDialog(
     knownShelves: List<String> = emptyList(),
     knownCompartments: List<String> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (measured: String, location: String, shelf: String, compartment: String) -> Unit,
+    onSave: (
+        measured: String,
+        location: String,
+        shelf: String,
+        compartment: String,
+        spoolWeight: String,
+    ) -> Unit,
     onDelete: () -> Unit = {},
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
     var measuredFocused by remember { mutableStateOf(false) }
+    // Bei einem Refill (Leerspule 0 g) wird das Gewicht der Leerspule, auf die
+    // das Filament beim Anbruch gesetzt wird, zusätzlich erfasst.
+    var emptySpool by remember {
+        mutableStateOf(
+            spool.spoolWeight?.takeIf { it > 0 }?.toString().orEmpty(),
+        )
+    }
     var location by remember { mutableStateOf(spool.location) }
     var shelf by remember { mutableStateOf(spool.shelf) }
     var compartment by remember { mutableStateOf(spool.compartment) }
     var editLocation by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
+    val isRefill = spool.spoolWeight == 0
+    val enteredSpool = emptySpool.trim().toIntOrNull()
     val parsed = measured.trim().toIntOrNull()
+    val effectiveSpoolWeight = if (isRefill) enteredSpool ?: 0 else spool.spoolWeight
     val rest = parsed?.let { m ->
-        spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
+        effectiveSpoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
+    }
+    // Für die Plausibilitätsprüfung zählt bei einem Refill das eingegebene
+    // Leerspulengewicht, damit die volle Spule richtig berechnet wird.
+    val checkSpool = if (isRefill && enteredSpool != null) {
+        spool.copy(spoolWeight = enteredSpool)
+    } else {
+        spool
     }
 
     fun placeLine(): String = listOfNotNull(
@@ -584,6 +613,7 @@ internal fun WeightDialog(
             location.trim(),
             shelf.trim(),
             compartment.trim(),
+            if (isRefill) emptySpool.trim() else "",
         )
     }
 
@@ -641,6 +671,17 @@ internal fun WeightDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                if (isRefill) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = emptySpool,
+                        onValueChange = { emptySpool = it.filter(Char::isDigit) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Leerspule (g) hinzufügen") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 if (spool.spoolWeight == null) {
                     Text(
@@ -654,10 +695,10 @@ internal fun WeightDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else {
-                    val spoolLabel = if (spool.spoolWeight == 0) {
-                        "Refill (ohne Spule)"
-                    } else {
-                        "Leere Spule ${spool.spoolWeight} g"
+                    val spoolLabel = when {
+                        isRefill && enteredSpool != null -> "Leerspule $enteredSpool g"
+                        isRefill -> "Refill (ohne Spule)"
+                        else -> "Leere Spule ${spool.spoolWeight} g"
                     }
                     Text(
                         text = if (rest != null) {
@@ -738,7 +779,7 @@ internal fun WeightDialog(
                     }
                     Button(
                         onClick = {
-                            when (val result = checkMeasuredWeight(spool, parsed)) {
+                            when (val result = checkMeasuredWeight(checkSpool, parsed)) {
                                 WeightCheck.Delete, is WeightCheck.Warn ->
                                     pendingAction = result
                                 else -> save()
@@ -756,7 +797,7 @@ internal fun WeightDialog(
     val action = pendingAction
     if (action != null) {
         WeightCheckDialog(
-            spool = spool,
+            spool = checkSpool,
             measured = parsed ?: 0,
             action = action,
             onDismiss = { pendingAction = null },
