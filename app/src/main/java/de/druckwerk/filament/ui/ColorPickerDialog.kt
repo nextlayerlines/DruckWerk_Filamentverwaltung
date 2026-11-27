@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -89,7 +90,7 @@ fun ColorPickerDialog(
         GlassDialogSurface {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 620.dp)
+                    .heightIn(max = 700.dp)
                     .padding(horizontal = 22.dp, vertical = 20.dp),
             ) {
                 Text(
@@ -99,7 +100,7 @@ fun ColorPickerDialog(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
                 Column(
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -108,7 +109,7 @@ fun ColorPickerDialog(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(48.dp)
                             .clip(CircleShape)
                             .background(selected)
                             .border(
@@ -132,13 +133,13 @@ fun ColorPickerDialog(
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Sättigung (x) und Helligkeit (y)
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(170.dp)
+                        .height(150.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .pointerInput(Unit) {
                             awaitEachGesture {
@@ -187,14 +188,14 @@ fun ColorPickerDialog(
                     )
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Farbton
                 Canvas(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(26.dp)
-                        .clip(RoundedCornerShape(13.dp))
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
@@ -242,20 +243,24 @@ fun ColorPickerDialog(
                     )
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Text(
                     text = "Schnellauswahl",
                     style = MaterialTheme.typography.labelLarge,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 filamentPresets.chunked(6).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         row.forEach { (name, hex) ->
                             val preset = parseHexColor(hex) ?: Color.Gray
                             Box(
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .weight(1f)
+                                    .aspectRatio(1f)
                                     .clip(CircleShape)
                                     .background(preset)
                                     .border(
@@ -273,11 +278,14 @@ fun ColorPickerDialog(
                                     },
                             )
                         }
+                        repeat(6 - row.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                     Spacer(Modifier.height(6.dp))
                 }
 
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
 
                 OutlinedTextField(
                     value = hexInput,
@@ -292,12 +300,12 @@ fun ColorPickerDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Hex-Wert") },
+                    placeholder = { Text("z. B. #F8DE00") },
                     singleLine = true,
-                    supportingText = { Text("z. B. #F8DE00") },
                 )
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
