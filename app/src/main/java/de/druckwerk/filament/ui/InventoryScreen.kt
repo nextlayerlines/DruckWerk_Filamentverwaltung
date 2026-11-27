@@ -1,8 +1,5 @@
 package de.druckwerk.filament.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
@@ -37,9 +34,9 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -93,7 +90,6 @@ fun InventoryScreen(
     onSaveWeight: (String, String, String, String, String, String) -> Unit =
         { _, _, _, _, _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
-    onMessage: (String) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
 ) {
@@ -339,35 +335,6 @@ fun InventoryScreen(
                 if (lowActive && shopping.isNotEmpty()) {
                     OutlinedIconButton(
                         onClick = {
-                            val clipboard = context.getSystemService(
-                                Context.CLIPBOARD_SERVICE,
-                            ) as ClipboardManager
-                            clipboard.setPrimaryClip(
-                                ClipData.newPlainText(
-                                    "Einkaufsliste",
-                                    shoppingListText(shopping),
-                                ),
-                            )
-                            onMessage("Einkaufsliste kopiert")
-                        },
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
-                        ),
-                    ) {
-                        Icon(
-                            Icons.Default.ContentCopy,
-                            contentDescription = "Einkaufsliste kopieren",
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedIconButton(
-                        onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
@@ -387,7 +354,7 @@ fun InventoryScreen(
                         ),
                     ) {
                         Icon(
-                            Icons.Default.Share,
+                            Icons.Default.IosShare,
                             contentDescription = "Einkaufsliste teilen",
                             modifier = Modifier.size(22.dp),
                         )

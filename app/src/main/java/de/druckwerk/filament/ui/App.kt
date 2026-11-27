@@ -132,7 +132,6 @@ fun App(
                         )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
-                    onMessage = vm::showMessage,
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
                 )
