@@ -26,12 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,7 +80,6 @@ fun ColorPickerDialog(
     var hue by remember { mutableFloatStateOf(initialHsv[0]) }
     var saturation by remember { mutableFloatStateOf(initialHsv[1]) }
     var brightness by remember { mutableFloatStateOf(initialHsv[2]) }
-    var hexInput by remember { mutableStateOf(initial.toHex()) }
 
     val selected = Color.hsv(hue, saturation, brightness)
 
@@ -148,7 +145,6 @@ fun ColorPickerDialog(
                                 fun apply(position: Offset) {
                                     saturation = (position.x / size.width.toFloat()).coerceIn(0f, 1f)
                                     brightness = (1f - position.y / size.height.toFloat()).coerceIn(0f, 1f)
-                                    hexInput = Color.hsv(hue, saturation, brightness).toHex()
                                 }
 
                                 apply(down.position)
@@ -203,7 +199,6 @@ fun ColorPickerDialog(
                                 fun apply(position: Offset) {
                                     hue = (position.x / size.width.toFloat() * 360f)
                                         .coerceIn(0f, 359.99f)
-                                    hexInput = Color.hsv(hue, saturation, brightness).toHex()
                                 }
 
                                 apply(down.position)
@@ -250,10 +245,10 @@ fun ColorPickerDialog(
                     style = MaterialTheme.typography.labelLarge,
                 )
                 Spacer(Modifier.height(6.dp))
-                filamentPresets.chunked(6).forEach { row ->
+                filamentPresets.chunked(8).forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         row.forEach { (name, hex) ->
                             val preset = parseHexColor(hex) ?: Color.Gray
@@ -274,35 +269,15 @@ fun ColorPickerDialog(
                                         hue = hsv[0]
                                         saturation = hsv[1]
                                         brightness = hsv[2]
-                                        hexInput = preset.toHex()
                                     },
                             )
                         }
-                        repeat(6 - row.size) {
+                        repeat(8 - row.size) {
                             Spacer(Modifier.weight(1f))
                         }
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                 }
-
-                Spacer(Modifier.height(2.dp))
-
-                OutlinedTextField(
-                    value = hexInput,
-                    onValueChange = { text ->
-                        hexInput = text.uppercase()
-                        parseHexColor(text)?.let { color ->
-                            val hsv = color.toHsv()
-                            hue = hsv[0]
-                            saturation = hsv[1]
-                            brightness = hsv[2]
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Hex-Wert") },
-                    placeholder = { Text("z. B. #F8DE00") },
-                    singleLine = true,
-                )
                 }
 
                 Spacer(Modifier.height(14.dp))
