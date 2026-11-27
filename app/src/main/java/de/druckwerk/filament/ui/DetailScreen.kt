@@ -2,7 +2,6 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -59,12 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -489,8 +483,7 @@ private fun DetailContent(
 }
 
 /**
- * Große Farbkachel der Detailansicht: Spulenfarbe als gerundetes Quadrat mit
- * einer kleinen Spulen-Marke in Kontrastfarbe oben links.
+ * Große Farbkachel der Detailansicht: Spulenfarbe als gerundetes Quadrat.
  */
 @Composable
 private fun SpoolColorTile(
@@ -500,11 +493,6 @@ private fun SpoolColorTile(
 ) {
     val color = parseHexColor(hex)
     val shape = RoundedCornerShape(16.dp)
-    val markColor = when {
-        color == null -> MaterialTheme.colorScheme.onSurfaceVariant
-        color.luminance() > 0.55f -> Color.Black.copy(alpha = 0.68f)
-        else -> Color.White.copy(alpha = 0.9f)
-    }
     Box(
         modifier = modifier
             .size(size)
@@ -515,40 +503,7 @@ private fun SpoolColorTile(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 shape = shape,
             ),
-    ) {
-        SpoolMark(
-            color = markColor,
-            modifier = Modifier
-                .padding(9.dp)
-                .size(size * 0.38f),
-        )
-    }
-}
-
-/** Schlichte Spulen-Marke: zwei Ringe mit ablaufendem Filament. */
-@Composable
-private fun SpoolMark(color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.10f
-        val radius = size.minDimension * 0.31f
-        val center = Offset(size.width * 0.55f, size.height * 0.55f)
-        drawCircle(color, radius = radius, center = center, style = Stroke(width = stroke))
-        drawCircle(
-            color,
-            radius = radius * 0.42f,
-            center = center,
-            style = Stroke(width = stroke),
-        )
-        drawArc(
-            color = color,
-            startAngle = 120f,
-            sweepAngle = 95f,
-            useCenter = false,
-            topLeft = Offset(center.x - radius * 1.28f, center.y - radius * 1.28f),
-            size = Size(radius * 2.56f, radius * 2.56f),
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
-    }
+    )
 }
 
 /**
