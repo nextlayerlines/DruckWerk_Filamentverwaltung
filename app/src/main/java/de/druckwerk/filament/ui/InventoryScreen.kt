@@ -127,18 +127,7 @@ fun InventoryScreen(
         state.spools.filter { spool ->
             val matchesMaterial = materialFilter == null ||
                 spool.material.equals(materialFilter, ignoreCase = true)
-            val matchesQuery = query.isBlank() || listOf(
-                spool.id,
-                spool.material,
-                spool.manufacturer,
-                spool.color,
-                colorSearchText(spool.color),
-                spool.articleNumber,
-                spool.location,
-                spool.shelf,
-                spool.compartment,
-                spool.note,
-            ).any { it.contains(query, ignoreCase = true) }
+            val matchesQuery = spool.matchesQuery(query)
             val matchesLow = !lowActive || spool.isLowStock()
             matchesMaterial && matchesQuery && matchesLow
         }
