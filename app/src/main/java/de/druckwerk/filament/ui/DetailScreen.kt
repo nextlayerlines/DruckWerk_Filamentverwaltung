@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -92,6 +94,7 @@ fun DetailScreen(
     ) -> Unit,
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onCopy: (String) -> Unit = {},
+    onNavigate: (String) -> Unit = {},
     onDelete: () -> Unit,
     onCreateMissing: () -> Unit,
 ) {
@@ -104,6 +107,9 @@ fun DetailScreen(
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
+    val paging = remember(spools, spool?.id) {
+        pagingFor(spools, spool?.id.orEmpty())
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -159,6 +165,8 @@ fun DetailScreen(
             DetailContent(
                 spool = spool,
                 readOnly = readOnly,
+                paging = paging,
+                onNavigate = onNavigate,
                 onWeightClick = { showWeightDialog = true },
                 onLocationClick = { showLocationDialog = true },
                 onEdit = onEdit,
@@ -279,6 +287,8 @@ fun DetailScreen(
 private fun DetailContent(
     spool: Spool,
     readOnly: Boolean,
+    paging: SpoolPaging,
+    onNavigate: (String) -> Unit,
     onWeightClick: () -> Unit,
     onLocationClick: () -> Unit,
     onEdit: () -> Unit,
@@ -293,8 +303,24 @@ private fun DetailContent(
         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
     )
     var showColorView by remember { mutableStateOf(false) }
+    val swipe = Modifier.pointerInput(spool.id) {
+        var drag = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { drag = 0f },
+            onHorizontalDrag = { _, amount -> drag += amount },
+            onDragEnd = {
+                val threshold = 72.dp.toPx()
+                when {
+                    drag <= -threshold -> paging.next?.let { onNavigate(it.id) }
+                    drag >= threshold -> paging.previous?.let { onNavigate(it.id) }
+                }
+                drag = 0f
+            },
+            onDragCancel = { drag = 0f },
+        )
+    }
     LazyColumn(
-        modifier = modifier,
+        modifier = modifier.then(swipe),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -362,6 +388,18 @@ private fun DetailContent(
                         )
                     }
                 }
+            }
+        }
+
+        if (paging.total > 1) {
+            item {
+                Text(
+                    text = "${paging.position} von ${paging.total}",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
 

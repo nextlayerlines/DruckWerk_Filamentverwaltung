@@ -14,6 +14,13 @@ val local = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Release-Signatur optional aus keystore.properties (nicht in Git).
+val signing = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseSigning = signing.getProperty("storeFile") != null
+
 android {
     namespace = "de.druckwerk.filament"
     compileSdk = 35
@@ -28,9 +35,23 @@ android {
         buildConfigField("String", "SECRET", "\"${local.getProperty("secret", "")}\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

@@ -212,6 +212,11 @@ fun App(
                                 "&copy=${Uri.encode(id)}",
                         )
                     },
+                    onNavigate = { nextId ->
+                        navController.navigate("detail/${Uri.encode(nextId)}") {
+                            popUpTo(entry.destination.id) { inclusive = true }
+                        }
+                    },
                     onDelete = {
                         // Sofort zurück zur Übersicht; Fehler beim Löschen
                         // werden dort als Meldung angezeigt.

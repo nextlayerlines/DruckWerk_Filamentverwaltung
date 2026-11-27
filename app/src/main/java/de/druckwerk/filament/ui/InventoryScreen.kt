@@ -3,6 +3,7 @@ package de.druckwerk.filament.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -360,6 +362,33 @@ fun InventoryScreen(
                         Icon(
                             Icons.Default.ContentCopy,
                             contentDescription = "Einkaufsliste kopieren",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedIconButton(
+                        onClick = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
+                                putExtra(Intent.EXTRA_TEXT, shoppingListText(shopping))
+                            }
+                            context.startActivity(
+                                Intent.createChooser(send, "Einkaufsliste teilen"),
+                            )
+                        },
+                        colors = IconButtonDefaults.outlinedIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        ),
+                        border = BorderStroke(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
+                        ),
+                    ) {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = "Einkaufsliste teilen",
                             modifier = Modifier.size(22.dp),
                         )
                     }

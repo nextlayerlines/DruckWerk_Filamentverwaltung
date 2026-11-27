@@ -13,6 +13,9 @@ captures/
 # Local configuration – contains endpoint + secret
 local.properties
 
+# Release-Signatur (Keystore-Pfad + Passwörter)
+keystore.properties
+
 # Local Apps Script copy with the real secret
 apps-script/*.local.gs
 

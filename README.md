@@ -21,8 +21,8 @@ möglich.
 | --- | --- |
 | Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
-| Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens 20 % des Füllgewichts) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Einkaufsliste** in die Zwischenablage kopieren |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert) |
+| Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens 20 % des Füllgewichts) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Einkaufsliste** in die Zwischenablage kopieren oder über das Teilen-Menü (WhatsApp, Mail usw.) versenden |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert) |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
@@ -581,8 +581,27 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 APK-Pfad: `app\build\outputs\apk\debug\app-debug.apk`
 
-Für Release-Builds muss ein eigener Signing-Key hinterlegt werden (siehe
-`app/build.gradle.kts`); aktuell ist nur der Debug-Build konfiguriert.
+### Release-APK signieren
+
+Der Release-Build wird mit einem eigenen Schlüssel signiert. Die Dateien dafür
+liegen nur lokal und sind nicht im Git:
+
+- `keystore/druckwerk-release.jks` – der Signing-Key (unbedingt sichern!)
+- `keystore.properties` – Pfad, Alias und Passwörter
+
+```powershell
+# Signierte Release-APK bauen
+.\gradlew.bat assembleRelease
+```
+
+APK-Pfad: `app\build\outputs\apk\release\app-release.apk`
+
+Fehlt `keystore.properties`, baut Gradle die Release-APK ohne eigene Signatur.
+Der Key muss zusammen mit den Passwörtern aufbewahrt werden: Nur damit lassen
+sich spätere Updates über die bereits installierte App legen. Die Debug- und
+die Release-APK haben unterschiedliche Signaturen – ein Wechsel auf dem Gerät
+erfordert einmalig eine Neuinstallation (App-Daten vorher sichern).
+
 
 ---
 
@@ -697,7 +716,6 @@ Xiaomi/HyperOS zusätzlich USB-Debugging (Sicherheitseinstellungen) erlauben.
 
 - **Sheet-Freigabe:** Nach erfolgreicher Einrichtung auf „Betrachter“
   einschränken.
-- **Release-Signierung:** Keystore und Signing-Config fehlen noch.
 - **Rest-Formel:** Die App schreibt `Rest (g)` nicht, sondern liest den
   berechneten Wert. Beim Anlegen wird die Formel einmalig gesetzt.
 - **Kamera-Scan:** Einmal mit echten Spulenetiketten (Barcode und Handschrift)
