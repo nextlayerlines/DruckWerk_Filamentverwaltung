@@ -303,9 +303,9 @@ private fun DetailContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
-                        onClickLabel = "Farbe groß anzeigen",
+                        onClickLabel = null,
                         onLongClickLabel = if (readOnly) null else "Gewicht erfassen",
-                        onClick = { showColorView = true },
+                        onClick = {},
                         onLongClick = if (readOnly) null else onWeightClick,
                     ),
                 contentPadding = PaddingValues(0.dp),
@@ -315,6 +315,7 @@ private fun DetailContent(
                         SpoolColorTile(
                             hex = spool.colorHex,
                             size = 92.dp,
+                            onClick = { showColorView = true },
                         )
                         Spacer(Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -532,6 +533,7 @@ private fun SpoolColorTile(
     size: Dp,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(16.dp),
+    onClick: (() -> Unit)? = null,
 ) {
     val color = parseHexColor(hex)
     Box(
@@ -543,6 +545,16 @@ private fun SpoolColorTile(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
                 shape = shape,
+            )
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(
+                        onClickLabel = "Farbe groß anzeigen",
+                        onClick = onClick,
+                    )
+                } else {
+                    Modifier
+                },
             ),
     )
 }
