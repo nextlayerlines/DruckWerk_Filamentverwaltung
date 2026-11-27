@@ -603,12 +603,23 @@ fun EditSpoolScreen(
                         )
                     }
                     val refill = form.spoolWeight.trim() == "0"
-                    GlassFilterChip(
-                        selected = refill,
-                        onClick = {
-                            form.spoolWeight = if (refill) "" else "0"
+                    var lastSpoolWeight by remember {
+                        mutableStateOf(
+                            if (form.spoolWeight.trim() == "0") "" else form.spoolWeight,
+                        )
+                    }
+                    GlassSegmentedControl(
+                        options = listOf("Mit Spule", "Refill"),
+                        selectedIndex = if (refill) 1 else 0,
+                        onSelect = { index ->
+                            if (index == 1) {
+                                if (!refill) lastSpoolWeight = form.spoolWeight
+                                form.spoolWeight = "0"
+                            } else if (refill) {
+                                form.spoolWeight = lastSpoolWeight
+                            }
                         },
-                        label = { Text("Refill (ohne Spule)") },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -633,8 +644,7 @@ fun EditSpoolScreen(
                     }
                     if (refill) {
                         Text(
-                            text = "Refill: Das Filament wird ohne Spule gewogen, " +
-                                "es wird kein Spulengewicht abgezogen.",
+                            text = "Refill: ohne Spule gewogen, kein Spulengewicht.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
