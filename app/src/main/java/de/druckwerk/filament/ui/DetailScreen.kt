@@ -2,6 +2,9 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,12 +57,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.Spool
@@ -300,59 +311,55 @@ private fun DetailContent(
                     ),
                 contentPadding = PaddingValues(0.dp),
             ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ColorSwatch(spool.colorHex, size = 64.dp)
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        SpoolColorTile(
+                            hex = spool.colorHex,
+                            size = 92.dp,
+                        )
                         Spacer(Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = spool.displayName,
+                                text = spool.material.ifBlank { spool.displayName },
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
-                            val meta = spool.shortMeta()
-                            if (meta.isNotBlank()) {
+                            if (spool.color.isNotBlank()) {
                                 Text(
-                                    text = meta,
+                                    text = spool.color,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (spool.manufacturer.isNotBlank()) {
+                                Text(
+                                    text = spool.manufacturer,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             Text(
                                 text = spool.id,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
                             )
                         }
-                    }
-
-                    Spacer(Modifier.height(18.dp))
-                    Column {
-                        Row(verticalAlignment = Alignment.Bottom) {
-                            Text(
-                                text = formatGrams(spool.remaining),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Restfilament",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 6.dp),
-                            )
-                        }
-                        if (spool.measuredWeight != null) {
-                            Text(
-                                text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                    (spool.spoolWeight?.let {
-                                        if (it == 0) " · Refill (ohne Spule)" else " · Leerspule: $it g"
-                                    } ?: ""),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = formatGrams(spool.remaining),
+                            modifier = Modifier.align(Alignment.Bottom),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -478,6 +485,69 @@ private fun DetailContent(
         }
 
         item { Spacer(Modifier.height(72.dp)) }
+    }
+}
+
+/**
+ * Große Farbkachel der Detailansicht: Spulenfarbe als gerundetes Quadrat mit
+ * einer kleinen Spulen-Marke in Kontrastfarbe oben links.
+ */
+@Composable
+private fun SpoolColorTile(
+    hex: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val color = parseHexColor(hex)
+    val shape = RoundedCornerShape(16.dp)
+    val markColor = when {
+        color == null -> MaterialTheme.colorScheme.onSurfaceVariant
+        color.luminance() > 0.55f -> Color.Black.copy(alpha = 0.68f)
+        else -> Color.White.copy(alpha = 0.9f)
+    }
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                shape = shape,
+            ),
+    ) {
+        SpoolMark(
+            color = markColor,
+            modifier = Modifier
+                .padding(9.dp)
+                .size(size * 0.38f),
+        )
+    }
+}
+
+/** Schlichte Spulen-Marke: zwei Ringe mit ablaufendem Filament. */
+@Composable
+private fun SpoolMark(color: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.10f
+        val radius = size.minDimension * 0.31f
+        val center = Offset(size.width * 0.55f, size.height * 0.55f)
+        drawCircle(color, radius = radius, center = center, style = Stroke(width = stroke))
+        drawCircle(
+            color,
+            radius = radius * 0.42f,
+            center = center,
+            style = Stroke(width = stroke),
+        )
+        drawArc(
+            color = color,
+            startAngle = 120f,
+            sweepAngle = 95f,
+            useCenter = false,
+            topLeft = Offset(center.x - radius * 1.28f, center.y - radius * 1.28f),
+            size = Size(radius * 2.56f, radius * 2.56f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
     }
 }
 
