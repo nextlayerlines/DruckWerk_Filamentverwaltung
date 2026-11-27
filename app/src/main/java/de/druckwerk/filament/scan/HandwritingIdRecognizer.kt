@@ -48,32 +48,35 @@ object HandwritingIdRecognizer {
      * Mindest-Trennschärfe nach Otsu (0..1). Eine leere, gleichmäßige Fläche
      * hat kaum Vordergrund/Hintergrund-Kontrast und darf keine ID liefern.
      */
-    private const val MIN_SEPARATION = 0.45
+    private const val MIN_SEPARATION = 0.35
 
     /** Plausibler Anteil an Tintenpixeln im Ausschnitt (Schrift, kein Vollbild). */
-    private const val MIN_INK_FRACTION = 0.004
+    private const val MIN_INK_FRACTION = 0.002
     private const val MAX_INK_FRACTION = 0.60
 
     /** Höchster mittlerer Abstand zu den Vorlagen, der noch als Treffer gilt. */
     private const val MAX_AVERAGE_SCORE = 1.8
 
-    /** Bis zu diesem Abstand gilt ein Treffer als eindeutig gut. */
-    private const val STRONG_SCORE = 1.0
+    /**
+     * Strengere Grenze, wenn die Texterkennung im Rahmen gar keinen Text
+     * gesehen hat. Das ist typisch für eine leere oder texturierte Fläche;
+     * dort wird nur ein sehr guter Treffer übernommen.
+     */
+    private const val STRICT_AVERAGE_SCORE = 1.25
 
     /**
-     * Bei mittelmäßigen Treffern muss die beste ID deutlich vor der zweitbesten
-     * liegen. Zufällige Flecken auf einer leeren Fläche passen zu vielen IDs
-     * fast gleich gut und fallen so durch.
+     * Liefert die erkannte, in [knownIds] vorhandene ID oder null.
+     *
+     * Mit [strict] wird nur ein sehr guter Treffer akzeptiert. Das wird
+     * verwendet, wenn die Texterkennung im Rahmen gar keinen Text gesehen hat
+     * und die Fläche daher wahrscheinlich leer ist.
      */
-    private const val MIN_SCORE_MARGIN = 0.15
-
-    /** Liefert die erkannte, in [knownIds] vorhandene ID oder null. */
-    fun recognize(bitmap: Bitmap, knownIds: Collection<String>): String? {
+    fun recognize(bitmap: Bitmap, knownIds: Collection<String>, strict: Boolean = false): String? {
         if (bitmap.width < 16 || bitmap.height < 16) return null
         val source = scaleDown(bitmap)
         try {
             val perGlyph = glyphScores(source) ?: return null
-            return chooseKnownId(perGlyph, knownIds)
+            return chooseKnownId(perGlyph, knownIds, strict)
         } finally {
             if (source !== bitmap) source.recycle()
         }
@@ -200,28 +203,28 @@ object HandwritingIdRecognizer {
 
         val heights = glyphs.map { it.height }.sorted()
         val medianHeight = heights[heights.size / 2]
-        if (medianHeight < 8) return false
+        if (medianHeight < 6) return false
 
         // Ähnliche Größe: Zeichen einer Zeile unterscheiden sich kaum.
         if (glyphs.any {
-                it.height < medianHeight * 0.45f || it.height > medianHeight * 2.0f
+                it.height < medianHeight * 0.35f || it.height > medianHeight * 2.2f
             }
         ) {
             return false
         }
-        // Ziffern sind höher als breit; breite Schmiere ist kein Zeichen.
-        if (glyphs.any { it.width > it.height * 1.3f }) return false
+        // Grobe Schmiere (deutlich breiter als hoch) ist kein Zeichen.
+        if (glyphs.any { it.width > it.height * 1.8f }) return false
 
         // Gemeinsame Grundlinie (Mitte der Zeichen).
         val centers = glyphs.map { (it.minY + it.maxY) / 2.0 }
         val medianCenter = centers.sorted()[centers.size / 2]
-        if (centers.any { abs(it - medianCenter) > medianHeight * 0.5 }) return false
+        if (centers.any { abs(it - medianCenter) > medianHeight * 0.8 }) return false
 
-        // Zeichen stehen dicht nebeneinander; verstreute Flecken haben Lücken.
+        // Zeichen stehen nebeneinander; weit verstreute Flecken haben Lücken.
         val sorted = glyphs.sortedBy { it.minX }
         for (i in 1 until sorted.size) {
             val gap = sorted[i].minX - sorted[i - 1].maxX
-            if (gap > medianHeight * 1.5f) return false
+            if (gap > medianHeight * 2.5f) return false
         }
         return true
     }
@@ -465,38 +468,32 @@ object HandwritingIdRecognizer {
      * [MAX_PREFIX_GLYPHS] Zeichen stehen (das „ID"-Präfix); fehlt das Präfix
      * ganz, wird trotzdem erkannt.
      */
-    internal fun chooseKnownId(perGlyph: Array<DoubleArray>, knownIds: Collection<String>): String? {
+    internal fun chooseKnownId(
+        perGlyph: Array<DoubleArray>,
+        knownIds: Collection<String>,
+        strict: Boolean = false,
+    ): String? {
         if (perGlyph.isEmpty()) return null
 
         var bestId: String? = null
         var bestScore = Double.MAX_VALUE
-        var secondScore = Double.MAX_VALUE
 
         for (id in knownIds) {
             val body = idDigits(id) ?: continue
             if (body.length > perGlyph.size) continue
             val maxOffset = min(MAX_PREFIX_GLYPHS, perGlyph.size - body.length)
-            var idBest = Double.MAX_VALUE
             for (offset in 0..maxOffset) {
                 var sum = 0.0
                 for (i in body.indices) sum += perGlyph[offset + i][body[i] - '0']
                 val score = sum / body.length
-                if (score < idBest) idBest = score
-            }
-            if (idBest < bestScore) {
-                secondScore = bestScore
-                bestScore = idBest
-                bestId = id
-            } else if (idBest < secondScore) {
-                secondScore = idBest
+                if (score < bestScore) {
+                    bestScore = score
+                    bestId = id
+                }
             }
         }
-        if (bestId == null || bestScore > MAX_AVERAGE_SCORE) return null
-        // Ein mittelmäßiger Treffer muss sich klar von der zweitbesten ID
-        // abheben, sonst ist es eher Rauschen als eine echte Ziffernfolge.
-        if (bestScore > STRONG_SCORE && secondScore - bestScore < MIN_SCORE_MARGIN) {
-            return null
-        }
+        val limit = if (strict) STRICT_AVERAGE_SCORE else MAX_AVERAGE_SCORE
+        if (bestId == null || bestScore > limit) return null
         return bestId
     }
 

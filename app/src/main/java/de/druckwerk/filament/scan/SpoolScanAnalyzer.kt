@@ -177,7 +177,7 @@ class SpoolScanAnalyzer(
                 if (found.isEmpty() && enabled) {
                     // Helle Schrift auf dunklem Untergrund (z. B. weißer Stift)
                     // erkennt ML Kit im dritten Anlauf mit umgekehrten Farben.
-                    secondPass(image, bitmaps, tight, found)
+                    secondPass(image, bitmaps, tight, found, sawText = sawAnyText(tightTask))
                 } else {
                     finish(image, bitmaps, found)
                 }
@@ -189,6 +189,7 @@ class SpoolScanAnalyzer(
         bitmaps: List<Bitmap>,
         tight: Bitmap,
         found: MutableSet<String>,
+        sawText: Boolean,
     ) {
         val started = runCatching {
             executor.execute {
@@ -199,14 +200,25 @@ class SpoolScanAnalyzer(
                 }
                 textRecognizer.process(InputImage.fromBitmap(inverted, 0))
                     .addOnCompleteListener { task ->
+                        val invertedSawText = sawAnyText(task)
                         collectText(task, found, allowBare = true)
                         if (found.isEmpty()) {
                             // ML Kit hat nichts gefunden: eigene Handschrift-
                             // Erkennung auf demselben Ausschnitt versuchen.
+                            // Nur wenn weder normale noch invertierte
+                            // Texterkennung irgendeinen Text gesehen hat, gilt
+                            // die Fläche als leer und der Erkenner wird streng.
                             val queued = runCatching {
                                 executor.execute {
                                     val ids = linkedSetOf<String>()
-                                    runCatching { recognizeHandwriting(tight, inverted, ids) }
+                                    runCatching {
+                                        recognizeHandwriting(
+                                            tight = tight,
+                                            inverted = inverted,
+                                            found = ids,
+                                            strict = !sawText && !invertedSawText,
+                                        )
+                                    }
                                     mainHandler.post {
                                         found += ids
                                         finish(image, bitmaps + inverted, found)
@@ -227,19 +239,24 @@ class SpoolScanAnalyzer(
         tight: Bitmap,
         inverted: Bitmap,
         found: MutableSet<String>,
+        strict: Boolean,
     ) {
         val normal = runCatching {
-            HandwritingIdRecognizer.recognize(tight, knownIds)
+            HandwritingIdRecognizer.recognize(tight, knownIds, strict = strict)
         }.getOrNull()
         if (normal != null) {
             found += normal
             return
         }
         val onInverted = runCatching {
-            HandwritingIdRecognizer.recognize(inverted, knownIds)
+            HandwritingIdRecognizer.recognize(inverted, knownIds, strict = strict)
         }.getOrNull()
         if (onInverted != null) found += onInverted
     }
+
+    /** Hat ML Kit in diesem Durchlauf irgendeinen Text gesehen? */
+    private fun sawAnyText(task: Task<Text>): Boolean =
+        task.isSuccessful && task.result.text.isNotBlank()
 
     private fun finish(image: ImageProxy, bitmaps: List<Bitmap>, found: Set<String>) {
         runCatching { image.close() }
