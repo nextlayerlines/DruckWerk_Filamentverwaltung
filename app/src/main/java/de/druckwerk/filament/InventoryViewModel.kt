@@ -29,7 +29,11 @@ data class UiState(
     val startView: StartView = StartView.LIST,
     val cardResetColumns: Int = 5,
     val lowStockPercent: Int = 20,
+    /** Statistik-Karte über der Spulenliste anzeigen. */
+    val showStats: Boolean = true,
     val spoolSort: SpoolSort = SpoolSort.ID,
+    /** Erledigte Einkaufslisten-Einträge der aktiven Tabelle. */
+    val shoppingDone: Set<String> = emptySet(),
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
@@ -90,7 +94,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             startView = settings.startView,
             cardResetColumns = settings.cardResetColumns,
             lowStockPercent = settings.lowStockPercent,
+            showStats = settings.showStats,
             spoolSort = settings.spoolSort,
+            shoppingDone = settings.shoppingDone(settings.activeProfileId),
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -111,7 +117,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         startView = settings.startView,
         cardResetColumns = settings.cardResetColumns,
         lowStockPercent = settings.lowStockPercent,
+        showStats = settings.showStats,
         spoolSort = settings.spoolSort,
+        shoppingDone = settings.shoppingDone(settings.activeProfileId),
         configured = settings.isConfigured,
     )
 
@@ -130,9 +138,29 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(lowStockPercent = settings.lowStockPercent) }
     }
 
+    /** Statistik-Karte ein- oder ausblenden. */
+    fun setShowStats(show: Boolean) {
+        settings.showStats = show
+        _state.update { it.copy(showStats = show) }
+    }
+
     fun setSpoolSort(sort: SpoolSort) {
         settings.spoolSort = sort
         _state.update { it.copy(spoolSort = sort) }
+    }
+
+    /** Häkchen eines Einkaufslisten-Eintrags setzen oder entfernen. */
+    fun setShoppingDone(entryKey: String, done: Boolean) {
+        val profileId = settings.activeProfileId
+        settings.setShoppingDone(profileId, entryKey, done)
+        _state.update { it.copy(shoppingDone = settings.shoppingDone(profileId)) }
+    }
+
+    /** Alle Häkchen der Einkaufsliste für die aktive Tabelle löschen. */
+    fun clearShoppingDone() {
+        val profileId = settings.activeProfileId
+        settings.clearShoppingDone(profileId)
+        _state.update { it.copy(shoppingDone = emptySet()) }
     }
 
     /** Inhalt einer Sicherungsdatei erzeugen. */

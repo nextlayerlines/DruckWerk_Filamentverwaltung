@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -87,6 +88,7 @@ fun InventoryScreen(
     onSettings: () -> Unit,
     onManageTables: () -> Unit,
     onSelectProfile: (String) -> Unit,
+    onShoppingList: () -> Unit = {},
     onSaveWeight: (String, String, String, String, String, String) -> Unit =
         { _, _, _, _, _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
@@ -118,7 +120,13 @@ fun InventoryScreen(
     }
 
     val materials = remember(state.spools) {
-        state.spools.map { it.material }.filter { it.isNotBlank() }.distinct().sorted()
+        val named = state.spools
+            .map { it.material.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
+        // Spulen ohne Material bekommen einen eigenen Filter-Chip.
+        if (state.spools.any { it.material.isBlank() }) named + NO_MATERIAL_LABEL else named
     }
     // „Fast leer“ gibt es nur in der Listenansicht.
     val lowActive = lowOnly && !colorBoard
@@ -133,8 +141,7 @@ fun InventoryScreen(
     ) {
         sortForList(
             state.spools.filter { spool ->
-                val matchesMaterial = materialFilter == null ||
-                    spool.material.equals(materialFilter, ignoreCase = true)
+                val matchesMaterial = spool.matchesMaterialFilter(materialFilter)
                 val matchesQuery = spool.matchesQuery(query)
                 val matchesLow = !lowActive || spool.isLowStock(lowThreshold)
                 matchesMaterial && matchesQuery && matchesLow
@@ -148,6 +155,10 @@ fun InventoryScreen(
     // noch mit Rest, muss sie nicht nachbestellt werden.
     val shopping = remember(filtered, state.spools, lowThreshold) {
         shoppingListSpools(filtered, state.spools, lowThreshold)
+    }
+    // Geteilt werden nur die noch offenen Einträge (ohne Häkchen).
+    val openShopping = remember(shopping, state.shoppingDone) {
+        shopping.filterNot { it.shoppingEntryKey() in state.shoppingDone }
     }
     val stats = remember(state.spools, lowThreshold) {
         inventoryStats(state.spools, lowThreshold)
@@ -224,6 +235,12 @@ fun InventoryScreen(
                     }
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
+                    }
+                    IconButton(onClick = onShoppingList) {
+                        Icon(
+                            Icons.Default.ShoppingCart,
+                            contentDescription = "Einkaufsliste",
+                        )
                     }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
@@ -347,13 +364,16 @@ fun InventoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (lowActive && shopping.isNotEmpty()) {
+                if (lowActive && openShopping.isNotEmpty()) {
                     OutlinedIconButton(
                         onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
-                                putExtra(Intent.EXTRA_TEXT, shoppingListText(shopping, threshold = lowThreshold))
+                                putExtra(
+                                    Intent.EXTRA_TEXT,
+                                    shoppingListText(openShopping, threshold = lowThreshold),
+                                )
                             }
                             context.startActivity(
                                 Intent.createChooser(send, "Einkaufsliste teilen"),
@@ -410,12 +430,21 @@ fun InventoryScreen(
                 }
             }
 
-            // Die Statistik gibt es nur in der Listenansicht.
-            if (!colorBoard && state.spools.isNotEmpty()) {
+            // Die Statistik gibt es nur in der Listenansicht und lässt sich
+            // in den Einstellungen ganz abschalten.
+            if (!colorBoard && state.showStats && state.spools.isNotEmpty()) {
                 InventoryStatsCard(
                     stats = stats,
                     expanded = showStats,
                     onToggle = { showStats = !showStats },
+                    selectedMaterial = materialFilter,
+                    onMaterialClick = { material ->
+                        materialFilter = if (materialFilter.equals(material, ignoreCase = true)) {
+                            null
+                        } else {
+                            material
+                        }
+                    },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }

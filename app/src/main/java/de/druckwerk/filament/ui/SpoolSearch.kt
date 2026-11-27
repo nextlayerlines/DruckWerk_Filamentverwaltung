@@ -10,14 +10,15 @@ internal fun isRefillSearch(query: String): Boolean =
     query.trim().lowercase() in refillSearchTerms
 
 /**
- * Prüft, ob eine Spule zur Sucheingabe passt. Neben den Textfeldern zählt
- * „refill“ bzw. „ohne“ als Filter für Spulen ohne Spule (Leerspule 0 g).
+ * Prüft, ob eine Spule zur Sucheingabe passt. Mehrere Begriffe werden mit
+ * UND verknüpft: „pla schwarz“ findet nur PLA-Spulen in Schwarz. „refill“
+ * bzw. „ohne“ zählt als Begriff für Spulen ohne Spule (Leerspule 0 g) und
+ * lässt sich mit Material oder Farbe kombinieren.
  */
 internal fun Spool.matchesQuery(query: String): Boolean {
-    val trimmed = query.trim()
-    if (trimmed.isEmpty()) return true
-    if (isRefillSearch(trimmed) && spoolWeight == 0) return true
-    return listOf(
+    val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+    if (terms.isEmpty()) return true
+    val fields = listOf(
         id,
         material,
         manufacturer,
@@ -28,5 +29,12 @@ internal fun Spool.matchesQuery(query: String): Boolean {
         shelf,
         compartment,
         note,
-    ).any { it.contains(trimmed, ignoreCase = true) }
+    )
+    return terms.all { term ->
+        if (isRefillSearch(term)) {
+            spoolWeight == 0
+        } else {
+            fields.any { it.contains(term, ignoreCase = true) }
+        }
+    }
 }

@@ -59,6 +59,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -1288,6 +1289,7 @@ fun AppearanceSettingsScreen(
     cardResetColumns: Int,
     spoolSort: SpoolSort,
     lowStockPercent: Int,
+    showStats: Boolean,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeDesignChange: (ThemeDesign) -> Unit,
@@ -1295,6 +1297,7 @@ fun AppearanceSettingsScreen(
     onCardResetColumnsChange: (Int) -> Unit,
     onSpoolSortChange: (SpoolSort) -> Unit,
     onLowStockPercentChange: (Int) -> Unit,
+    onShowStatsChange: (Boolean) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val darkPreview = when (themeMode) {
@@ -1432,6 +1435,38 @@ fun AppearanceSettingsScreen(
                                     },
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Statistik",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "Aufklappbare Statistik-Karte über der " +
+                                        "Spulenliste anzeigen. In den Farbkarten ist " +
+                                        "sie ohnehin ausgeblendet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(
+                                checked = showStats,
+                                onCheckedChange = onShowStatsChange,
+                            )
                         }
                     }
                 }
@@ -1746,8 +1781,8 @@ fun BackupSettingsScreen(
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = "Alle Tabellen mit Endpoint und Secret, die aktive " +
-                                "Tabelle sowie Design, Startansicht, Sortierung und " +
-                                "Fast-leer-Schwelle.",
+                                "Tabelle sowie Design, Startansicht, Sortierung, " +
+                                "Statistik-Sichtbarkeit und Fast-leer-Schwelle.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         Spacer(Modifier.height(8.dp))

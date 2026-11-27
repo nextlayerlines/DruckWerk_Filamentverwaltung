@@ -16,6 +16,7 @@ data class AppBackup(
     val startView: String = StartView.LIST.storageValue,
     val cardResetColumns: Int = 5,
     val lowStockPercent: Int = 20,
+    val showStats: Boolean = true,
     val spoolSort: String = SpoolSort.ID.storageValue,
 ) {
     companion object {

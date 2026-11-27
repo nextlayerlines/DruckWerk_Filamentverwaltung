@@ -19,7 +19,7 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, fast leere Spulen, Refills und die Verteilung nach Material zusammen |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, fast leere Spulen, Refills und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
@@ -447,7 +447,12 @@ Farbkarten-Ansicht wird sie ausgeblendet. Zugeklappt zeigt sie Anzahl,
 Gesamtrest und fast leere Spulen; aufgeklappt kommen die Refill-Anzahl sowie
 pro Material die Spulenanzahl und das Restgewicht mit einem Balken dazu. Die
 Kennzahlen beziehen sich immer auf den gesamten Bestand, nicht auf die aktuelle
-Filterung.
+Filterung. Ein Tipp auf einen Materialbalken setzt den Materialfilter (erneut
+tippen hebt ihn wieder auf); Spulen ohne Material erscheinen als eigener
+Eintrag „Ohne Material“.
+
+Unter **Einstellungen → Darstellung → Statistik** lässt sich die Karte mit
+einem Schalter ganz ausblenden; die Einstellung wird gespeichert.
 
 ### Farbkarten-Größe
 
@@ -474,6 +479,20 @@ Restanteil des Füllgewichts eine Spule als fast leer gilt (10 %, 20 % oder
 30 %, Standard 20 %). Die Schwelle wirkt auf den **Fast-leer**-Filter und auf
 die Einkaufsliste. Fehlt das Füllgewicht, rechnet die App weiterhin mit 1000 g.
 
+### Einkaufsliste
+
+Das **Warenkorb**-Symbol oben rechts öffnet die Einkaufsliste als eigene
+Ansicht. Sie zeigt die fast leeren Sorten mit Hersteller, Artikelnummer,
+Füllgewicht und Lagerort; identische Sorten mit noch vorhandenem Restbestand
+werden übersprungen. Jeder Eintrag hat ein **Häkchen**: erledigte Einträge
+rutschen nach unten und werden durchgestrichen. Die Häkchen bleiben lokal je
+Tabelle gespeichert. Geteilt werden nur die offenen Einträge; das
+**Zurücksetzen**-Symbol löscht alle Häkchen nach einer Bestätigung. Ein Tipp
+auf einen Eintrag öffnet die Spulendetails.
+
+Wichtig: Die Einkaufsliste bezieht sich immer auf den gesamten Bestand, nicht
+auf die gerade aktive Suche oder Materialfilterung.
+
 ### Notizen
 
 Die **Notizen**-Karte in den Spulendetails hat ein Stift-Symbol. Ein Tipp
@@ -484,8 +503,9 @@ gespeichert. In Nur-Lese-Tabellen erscheint das Stift-Symbol nicht.
 
 Unter **Einstellungen → Sicherung** lassen sich alle Tabellen (inklusive
 Endpoint und Secret) sowie Design, Modus, Startansicht, Kartengröße,
-Listen-Sortierung und Fast-leer-Schwelle als JSON-Datei speichern. Beim
-Einlesen werden die aktuellen Einstellungen nach einer Bestätigung ersetzt.
+Listen-Sortierung, Statistik-Sichtbarkeit und Fast-leer-Schwelle als JSON-Datei
+speichern. Beim Einlesen werden die aktuellen Einstellungen nach einer
+Bestätigung ersetzt.
 Das ist besonders beim Wechsel zwischen Debug- und Release-APK hilfreich, weil
 unterschiedliche Signaturen eine Neuinstallation mit Datenverlust erzwingen.
 
@@ -700,15 +720,17 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden 96 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden 140 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
 Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Zeichensegmentierung
 (Querstrich, mehrteilige Zeichen) und die Auswahl der Handschrift-ID gegen die
 vorhandene Tabelle (`HandwritingIdRecognizer`),
 CSV-Import inklusive Druckgeschwindigkeiten, Farbnamen-Suche, Farbkarten-Zoom,
 Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Preisformatierung,
-Gewichts-Plausibilität, Fast-leer-Erkennung samt Einkaufsliste, Formatierung
-sowie `matchKnownMaterial` (Übernahme der vorhandenen Material-Schreibweise).
+Gewichts-Plausibilität, Fast-leer-Erkennung samt Einkaufsliste und
+Einkaufslisten-Schlüsseln, Statistik-Kennzahlen, Mehrbegriff-Suche,
+Formatierung sowie `matchKnownMaterial` (Übernahme der vorhandenen
+Material-Schreibweise).
 
 ---
 

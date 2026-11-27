@@ -2,6 +2,8 @@ package de.druckwerk.filament.ui
 
 import de.druckwerk.filament.data.Spool
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class InventoryStatsTest {
@@ -63,5 +65,16 @@ class InventoryStatsTest {
     fun `Gewicht wird kompakt formatiert`() {
         assertEquals("850 g", formatGramsShort(850))
         assertEquals("13,5 kg", formatGramsShort(13_472))
+    }
+
+    @Test
+    fun `Materialfilter kennt den Sonderfall ohne Material`() {
+        val pla = Spool(id = "ID0010", material = "PLA")
+        val blank = Spool(id = "ID0011", material = "  ")
+        assertTrue(pla.matchesMaterialFilter(null))
+        assertTrue(pla.matchesMaterialFilter("pla"))
+        assertFalse(pla.matchesMaterialFilter(NO_MATERIAL_LABEL))
+        assertTrue(blank.matchesMaterialFilter(NO_MATERIAL_LABEL))
+        assertFalse(blank.matchesMaterialFilter("PLA"))
     }
 }

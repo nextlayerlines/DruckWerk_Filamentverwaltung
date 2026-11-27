@@ -64,6 +64,12 @@ private fun Spool.filamentKey(): String? {
 }
 
 /**
+ * Stabiler Schlüssel einer Einkaufslisten-Zeile. Bleibt gleich, solange
+ * Material und Farbe passen – auch wenn die Spule gewogen oder ersetzt wird.
+ */
+fun Spool.shoppingEntryKey(): String = filamentKey() ?: "id:${id.trim().lowercase()}"
+
+/**
  * Einkaufsliste als Text: eine Zeile je Sorte, die am wenigsten gefüllte
  * zuerst – direkt zum Kopieren oder Weitergeben. Darunter steht eingerückt,
  * was zum Nachbestellen hilft; leere Angaben werden ausgelassen.

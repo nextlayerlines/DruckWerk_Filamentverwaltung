@@ -125,6 +125,7 @@ fun App(
                     onSettings = { navController.navigate("settings") },
                     onManageTables = { navController.navigate("settings/tables") },
                     onSelectProfile = vm::selectProfile,
+                    onShoppingList = { navController.navigate("shopping") },
                     onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
@@ -134,6 +135,18 @@ fun App(
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
+                )
+            }
+
+            composable("shopping") {
+                ShoppingListScreen(
+                    spools = state.spools,
+                    lowStockPercent = state.lowStockPercent,
+                    doneKeys = state.shoppingDone,
+                    onBack = { navController.popBackStack() },
+                    onToggleDone = vm::setShoppingDone,
+                    onClearDone = vm::clearShoppingDone,
+                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                 )
             }
 
@@ -186,7 +199,16 @@ fun App(
                     openWeightOnStart = weigh,
                     spools = state.spools,
                     readOnly = state.readOnly,
-                    onBack = { backToOverview() },
+                    onBack = {
+                        // Zurück zur vorherigen Ansicht (Übersicht oder
+                        // Einkaufsliste); notfalls die Übersicht anlegen.
+                        if (!navController.popBackStack()) {
+                            navController.navigate("inventory") {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
                     onSaveWeight = { measured, location, shelf, compartment, spoolWeight ->
@@ -378,6 +400,7 @@ fun App(
                     cardResetColumns = state.cardResetColumns,
                     spoolSort = state.spoolSort,
                     lowStockPercent = state.lowStockPercent,
+                    showStats = state.showStats,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onThemeDesignChange = onThemeDesignChange,
@@ -385,6 +408,7 @@ fun App(
                     onCardResetColumnsChange = vm::setCardResetColumns,
                     onSpoolSortChange = vm::setSpoolSort,
                     onLowStockPercentChange = vm::setLowStockPercent,
+                    onShowStatsChange = vm::setShowStats,
                 )
             }
 

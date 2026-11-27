@@ -57,6 +57,24 @@ class SpoolSearchTest {
     }
 
     @Test
+    fun `mehrere Begriffe werden UND-verknuepft`() {
+        val blackPla = withSpool.copy(id = "ID0020", material = "PLA", color = "Black")
+        val whitePla = withSpool.copy(id = "ID0021", material = "PLA", color = "White")
+        assertTrue(blackPla.matchesQuery("pla black"))
+        assertFalse(whitePla.matchesQuery("pla black"))
+        assertTrue(blackPla.matchesQuery("  black   pla "))
+        assertFalse(blackPla.matchesQuery("pla petg"))
+    }
+
+    @Test
+    fun `refill laesst sich mit Material kombinieren`() {
+        val refillPla = refill.copy(material = "PLA")
+        val refillPetg = refill.copy(id = "ID0030", material = "PETG")
+        assertTrue(refillPla.matchesQuery("pla refill"))
+        assertFalse(refillPetg.matchesQuery("pla refill"))
+    }
+
+    @Test
     fun `leere Suche trifft alles`() {
         assertTrue(refill.matchesQuery(""))
         assertTrue(withSpool.matchesQuery("   "))

@@ -149,4 +149,28 @@ class LowStockTest {
         val withoutFill = spool.copy(fillWeight = null, measuredWeight = 300)
         assertTrue(shoppingListDetails(withoutFill).contains("Füllgewicht: 1000 g (Rest 10 %)"))
     }
+
+    @Test
+    fun `Einkaufslisten-Schluessel bleibt bei gleicher Sorte gleich`() {
+        val a = spool.copy(id = "ID0002", color = "Schwarz")
+        val b = spool.copy(id = "ID0009", color = " schwarz ")
+        assertEquals(a.shoppingEntryKey(), b.shoppingEntryKey())
+    }
+
+    @Test
+    fun `Einkaufslisten-Schluessel nutzt sonst die Spool-ID`() {
+        val withoutMaterial = spool.copy(id = "ID0005", material = "", color = "")
+        assertEquals("id:id0005", withoutMaterial.shoppingEntryKey())
+    }
+
+    @Test
+    fun `erledigte Eintraege fehlen im geteilten Text`() {
+        val black = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)
+        val white = spool.copy(id = "ID0003", color = "Weiß", measuredWeight = 240)
+        val entries = shoppingListSpools(listOf(black, white))
+        val open = entries.filterNot { it.shoppingEntryKey() == black.shoppingEntryKey() }
+        val text = shoppingListText(open)
+        assertFalse(text.contains("ID0002"))
+        assertTrue(text.contains("ID0003"))
+    }
 }

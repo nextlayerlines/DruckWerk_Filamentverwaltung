@@ -122,12 +122,37 @@ class SettingsStore(context: Context) {
                 .apply()
         }
 
+    /** Statistik-Karte über der Spulenliste anzeigen. */
+    var showStats: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_STATS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_STATS, value).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
         set(value) {
             prefs.edit().putString(KEY_SPOOL_SORT, value.storageValue).apply()
         }
+
+    /** Erledigte Einträge der Einkaufsliste, getrennt je Tabelle. */
+    fun shoppingDone(profileId: String): Set<String> =
+        prefs.getStringSet(KEY_SHOPPING_DONE_PREFIX + profileId, null)?.toSet().orEmpty()
+
+    /** Hakt einen Einkaufslisten-Eintrag ab oder nimmt das Häkchen zurück. */
+    fun setShoppingDone(profileId: String, entryKey: String, done: Boolean) {
+        val current = shoppingDone(profileId).toMutableSet()
+        if (done) current += entryKey else current -= entryKey
+        prefs.edit()
+            .putStringSet(KEY_SHOPPING_DONE_PREFIX + profileId, current)
+            .apply()
+    }
+
+    /** Entfernt alle Häkchen der Einkaufsliste für eine Tabelle. */
+    fun clearShoppingDone(profileId: String) {
+        prefs.edit().remove(KEY_SHOPPING_DONE_PREFIX + profileId).apply()
+    }
 
     val isConfigured: Boolean
         get() = activeProfile?.ready == true
@@ -142,6 +167,7 @@ class SettingsStore(context: Context) {
             startView = startView.storageValue,
             cardResetColumns = cardResetColumns,
             lowStockPercent = lowStockPercent,
+            showStats = showStats,
             spoolSort = spoolSort.storageValue,
         ),
     )
@@ -165,6 +191,7 @@ class SettingsStore(context: Context) {
         startView = StartView.fromStorage(backup.startView)
         cardResetColumns = backup.cardResetColumns
         lowStockPercent = backup.lowStockPercent
+        showStats = backup.showStats
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         return backup
     }
@@ -273,7 +300,9 @@ class SettingsStore(context: Context) {
         const val KEY_START_VIEW = "start_view"
         const val KEY_CARD_RESET_COLUMNS = "card_reset_columns"
         const val KEY_LOW_STOCK_PERCENT = "low_stock_percent"
+        const val KEY_SHOW_STATS = "show_stats"
         const val KEY_SPOOL_SORT = "spool_sort"
+        const val KEY_SHOPPING_DONE_PREFIX = "shopping_done_"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"
         const val MIN_CARD_RESET_COLUMNS = 2

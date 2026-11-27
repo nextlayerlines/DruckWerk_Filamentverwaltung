@@ -3,6 +3,16 @@ package de.druckwerk.filament.ui
 import de.druckwerk.filament.data.Spool
 import java.util.Locale
 
+/** Anzeigename für Spulen ohne eingetragenes Material. */
+const val NO_MATERIAL_LABEL = "Ohne Material"
+
+/** True, wenn eine Spule zum gewählten Materialfilter gehört. */
+internal fun Spool.matchesMaterialFilter(filter: String?): Boolean = when {
+    filter == null -> true
+    filter == NO_MATERIAL_LABEL -> material.isBlank()
+    else -> material.equals(filter, ignoreCase = true)
+}
+
 /** Kennzahlen einer Materialgruppe für die Statistik-Karte. */
 data class MaterialStat(
     val material: String,
@@ -26,7 +36,7 @@ data class InventoryStats(
  */
 fun inventoryStats(spools: List<Spool>, lowThreshold: Double): InventoryStats {
     val materials = spools
-        .groupBy { it.material.trim().ifBlank { "Ohne Material" } }
+        .groupBy { it.material.trim().ifBlank { NO_MATERIAL_LABEL } }
         .map { (material, group) ->
             MaterialStat(
                 material = material,

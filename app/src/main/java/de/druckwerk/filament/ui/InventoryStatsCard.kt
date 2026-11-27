@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,6 +44,8 @@ internal fun InventoryStatsCard(
     stats: InventoryStats,
     expanded: Boolean,
     onToggle: () -> Unit,
+    selectedMaterial: String? = null,
+    onMaterialClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     GlassCard(
@@ -130,14 +133,19 @@ internal fun InventoryStatsCard(
                     if (stats.materials.isNotEmpty()) {
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Verteilung nach Material",
+                            text = "Verteilung nach Material · antippen zum Filtern",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(6.dp))
                         val maxRemaining = stats.materials.maxOf { it.remaining }
                         stats.materials.forEach { material ->
-                            MaterialBar(stat = material, maxRemaining = maxRemaining)
+                            MaterialBar(
+                                stat = material,
+                                maxRemaining = maxRemaining,
+                                selected = selectedMaterial.equals(material.material, ignoreCase = true),
+                                onClick = { onMaterialClick(material.material) },
+                            )
                         }
                     }
                 }
@@ -182,17 +190,49 @@ private fun StatTile(
 }
 
 @Composable
-private fun MaterialBar(stat: MaterialStat, maxRemaining: Int) {
+private fun MaterialBar(
+    stat: MaterialStat,
+    maxRemaining: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
     val fraction = if (maxRemaining > 0) {
         (stat.remaining.toFloat() / maxRemaining).coerceIn(0f, 1f)
     } else {
         0f
     }
-    Column(modifier = Modifier.padding(vertical = 3.dp)) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                if (selected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                } else {
+                    Color.Transparent
+                },
+            )
+            .clickable(
+                onClickLabel = if (selected) {
+                    "Materialfilter ${stat.material} entfernen"
+                } else {
+                    "Nach ${stat.material} filtern"
+                },
+                onClick = onClick,
+            )
+            .padding(horizontal = 6.dp, vertical = 5.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stat.material,
                 style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -216,7 +256,11 @@ private fun MaterialBar(stat: MaterialStat, maxRemaining: Int) {
                     .fillMaxWidth(fraction)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)),
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(
+                            alpha = if (selected) 0.95f else 0.72f,
+                        ),
+                    ),
             )
         }
     }

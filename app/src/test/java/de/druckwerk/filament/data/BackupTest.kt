@@ -30,6 +30,7 @@ class BackupTest {
             startView = StartView.GRID.storageValue,
             cardResetColumns = 3,
             lowStockPercent = 30,
+            showStats = false,
             spoolSort = SpoolSort.REMAINING.storageValue,
         )
         val raw = json.encodeToString(backup)
@@ -49,6 +50,7 @@ class BackupTest {
         val backup = json.decodeFromString<AppBackup>(raw)
         assertEquals("a", backup.profiles.single().id)
         assertEquals(20, backup.lowStockPercent)
+        assertEquals(true, backup.showStats)
         assertEquals(SpoolSort.ID.storageValue, backup.spoolSort)
     }
 }
