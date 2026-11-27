@@ -4,7 +4,9 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.Spool
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -288,6 +292,7 @@ private fun DetailContent(
         width = 1.dp,
         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
     )
+    var showColorView by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
@@ -298,9 +303,9 @@ private fun DetailContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .combinedClickable(
-                        onClickLabel = null,
+                        onClickLabel = "Farbe groß anzeigen",
                         onLongClickLabel = if (readOnly) null else "Gewicht erfassen",
-                        onClick = {},
+                        onClick = { showColorView = true },
                         onLongClick = if (readOnly) null else onWeightClick,
                     ),
                 contentPadding = PaddingValues(0.dp),
@@ -480,6 +485,42 @@ private fun DetailContent(
 
         item { Spacer(Modifier.height(72.dp)) }
     }
+
+    if (showColorView) {
+        ColorPreviewDialog(
+            hex = spool.colorHex,
+            onDismiss = { showColorView = false },
+        )
+    }
+}
+
+/** Zeigt die Spulenfarbe groß und zentriert; Tippen daneben oder Zurück schließt. */
+@Composable
+private fun ColorPreviewDialog(
+    hex: String,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            SpoolColorTile(
+                hex = hex,
+                size = 280.dp,
+                shape = RoundedCornerShape(28.dp),
+            )
+        }
+    }
 }
 
 /**
@@ -490,9 +531,9 @@ private fun SpoolColorTile(
     hex: String,
     size: Dp,
     modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(16.dp),
 ) {
     val color = parseHexColor(hex)
-    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier = modifier
             .size(size)
