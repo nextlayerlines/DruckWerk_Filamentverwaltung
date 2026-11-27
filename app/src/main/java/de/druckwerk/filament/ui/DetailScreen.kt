@@ -349,7 +349,7 @@ private fun DetailContent(
                         Text(
                             text = formatGrams(spool.remaining),
                             modifier = Modifier.align(Alignment.Bottom),
-                            style = MaterialTheme.typography.headlineMedium,
+                            style = MaterialTheme.typography.displaySmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
