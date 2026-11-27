@@ -19,7 +19,7 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, fast leere Spulen, Refills und die Verteilung nach Material zusammen |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
@@ -439,6 +439,15 @@ Unter **Einstellungen → Darstellung → Startansicht** lässt sich wählen, ob
 wird gespeichert und gilt beim nächsten Start; wird sie während einer Sitzung
 geändert, übernimmt die bereits geöffnete Übersicht sie beim Zurückkehren.
 Unabhängig davon lässt sich die Ansicht jederzeit oben rechts umschalten.
+
+### Statistik-Karte
+
+Über der Spulenliste sitzt eine aufklappbare **Statistik**-Karte; in der
+Farbkarten-Ansicht wird sie ausgeblendet. Zugeklappt zeigt sie Anzahl,
+Gesamtrest und fast leere Spulen; aufgeklappt kommen die Refill-Anzahl sowie
+pro Material die Spulenanzahl und das Restgewicht mit einem Balken dazu. Die
+Kennzahlen beziehen sich immer auf den gesamten Bestand, nicht auf die aktuelle
+Filterung.
 
 ### Farbkarten-Größe
 

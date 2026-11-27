@@ -49,6 +49,14 @@ class SpoolSearchTest {
     }
 
     @Test
+    fun `Notizen werden durchsucht`() {
+        val noted = withSpool.copy(note = "Trocken lagern, Rest für Testdruck")
+        assertTrue(noted.matchesQuery("trocken"))
+        assertTrue(noted.matchesQuery("Testdruck"))
+        assertFalse(noted.matchesQuery("Geschenk"))
+    }
+
+    @Test
     fun `leere Suche trifft alles`() {
         assertTrue(refill.matchesQuery(""))
         assertTrue(withSpool.matchesQuery("   "))

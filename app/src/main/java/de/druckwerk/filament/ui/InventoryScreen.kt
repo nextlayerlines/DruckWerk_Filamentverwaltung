@@ -100,6 +100,7 @@ fun InventoryScreen(
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showStats by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
     val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
@@ -147,6 +148,9 @@ fun InventoryScreen(
     // noch mit Rest, muss sie nicht nachbestellt werden.
     val shopping = remember(filtered, state.spools, lowThreshold) {
         shoppingListSpools(filtered, state.spools, lowThreshold)
+    }
+    val stats = remember(state.spools, lowThreshold) {
+        inventoryStats(state.spools, lowThreshold)
     }
 
     Scaffold(
@@ -272,7 +276,7 @@ fun InventoryScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 singleLine = true,
-                placeholder = { Text("ID, Material, Farbe, Ort …") },
+                placeholder = { Text("ID, Material, Farbe, Ort, Notiz …") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
@@ -406,6 +410,16 @@ fun InventoryScreen(
                 }
             }
 
+            // Die Statistik gibt es nur in der Listenansicht.
+            if (!colorBoard && state.spools.isNotEmpty()) {
+                InventoryStatsCard(
+                    stats = stats,
+                    expanded = showStats,
+                    onToggle = { showStats = !showStats },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
+
             when {
                 filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
                     EmptyState(
@@ -435,7 +449,7 @@ fun InventoryScreen(
                             "Nichts gefunden"
                         },
                         text = if (lowActive && query.isBlank()) {
-                            "Alle Spulen haben mehr als 20 % Rest."
+                            "Alle Spulen haben mehr als ${state.lowStockPercent} % Rest."
                         } else {
                             "Für „$query“ gibt es keinen Treffer."
                         },
