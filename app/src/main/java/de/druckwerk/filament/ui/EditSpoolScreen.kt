@@ -95,6 +95,7 @@ fun EditSpoolScreen(
     var lastDensitySuggestion by remember { mutableStateOf<String?>(null) }
     val densityProvided = isNew && copyFrom?.density != null
     val knownMaterials = remember(spools) { knownValues(spools) { it.material } }
+    val knownManufacturers = remember(spools) { manufacturerSuggestions(spools) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
@@ -149,6 +150,7 @@ fun EditSpoolScreen(
         if (busy) return
         error = null
         form.material = matchKnownMaterial(form.material, knownMaterials)
+        form.manufacturer = matchKnownValue(form.manufacturer, knownManufacturers)
         val id: String = if (isNew) {
             val raw = form.id.trim()
             if (raw.isEmpty()) {
@@ -448,10 +450,13 @@ fun EditSpoolScreen(
                         helper = "PLA, PETG, ABS, TPU …",
                         required = true,
                     )
-                    FormField(
-                        label = "Hersteller",
+                    SuggestField(
                         value = form.manufacturer,
                         onValueChange = { form.manufacturer = it },
+                        options = knownManufacturers,
+                        label = "Hersteller",
+                        modifier = Modifier.fillMaxWidth(),
+                        helper = "z. B. JAYO, Sunlu, Prusament …",
                         required = true,
                     )
                     FormField(
@@ -846,12 +851,16 @@ private fun sanitizeDecimal(raw: String): String {
     }
 }
 
-/** Übernimmt die vorhandene Schreibweise, wenn das Material schon existiert. */
-internal fun matchKnownMaterial(value: String, known: List<String>): String {
+/** Übernimmt die vorhandene Schreibweise, wenn der Wert schon existiert. */
+internal fun matchKnownValue(value: String, known: List<String>): String {
     val trimmed = value.trim()
     if (trimmed.isEmpty()) return trimmed
     return known.firstOrNull { it.equals(trimmed, ignoreCase = true) }?.trim() ?: trimmed
 }
+
+/** Übernimmt die vorhandene Schreibweise, wenn das Material schon existiert. */
+internal fun matchKnownMaterial(value: String, known: List<String>): String =
+    matchKnownValue(value, known)
 
 /**
  * Schlägt das Füllgewicht anhand vorhandener Spulen vor: bevorzugt gleicher

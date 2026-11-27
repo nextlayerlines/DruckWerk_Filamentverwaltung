@@ -8,3 +8,32 @@ internal fun knownValues(spools: List<Spool>, selector: (Spool) -> String): List
         .filter { it.isNotBlank() }
         .distinctBy { it.lowercase() }
         .sorted()
+
+/** Übliche Filament-Hersteller als Startvorschläge, auch bei leerem Bestand. */
+internal val commonManufacturers = listOf(
+    "3DJake",
+    "Anycubic",
+    "Bambu Lab",
+    "Creality",
+    "Das Filament",
+    "Elegoo",
+    "Eryone",
+    "eSun",
+    "Extrudr",
+    "GEEETECH",
+    "JAYO",
+    "Overture",
+    "Polymaker",
+    "Prusament",
+    "Sunlu",
+)
+
+/**
+ * Herstellervorschläge: zuerst die Schreibweisen aus dem Bestand, ergänzt um
+ * übliche Marken. Doppelte (unabhängig von Groß-/Kleinschreibung) entfallen,
+ * der Bestand gewinnt dabei.
+ */
+internal fun manufacturerSuggestions(spools: List<Spool>): List<String> =
+    (knownValues(spools) { it.manufacturer } + commonManufacturers)
+        .distinctBy { it.lowercase() }
+        .sortedBy { it.lowercase() }
