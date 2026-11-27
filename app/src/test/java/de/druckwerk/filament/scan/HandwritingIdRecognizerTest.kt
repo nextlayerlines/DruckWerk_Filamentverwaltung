@@ -72,6 +72,43 @@ class HandwritingIdRecognizerTest {
     }
 
     @Test
+    fun `returns nothing for a mediocre match without a clear winner`() {
+        // Zwei IDs passen fast gleich gut (1.4 vs 1.5): eher Rauschen.
+        val perGlyph = arrayOf(
+            glyph(0, 1.4, 1.8),
+            glyph(0, 1.4, 1.8),
+            glyph(0, 1.4, 1.8),
+            glyph(7, 1.4, 1.8),
+        )
+
+        assertNull(HandwritingIdRecognizer.chooseKnownId(perGlyph, inventory))
+    }
+
+    @Test
+    fun `accepts a mediocre match with a clear lead`() {
+        val perGlyph = arrayOf(
+            glyph(0, 1.4, 2.5),
+            glyph(0, 1.4, 2.5),
+            glyph(0, 1.4, 2.5),
+            glyph(7, 1.4, 2.5),
+        )
+
+        assertEquals("ID0007", HandwritingIdRecognizer.chooseKnownId(perGlyph, inventory))
+    }
+
+    @Test
+    fun `accepts a strong match even without a big lead`() {
+        val perGlyph = arrayOf(
+            glyph(0, 0.9, 0.95),
+            glyph(0, 0.9, 0.95),
+            glyph(0, 0.9, 0.95),
+            glyph(7, 0.9, 0.95),
+        )
+
+        assertEquals("ID0007", HandwritingIdRecognizer.chooseKnownId(perGlyph, inventory))
+    }
+
+    @Test
     fun `extracts the digit part of an id`() {
         assertEquals("0007", HandwritingIdRecognizer.idDigits("ID0007"))
         assertEquals("0007", HandwritingIdRecognizer.idDigits("id0007"))

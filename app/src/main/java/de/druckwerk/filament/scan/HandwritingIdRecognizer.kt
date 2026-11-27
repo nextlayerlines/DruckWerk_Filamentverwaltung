@@ -48,14 +48,24 @@ object HandwritingIdRecognizer {
      * Mindest-Trennschärfe nach Otsu (0..1). Eine leere, gleichmäßige Fläche
      * hat kaum Vordergrund/Hintergrund-Kontrast und darf keine ID liefern.
      */
-    private const val MIN_SEPARATION = 0.35
+    private const val MIN_SEPARATION = 0.45
 
     /** Plausibler Anteil an Tintenpixeln im Ausschnitt (Schrift, kein Vollbild). */
-    private const val MIN_INK_FRACTION = 0.002
+    private const val MIN_INK_FRACTION = 0.004
     private const val MAX_INK_FRACTION = 0.60
 
     /** Höchster mittlerer Abstand zu den Vorlagen, der noch als Treffer gilt. */
     private const val MAX_AVERAGE_SCORE = 1.8
+
+    /** Bis zu diesem Abstand gilt ein Treffer als eindeutig gut. */
+    private const val STRONG_SCORE = 1.0
+
+    /**
+     * Bei mittelmäßigen Treffern muss die beste ID deutlich vor der zweitbesten
+     * liegen. Zufällige Flecken auf einer leeren Fläche passen zu vielen IDs
+     * fast gleich gut und fallen so durch.
+     */
+    private const val MIN_SCORE_MARGIN = 0.15
 
     /** Liefert die erkannte, in [knownIds] vorhandene ID oder null. */
     fun recognize(bitmap: Bitmap, knownIds: Collection<String>): String? {
@@ -89,6 +99,7 @@ object HandwritingIdRecognizer {
         val segmented = segmentInk(ink, w, h) ?: return null
         val glyphs = segmented.glyphs
         if (glyphs.size > MAX_GLYPHS) return null
+        if (!looksLikeDigitRow(glyphs)) return null
 
         val glyphMasks = ArrayList<BooleanArray>(glyphs.size)
         for (glyph in glyphs) {
@@ -175,6 +186,44 @@ object HandwritingIdRecognizer {
         for (mark in marks) attachMark(mark, glyphs, typical)
         if (glyphs.isEmpty()) return null
         return Segmented(labels, glyphs.sortedBy { it.minX })
+    }
+
+    /**
+     * Prüft, ob die segmentierten Flächen wie eine geschriebene Zahlenreihe
+     * aussehen. Eine echte ID besteht aus mehreren ähnlich hohen Zeichen auf
+     * einer gemeinsamen Grundlinie mit engen Abständen. Zufällige Flecken auf
+     * einer leeren Fläche sind dagegen unregelmäßig verteilt und fallen hier
+     * durch, bevor überhaupt eine ID verglichen wird.
+     */
+    private fun looksLikeDigitRow(glyphs: List<Glyph>): Boolean {
+        if (glyphs.size < 3) return false
+
+        val heights = glyphs.map { it.height }.sorted()
+        val medianHeight = heights[heights.size / 2]
+        if (medianHeight < 8) return false
+
+        // Ähnliche Größe: Zeichen einer Zeile unterscheiden sich kaum.
+        if (glyphs.any {
+                it.height < medianHeight * 0.45f || it.height > medianHeight * 2.0f
+            }
+        ) {
+            return false
+        }
+        // Ziffern sind höher als breit; breite Schmiere ist kein Zeichen.
+        if (glyphs.any { it.width > it.height * 1.3f }) return false
+
+        // Gemeinsame Grundlinie (Mitte der Zeichen).
+        val centers = glyphs.map { (it.minY + it.maxY) / 2.0 }
+        val medianCenter = centers.sorted()[centers.size / 2]
+        if (centers.any { abs(it - medianCenter) > medianHeight * 0.5 }) return false
+
+        // Zeichen stehen dicht nebeneinander; verstreute Flecken haben Lücken.
+        val sorted = glyphs.sortedBy { it.minX }
+        for (i in 1 until sorted.size) {
+            val gap = sorted[i].minX - sorted[i - 1].maxX
+            if (gap > medianHeight * 1.5f) return false
+        }
+        return true
     }
 
     /** Die Zeile mit den meisten Zeichen – dort steht die geschriebene ID. */
@@ -421,22 +470,33 @@ object HandwritingIdRecognizer {
 
         var bestId: String? = null
         var bestScore = Double.MAX_VALUE
+        var secondScore = Double.MAX_VALUE
 
         for (id in knownIds) {
             val body = idDigits(id) ?: continue
             if (body.length > perGlyph.size) continue
             val maxOffset = min(MAX_PREFIX_GLYPHS, perGlyph.size - body.length)
+            var idBest = Double.MAX_VALUE
             for (offset in 0..maxOffset) {
                 var sum = 0.0
                 for (i in body.indices) sum += perGlyph[offset + i][body[i] - '0']
                 val score = sum / body.length
-                if (score < bestScore) {
-                    bestScore = score
-                    bestId = id
-                }
+                if (score < idBest) idBest = score
+            }
+            if (idBest < bestScore) {
+                secondScore = bestScore
+                bestScore = idBest
+                bestId = id
+            } else if (idBest < secondScore) {
+                secondScore = idBest
             }
         }
         if (bestId == null || bestScore > MAX_AVERAGE_SCORE) return null
+        // Ein mittelmäßiger Treffer muss sich klar von der zweitbesten ID
+        // abheben, sonst ist es eher Rauschen als eine echte Ziffernfolge.
+        if (bestScore > STRONG_SCORE && secondScore - bestScore < MIN_SCORE_MARGIN) {
+            return null
+        }
         return bestId
     }
 
