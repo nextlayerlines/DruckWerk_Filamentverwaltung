@@ -3,8 +3,16 @@ package de.druckwerk.filament.ui
 import de.druckwerk.filament.data.Spool
 import kotlin.math.roundToInt
 
-/** Ab diesem Anteil des Füllgewichts gilt eine Spule als fast leer. */
+/** Ab diesem Anteil des Füllgewichts gilt eine Spule als fast leer (Standard). */
 const val LOW_STOCK_RATIO = 0.20
+
+/** Erlaubter Bereich für die einstellbare Fast-leer-Schwelle in Prozent. */
+const val MIN_LOW_STOCK_PERCENT = 5
+const val MAX_LOW_STOCK_PERCENT = 50
+
+/** Prozentwert in einen Anteil (0..1) umrechnen, begrenzt auf den erlaubten Bereich. */
+fun lowStockRatio(percent: Int): Double =
+    percent.coerceIn(MIN_LOW_STOCK_PERCENT, MAX_LOW_STOCK_PERCENT) / 100.0
 
 /**
  * Restmenge im Verhältnis zum Füllgewicht (0..1) oder null, wenn kein
@@ -35,6 +43,7 @@ fun Spool.isLowStock(threshold: Double = LOW_STOCK_RATIO): Boolean {
 fun shoppingListSpools(
     spools: List<Spool>,
     allSpools: List<Spool> = spools,
+    threshold: Double = LOW_STOCK_RATIO,
 ): List<Spool> = spools
     .groupBy { it.filamentKey() ?: "id:${it.id}" }
     .values
@@ -42,7 +51,7 @@ fun shoppingListSpools(
         val key = group.first().filamentKey()
         val stillAvailable = key != null && allSpools.any { other ->
             other.filamentKey() == key &&
-                (other.restRatio() ?: 0.0) > LOW_STOCK_RATIO
+                (other.restRatio() ?: 0.0) > threshold
         }
         if (stillAvailable) null else group.minByOrNull { it.remaining ?: Int.MAX_VALUE }
     }
@@ -62,8 +71,9 @@ private fun Spool.filamentKey(): String? {
 fun shoppingListText(
     spools: List<Spool>,
     allSpools: List<Spool> = spools,
+    threshold: Double = LOW_STOCK_RATIO,
 ): String {
-    val sorted = shoppingListSpools(spools, allSpools)
+    val sorted = shoppingListSpools(spools, allSpools, threshold)
     return buildString {
         append("Filament nachbestellen:")
         sorted.forEach { spool ->

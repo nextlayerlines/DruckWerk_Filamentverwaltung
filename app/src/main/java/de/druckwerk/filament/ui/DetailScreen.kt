@@ -93,6 +93,7 @@ fun DetailScreen(
         spoolWeight: String,
     ) -> Unit,
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
+    onSaveNote: (String) -> Unit = {},
     onCopy: (String) -> Unit = {},
     onNavigate: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -104,6 +105,7 @@ fun DetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
     var showLocationDialog by remember { mutableStateOf(false) }
+    var showNoteDialog by remember { mutableStateOf(false) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
@@ -169,6 +171,7 @@ fun DetailScreen(
                 onNavigate = onNavigate,
                 onWeightClick = { showWeightDialog = true },
                 onLocationClick = { showLocationDialog = true },
+                onNoteClick = { showNoteDialog = true },
                 onEdit = onEdit,
                 modifier = Modifier
                     .fillMaxSize()
@@ -280,6 +283,17 @@ fun DetailScreen(
             },
         )
     }
+
+    if (spool != null && showNoteDialog) {
+        NoteDialog(
+            note = spool.note,
+            onDismiss = { showNoteDialog = false },
+            onSave = { note ->
+                showNoteDialog = false
+                onSaveNote(note)
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -291,6 +305,7 @@ private fun DetailContent(
     onNavigate: (String) -> Unit,
     onWeightClick: () -> Unit,
     onLocationClick: () -> Unit,
+    onNoteClick: () -> Unit,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -511,13 +526,40 @@ private fun DetailContent(
             )
         }
 
-        if (spool.note.isNotBlank()) {
+        // In der Nur-Lese-Ansicht nur zeigen, wenn es etwas zu lesen gibt.
+        if (!readOnly || spool.note.isNotBlank()) {
             item {
-                InfoCard(title = "Notizen") {
-                    Text(
-                        text = spool.note,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                InfoCard(
+                    title = "Notizen",
+                    action = {
+                        if (!readOnly) {
+                            OutlinedIconButton(
+                                onClick = onNoteClick,
+                                modifier = Modifier.size(34.dp),
+                                colors = actionColors,
+                                border = actionBorder,
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = "Notiz bearbeiten",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    if (spool.note.isBlank()) {
+                        Text(
+                            text = "Keine Notiz",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            text = spool.note,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                 }
             }
         }
@@ -922,6 +964,59 @@ internal fun WeightDialog(
                 if (action is WeightCheck.Delete) onDelete() else save()
             },
         )
+    }
+}
+
+/** Notiz einer Spule direkt in den Details bearbeiten. */
+@Composable
+private fun NoteDialog(
+    note: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var text by remember { mutableStateOf(note) }
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
+            ) {
+                Text(
+                    text = "Notiz bearbeiten",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Notiz") },
+                    placeholder = { Text("z. B. trocken lagern, Rest für Testdruck") },
+                    minLines = 3,
+                    maxLines = 6,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = { onSave(text.trim()) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Speichern")
+                    }
+                }
+            }
+        }
     }
 }
 

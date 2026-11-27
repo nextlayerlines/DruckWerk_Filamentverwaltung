@@ -48,6 +48,32 @@ class LowStockTest {
     }
 
     @Test
+    fun `Schwelle laesst sich anpassen`() {
+        val thirty = spool.copy(measuredWeight = 500) // 300 g Rest = 30 %
+        assertFalse(thirty.isLowStock())
+        assertTrue(thirty.isLowStock(lowStockRatio(30)))
+        assertTrue(thirty.isLowStock(lowStockRatio(35)))
+    }
+
+    @Test
+    fun `Einkaufsliste respektiert die Schwelle`() {
+        val low = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 400)
+        val quarter = spool.copy(id = "ID0005", color = "Schwarz", measuredWeight = 450)
+        val strict = shoppingListText(
+            listOf(low),
+            allSpools = listOf(low, quarter),
+            threshold = lowStockRatio(20),
+        )
+        assertEquals("Filament nachbestellen:", strict)
+        val relaxed = shoppingListText(
+            listOf(low),
+            allSpools = listOf(low, quarter),
+            threshold = lowStockRatio(30),
+        )
+        assertTrue(relaxed.contains("ID0002"))
+    }
+
+    @Test
     fun `Einkaufsliste nennt die leerste Spule zuerst`() {
         val fifty = spool.copy(id = "ID0001", color = "Weiß", measuredWeight = 250)
         val twenty = spool.copy(id = "ID0002", color = "Schwarz", measuredWeight = 220)

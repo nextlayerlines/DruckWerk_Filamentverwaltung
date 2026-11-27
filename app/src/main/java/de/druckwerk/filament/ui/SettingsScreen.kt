@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -90,10 +91,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
+import de.druckwerk.filament.data.AppBackup
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.SpoolSort
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeDesign
@@ -118,6 +121,7 @@ fun SettingsScreen(
     onTables: () -> Unit,
     onAppearance: () -> Unit,
     onInventory: () -> Unit = {},
+    onBackup: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -206,6 +210,15 @@ fun SettingsScreen(
                     title = "Darstellung",
                     subtitle = appearanceSummary,
                     onClick = onAppearance,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.Save,
+                    title = "Sicherung",
+                    subtitle = "Tabellen und Einstellungen als Datei sichern oder wiederherstellen",
+                    onClick = onBackup,
                 )
             }
 
@@ -1273,11 +1286,15 @@ fun AppearanceSettingsScreen(
     themeDesign: ThemeDesign,
     startView: StartView,
     cardResetColumns: Int,
+    spoolSort: SpoolSort,
+    lowStockPercent: Int,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeDesignChange: (ThemeDesign) -> Unit,
     onStartViewChange: (StartView) -> Unit,
     onCardResetColumnsChange: (Int) -> Unit,
+    onSpoolSortChange: (SpoolSort) -> Unit,
+    onLowStockPercentChange: (Int) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val darkPreview = when (themeMode) {
@@ -1427,6 +1444,78 @@ fun AppearanceSettingsScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
+                            text = "Liste",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Reihenfolge der Spulen in der Listenansicht. " +
+                                "„Restgewicht“ zeigt die leersten Spulen zuerst.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SpoolSort.entries.forEach { sort ->
+                                GlassFilterChip(
+                                    selected = spoolSort == sort,
+                                    onClick = { onSpoolSortChange(sort) },
+                                    label = {
+                                        Text(
+                                            when (sort) {
+                                                SpoolSort.ID -> "Spool-ID"
+                                                SpoolSort.REMAINING -> "Restgewicht"
+                                                SpoolSort.NAME -> "Name"
+                                            },
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Fast leer",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Ab welchem Restanteil eine Spule als fast leer gilt. " +
+                                "Wirkt auf den Filter und die Einkaufsliste.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(10, 20, 30).forEach { percent ->
+                                GlassFilterChip(
+                                    selected = lowStockPercent == percent,
+                                    onClick = { onLowStockPercentChange(percent) },
+                                    label = { Text("$percent %") },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
                             text = "Farbkarten",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
@@ -1553,4 +1642,234 @@ private fun ColorSwatch(color: Color) {
             .background(color)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
     )
+}
+
+/** Unterseite: Tabellen und Einstellungen als Datei sichern und einlesen. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BackupSettingsScreen(
+    onBack: () -> Unit,
+    createBackup: () -> String,
+    onRestore: (String) -> Boolean,
+    onMessage: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<String?>(null) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            val problem = withContext(Dispatchers.IO) {
+                runCatching {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: error("Datei konnte nicht geschrieben werden.")
+                    output.use { stream ->
+                        stream.write(createBackup().toByteArray())
+                    }
+                    null
+                }.getOrElse { it.message ?: "Unbekannter Fehler" }
+            }
+            busy = false
+            onMessage(
+                if (problem == null) {
+                    "Sicherung gespeichert"
+                } else {
+                    "Sicherung fehlgeschlagen: $problem"
+                },
+            )
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            busy = true
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        stream.readBytes().decodeToString()
+                    }
+                }.getOrNull()
+            }
+            busy = false
+            if (text == null) {
+                onMessage("Sicherung konnte nicht gelesen werden")
+            } else {
+                pendingRestore = text
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                ),
+                title = { Text("Sicherung") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = "Zurück")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(padding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Was wird gesichert?",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Alle Tabellen mit Endpoint und Secret, die aktive " +
+                                "Tabelle sowie Design, Startansicht, Sortierung und " +
+                                "Fast-leer-Schwelle.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Achtung: Die Secrets stehen im Klartext in der " +
+                                "Datei. Sicherung deshalb nicht weitergeben.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            text = "Datei",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = "Sicherung erstellen speichert eine JSON-Datei an " +
+                                "einem Ort deiner Wahl. Beim Einlesen werden die " +
+                                "aktuellen Einstellungen ersetzt.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Button(
+                            onClick = { exportLauncher.launch("druckwerk-sicherung.json") },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                Icons.Default.Save,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sicherung erstellen")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                importLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "text/*"),
+                                )
+                            },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                Icons.Default.ImportExport,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Sicherung einlesen")
+                        }
+                        if (busy) {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+    }
+
+    pendingRestore?.let { raw ->
+        Dialog(onDismissRequest = { pendingRestore = null }) {
+            GlassDialogSurface {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = "Sicherung einlesen?",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Die aktuellen Tabellen und Einstellungen werden " +
+                            "ersetzt. Das lässt sich nicht rückgängig machen.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { pendingRestore = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                val ok = onRestore(raw)
+                                pendingRestore = null
+                                onMessage(
+                                    if (ok) {
+                                        "Sicherung eingelesen"
+                                    } else {
+                                        "Sicherung ist ungültig oder zu neu"
+                                    },
+                                )
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Einlesen")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

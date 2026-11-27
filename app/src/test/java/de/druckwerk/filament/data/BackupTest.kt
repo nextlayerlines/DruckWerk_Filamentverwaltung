@@ -1,0 +1,54 @@
+package de.druckwerk.filament.data
+
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BackupTest {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    @Test
+    fun `Sicherung laesst sich schreiben und wieder lesen`() {
+        val backup = AppBackup(
+            profiles = listOf(
+                TableProfile(
+                    id = "a",
+                    name = "Labor",
+                    endpoint = "https://example.test/exec",
+                    secret = "geheim",
+                ),
+            ),
+            activeProfileId = "a",
+            themeMode = ThemeMode.DARK.storageValue,
+            themeDesign = ThemeDesign.NATUR.storageValue,
+            startView = StartView.GRID.storageValue,
+            cardResetColumns = 3,
+            lowStockPercent = 30,
+            spoolSort = SpoolSort.REMAINING.storageValue,
+        )
+        val raw = json.encodeToString(backup)
+        assertEquals(backup, json.decodeFromString<AppBackup>(raw))
+    }
+
+    @Test
+    fun `unbekannte Felder aus neueren Versionen werden ignoriert`() {
+        val raw = """
+            {
+              "schema": 1,
+              "profiles": [{"id": "a", "name": "Werkstatt"}],
+              "activeProfileId": "a",
+              "neuesFeld": "wird ignoriert"
+            }
+        """.trimIndent()
+        val backup = json.decodeFromString<AppBackup>(raw)
+        assertEquals("a", backup.profiles.single().id)
+        assertEquals(20, backup.lowStockPercent)
+        assertEquals(SpoolSort.ID.storageValue, backup.spoolSort)
+    }
+}

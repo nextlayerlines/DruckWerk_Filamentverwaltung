@@ -121,21 +121,32 @@ fun InventoryScreen(
     }
     // „Fast leer“ gibt es nur in der Listenansicht.
     val lowActive = lowOnly && !colorBoard
-    val filtered = remember(state.spools, query, materialFilter, lowActive) {
-        state.spools.filter { spool ->
-            val matchesMaterial = materialFilter == null ||
-                spool.material.equals(materialFilter, ignoreCase = true)
-            val matchesQuery = spool.matchesQuery(query)
-            val matchesLow = !lowActive || spool.isLowStock()
-            matchesMaterial && matchesQuery && matchesLow
-        }
+    val lowThreshold = lowStockRatio(state.lowStockPercent)
+    val filtered = remember(
+        state.spools,
+        query,
+        materialFilter,
+        lowActive,
+        lowThreshold,
+        state.spoolSort,
+    ) {
+        sortForList(
+            state.spools.filter { spool ->
+                val matchesMaterial = materialFilter == null ||
+                    spool.material.equals(materialFilter, ignoreCase = true)
+                val matchesQuery = spool.matchesQuery(query)
+                val matchesLow = !lowActive || spool.isLowStock(lowThreshold)
+                matchesMaterial && matchesQuery && matchesLow
+            },
+            state.spoolSort,
+        )
     }
     val totalRemaining = filtered.sumOf { it.remaining ?: 0 }
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
     // Für die Einkaufsliste zählt der gesamte Bestand: Gibt es dieselbe Sorte
     // noch mit Rest, muss sie nicht nachbestellt werden.
-    val shopping = remember(filtered, state.spools) {
-        shoppingListSpools(filtered, state.spools)
+    val shopping = remember(filtered, state.spools, lowThreshold) {
+        shoppingListSpools(filtered, state.spools, lowThreshold)
     }
 
     Scaffold(
@@ -338,7 +349,7 @@ fun InventoryScreen(
                             val send = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
-                                putExtra(Intent.EXTRA_TEXT, shoppingListText(shopping))
+                                putExtra(Intent.EXTRA_TEXT, shoppingListText(shopping, threshold = lowThreshold))
                             }
                             context.startActivity(
                                 Intent.createChooser(send, "Einkaufsliste teilen"),

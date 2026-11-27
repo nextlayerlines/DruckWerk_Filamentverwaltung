@@ -205,6 +205,9 @@ fun App(
                             ),
                         )
                     },
+                    onSaveNote = { note ->
+                        vm.updateSpool(id, mapOf("note" to note))
+                    },
                     onCopy = { copyId ->
                         navController.navigate(
                             "create?scanned=${Uri.encode(copyId)}" +
@@ -328,6 +331,7 @@ fun App(
                     onTables = { navController.navigate("settings/tables") },
                     onAppearance = { navController.navigate("settings/appearance") },
                     onInventory = { navController.navigate("settings/inventory") },
+                    onBackup = { navController.navigate("settings/backup") },
                 )
             }
 
@@ -372,11 +376,31 @@ fun App(
                     themeDesign = themeDesign,
                     startView = state.startView,
                     cardResetColumns = state.cardResetColumns,
+                    spoolSort = state.spoolSort,
+                    lowStockPercent = state.lowStockPercent,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onThemeDesignChange = onThemeDesignChange,
                     onStartViewChange = vm::setStartView,
                     onCardResetColumnsChange = vm::setCardResetColumns,
+                    onSpoolSortChange = vm::setSpoolSort,
+                    onLowStockPercentChange = vm::setLowStockPercent,
+                )
+            }
+
+            composable("settings/backup") {
+                BackupSettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    createBackup = vm::backupJson,
+                    onRestore = { raw ->
+                        val backup = vm.restoreBackup(raw)
+                        if (backup != null) {
+                            onThemeModeChange(ThemeMode.fromStorage(backup.themeMode))
+                            onThemeDesignChange(ThemeDesign.fromStorage(backup.themeDesign))
+                        }
+                        backup != null
+                    },
+                    onMessage = vm::showMessage,
                 )
             }
         }

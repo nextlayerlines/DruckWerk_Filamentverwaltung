@@ -1,0 +1,24 @@
+package de.druckwerk.filament.data
+
+import kotlinx.serialization.Serializable
+
+/**
+ * Inhalt einer Sicherungsdatei. Gesichert werden die Tabellen (inklusive
+ * Endpoint und Secret im Klartext) sowie alle Darstellungs- und Listeneinstellungen.
+ */
+@Serializable
+data class AppBackup(
+    val schema: Int = SCHEMA_VERSION,
+    val profiles: List<TableProfile> = emptyList(),
+    val activeProfileId: String = "",
+    val themeMode: String = ThemeMode.SYSTEM.storageValue,
+    val themeDesign: String = ThemeDesign.PETROL_COPPER.storageValue,
+    val startView: String = StartView.LIST.storageValue,
+    val cardResetColumns: Int = 5,
+    val lowStockPercent: Int = 20,
+    val spoolSort: String = SpoolSort.ID.storageValue,
+) {
+    companion object {
+        const val SCHEMA_VERSION = 1
+    }
+}

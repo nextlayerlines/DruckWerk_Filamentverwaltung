@@ -19,10 +19,10 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **nach Spool-ID sortiert**, mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black) |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe und Ort (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
-| Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens 20 % des Füllgewichts) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert) |
+| Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
@@ -31,7 +31,7 @@ möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Drei Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen) und **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp) |
+| Einstellungen | Vier Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**) und **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -349,7 +349,7 @@ das beim Laden und beim Link-Test.
 
 ### Aufbau der Einstellungen
 
-Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
+Die Einstellungen sind in eine Übersicht mit drei Unterseiten gegliedert:
 
 - **Tabellen** – oben die Einrichtung in Kurzform, darunter je Tabelle eine
   aufklappbare Karte mit **Daten** (Name, Web-App-URL, Secret, Verbindung
@@ -359,8 +359,10 @@ Die Einstellungen sind in eine Übersicht mit zwei Unterseiten gegliedert:
   **Nur-Lese-Links** für freigegebene Google-Sheets (Name, Link, Link testen,
   Speichern).
 - **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo / Natur / Tech & SaaS), Modus
-  (System/Hell/Dunkel), Startansicht (Liste/Farbkarten) und Kartengröße für den
-  Doppel-Tipp.
+  (System/Hell/Dunkel), Startansicht (Liste/Farbkarten), Kartengröße für den
+  Doppel-Tipp, Sortierung der Liste und Fast-leer-Schwelle.
+- **Sicherung** – alle Tabellen und Einstellungen als JSON-Datei speichern
+  oder wieder einlesen.
 
 Die Übersicht zeigt jeweils eine kurze Zusammenfassung (z. B. aktive Tabelle,
 gewähltes Design und Startansicht).
@@ -445,6 +447,42 @@ festlegen, auf welche Kartengröße ein **Doppel-Tipp** in der Farbkarten-Ansich
 zurücksetzt (2–8 Karten pro Zeile, Standard 5). Die Einstellung wird gespeichert
 und gilt sofort; der Zwei-Finger-Zoom funktioniert unabhängig davon weiter.
 
+### Listen-Sortierung
+
+Unter **Einstellungen → Darstellung → Liste** lässt sich die Reihenfolge der
+Listenansicht wählen:
+
+- **Spool-ID** – natürliche Reihenfolge wie im Sheet (Standard)
+- **Restgewicht** – die leersten Spulen zuerst
+- **Name** – alphabetisch nach Material und Farbe
+
+Die Auswahl wird gespeichert und gilt sofort.
+
+### Fast-leer-Schwelle
+
+Unter **Einstellungen → Darstellung → Fast leer** lässt sich wählen, ab welchem
+Restanteil des Füllgewichts eine Spule als fast leer gilt (10 %, 20 % oder
+30 %, Standard 20 %). Die Schwelle wirkt auf den **Fast-leer**-Filter und auf
+die Einkaufsliste. Fehlt das Füllgewicht, rechnet die App weiterhin mit 1000 g.
+
+### Notizen
+
+Die **Notizen**-Karte in den Spulendetails hat ein Stift-Symbol. Ein Tipp
+öffnet einen Dialog im Liquid-Glass-Stil; die Notiz wird direkt in der Tabelle
+gespeichert. In Nur-Lese-Tabellen erscheint das Stift-Symbol nicht.
+
+### Sicherung
+
+Unter **Einstellungen → Sicherung** lassen sich alle Tabellen (inklusive
+Endpoint und Secret) sowie Design, Modus, Startansicht, Kartengröße,
+Listen-Sortierung und Fast-leer-Schwelle als JSON-Datei speichern. Beim
+Einlesen werden die aktuellen Einstellungen nach einer Bestätigung ersetzt.
+Das ist besonders beim Wechsel zwischen Debug- und Release-APK hilfreich, weil
+unterschiedliche Signaturen eine Neuinstallation mit Datenverlust erzwingen.
+
+> **Hinweis:** Die Secrets stehen im Klartext in der Sicherungsdatei. Die Datei
+> deshalb nicht weitergeben und sicher ablegen.
+
 Auf der Einstellungsseite steht oben zentriert das NextLayerLines/DruckWerk-Logo.
 Es wird passend zum gewählten Design und Modus eingefärbt: bei **Petrol &
 Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo, bei
@@ -468,8 +506,8 @@ Beim Anlegen oder Bearbeiten einer Spule öffnet das Paletten-Symbol neben dem
 Feld **Farbe HEX** einen Farbpicker mit:
 
 - Sättigungs-/Helligkeitsfläche und Farbtonregler
-- 16 Schnellauswahl-Farben für gängige Filamente
-- direkter Hex-Eingabe
+- 16 Schnellauswahl-Farben für gängige Filamente, 8 pro Reihe über die volle Breite
+- kein Hex-Textfeld; der Wert wird direkt aus Fläche und Regler übernommen
 
 Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
 **Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.

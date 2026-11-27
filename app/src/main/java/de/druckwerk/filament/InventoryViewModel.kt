@@ -3,12 +3,14 @@ package de.druckwerk.filament
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import de.druckwerk.filament.data.AppBackup
 import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.SpoolSort
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.friendlyMessage
@@ -26,6 +28,8 @@ data class UiState(
     val activeProfileId: String? = null,
     val startView: StartView = StartView.LIST,
     val cardResetColumns: Int = 5,
+    val lowStockPercent: Int = 20,
+    val spoolSort: SpoolSort = SpoolSort.ID,
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
@@ -85,6 +89,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             activeProfileId = settings.activeProfileId,
             startView = settings.startView,
             cardResetColumns = settings.cardResetColumns,
+            lowStockPercent = settings.lowStockPercent,
+            spoolSort = settings.spoolSort,
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -104,6 +110,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         activeProfileId = settings.activeProfileId,
         startView = settings.startView,
         cardResetColumns = settings.cardResetColumns,
+        lowStockPercent = settings.lowStockPercent,
+        spoolSort = settings.spoolSort,
         configured = settings.isConfigured,
     )
 
@@ -115,6 +123,38 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setCardResetColumns(columns: Int) {
         settings.cardResetColumns = columns
         _state.update { it.copy(cardResetColumns = settings.cardResetColumns) }
+    }
+
+    fun setLowStockPercent(percent: Int) {
+        settings.lowStockPercent = percent
+        _state.update { it.copy(lowStockPercent = settings.lowStockPercent) }
+    }
+
+    fun setSpoolSort(sort: SpoolSort) {
+        settings.spoolSort = sort
+        _state.update { it.copy(spoolSort = sort) }
+    }
+
+    /** Inhalt einer Sicherungsdatei erzeugen. */
+    fun backupJson(): String = settings.backupJson()
+
+    /** Sicherung einlesen; null, wenn die Datei nicht passt. */
+    fun restoreBackup(raw: String): AppBackup? {
+        val backup = settings.restoreFromJson(raw) ?: return null
+        val configured = settings.isConfigured
+        _state.update {
+            it.withSettings().copy(
+                spools = emptyList(),
+                loading = configured,
+                initialLoadComplete = it.initialLoadComplete || !configured,
+                error = null,
+                message = null,
+                testResult = null,
+                testProfileId = null,
+            )
+        }
+        if (configured) refresh()
+        return backup
     }
 
     fun refresh() {

@@ -109,8 +109,65 @@ class SettingsStore(context: Context) {
                 .apply()
         }
 
+    /** Ab welchem Restanteil (Prozent) eine Spule als fast leer gilt. */
+    var lowStockPercent: Int
+        get() = prefs.getInt(KEY_LOW_STOCK_PERCENT, DEFAULT_LOW_STOCK_PERCENT)
+            .coerceIn(MIN_LOW_STOCK_PERCENT, MAX_LOW_STOCK_PERCENT)
+        set(value) {
+            prefs.edit()
+                .putInt(
+                    KEY_LOW_STOCK_PERCENT,
+                    value.coerceIn(MIN_LOW_STOCK_PERCENT, MAX_LOW_STOCK_PERCENT),
+                )
+                .apply()
+        }
+
+    /** Sortierung der Spulenliste. */
+    var spoolSort: SpoolSort
+        get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
+        set(value) {
+            prefs.edit().putString(KEY_SPOOL_SORT, value.storageValue).apply()
+        }
+
     val isConfigured: Boolean
         get() = activeProfile?.ready == true
+
+    /** Alle Einstellungen als JSON-Inhalt für eine Sicherungsdatei. */
+    fun backupJson(): String = json.encodeToString(
+        AppBackup(
+            profiles = profiles,
+            activeProfileId = activeProfileId,
+            themeMode = themeMode.storageValue,
+            themeDesign = themeDesign.storageValue,
+            startView = startView.storageValue,
+            cardResetColumns = cardResetColumns,
+            lowStockPercent = lowStockPercent,
+            spoolSort = spoolSort.storageValue,
+        ),
+    )
+
+    /**
+     * Liest eine Sicherung ein und ersetzt die aktuellen Einstellungen.
+     * Gibt die eingelesene Sicherung zurück oder null, wenn die Datei
+     * unbrauchbar ist (kaputtes JSON, keine Tabellen, neuere Version).
+     */
+    fun restoreFromJson(raw: String): AppBackup? {
+        val backup = runCatching { json.decodeFromString<AppBackup>(raw) }.getOrNull()
+            ?: return null
+        if (backup.schema > AppBackup.SCHEMA_VERSION) return null
+        val restored = backup.profiles.filter { it.id.isNotBlank() }
+        if (restored.isEmpty()) return null
+        writeProfiles(restored)
+        activeProfileId = restored.firstOrNull { it.id == backup.activeProfileId }?.id
+            ?: restored.first().id
+        themeMode = ThemeMode.fromStorage(backup.themeMode)
+        themeDesign = ThemeDesign.fromStorage(backup.themeDesign)
+        startView = StartView.fromStorage(backup.startView)
+        cardResetColumns = backup.cardResetColumns
+        lowStockPercent = backup.lowStockPercent
+        spoolSort = SpoolSort.fromStorage(backup.spoolSort)
+        return backup
+    }
 
     fun selectProfile(id: String) {
         if (profiles.any { it.id == id }) activeProfileId = id
@@ -215,10 +272,15 @@ class SettingsStore(context: Context) {
         const val KEY_THEME_DESIGN = "theme_design"
         const val KEY_START_VIEW = "start_view"
         const val KEY_CARD_RESET_COLUMNS = "card_reset_columns"
+        const val KEY_LOW_STOCK_PERCENT = "low_stock_percent"
+        const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"
         const val MIN_CARD_RESET_COLUMNS = 2
         const val MAX_CARD_RESET_COLUMNS = 8
         const val DEFAULT_CARD_RESET_COLUMNS = 5
+        const val MIN_LOW_STOCK_PERCENT = 5
+        const val MAX_LOW_STOCK_PERCENT = 50
+        const val DEFAULT_LOW_STOCK_PERCENT = 20
     }
 }
