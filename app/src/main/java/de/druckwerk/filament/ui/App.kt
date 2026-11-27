@@ -125,8 +125,16 @@ fun App(
                     onSettings = { navController.navigate("settings") },
                     onManageTables = { navController.navigate("settings/tables") },
                     onSelectProfile = vm::selectProfile,
-                    onSaveWeight = { id, measured ->
-                        vm.updateSpool(id, mapOf("measuredWeight" to measured))
+                    onSaveWeight = { id, measured, location, shelf, compartment ->
+                        vm.updateSpool(
+                            id,
+                            mapOf(
+                                "measuredWeight" to measured,
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
+                        )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
                     onMessage = vm::showMessage,
@@ -187,10 +195,15 @@ fun App(
                     onBack = { backToOverview() },
                     onRefresh = vm::refresh,
                     onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
-                    onSaveWeight = { measured ->
+                    onSaveWeight = { measured, location, shelf, compartment ->
                         vm.updateSpool(
                             id,
-                            mapOf("measuredWeight" to measured),
+                            mapOf(
+                                "measuredWeight" to measured,
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
                         )
                     },
                     onSaveLocation = { location, shelf, compartment ->

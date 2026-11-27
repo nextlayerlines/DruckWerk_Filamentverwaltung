@@ -12,11 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
@@ -55,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.Spool
@@ -70,7 +74,7 @@ fun DetailScreen(
     onBack: () -> Unit,
     onRefresh: () -> Unit,
     onEdit: () -> Unit,
-    onSaveWeight: (measured: String) -> Unit,
+    onSaveWeight: (measured: String, location: String, shelf: String, compartment: String) -> Unit,
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onCopy: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -153,9 +157,12 @@ fun DetailScreen(
     if (spool != null && showWeightDialog) {
         WeightDialog(
             spool = spool,
+            knownLocations = knownLocations,
+            knownShelves = knownShelves,
+            knownCompartments = knownCompartments,
             onDismiss = { showWeightDialog = false },
-            onSave = { measured ->
-                onSaveWeight(measured)
+            onSave = { measured, location, shelf, compartment ->
+                onSaveWeight(measured, location, shelf, compartment)
                 showWeightDialog = false
             },
             onDelete = {
@@ -545,12 +552,19 @@ private fun InfoRow(label: String, value: String) {
 @Composable
 internal fun WeightDialog(
     spool: Spool,
+    knownLocations: List<String> = emptyList(),
+    knownShelves: List<String> = emptyList(),
+    knownCompartments: List<String> = emptyList(),
     onDismiss: () -> Unit,
-    onSave: (measured: String) -> Unit,
+    onSave: (measured: String, location: String, shelf: String, compartment: String) -> Unit,
     onDelete: () -> Unit = {},
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
     var measuredFocused by remember { mutableStateOf(false) }
+    var location by remember { mutableStateOf(spool.location) }
+    var shelf by remember { mutableStateOf(spool.shelf) }
+    var compartment by remember { mutableStateOf(spool.compartment) }
+    var editLocation by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
     val parsed = measured.trim().toIntOrNull()
@@ -558,39 +572,59 @@ internal fun WeightDialog(
         spool.spoolWeight?.let { s -> (m - s).coerceAtLeast(0) }
     }
 
+    fun placeLine(): String = listOfNotNull(
+        location.takeIf { it.isNotBlank() },
+        shelf.takeIf { it.isNotBlank() }?.let { "Regal $it" },
+        compartment.takeIf { it.isNotBlank() }?.let { "Fach $it" },
+    ).joinToString(" · ").ifBlank { "Kein Lagerort" }
+
+    fun save() {
+        onSave(
+            measured.trim(),
+            location.trim(),
+            shelf.trim(),
+            compartment.trim(),
+        )
+    }
+
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            border = BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
-            ),
-        ) {
+        GlassDialogSurface {
             Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
             ) {
                 Text(
                     text = "Gewicht erfassen",
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "Wiege die volle Spule.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = "Der Rest wird aus Messwert minus Leerspule berechnet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ColorSwatch(spool.colorHex, size = 38.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "${spool.id} · ${spool.displayName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "Bisher ${formatGrams(spool.measuredWeight)} · " +
+                                "Rest ${formatGrams(spool.remaining)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = measured,
@@ -607,54 +641,95 @@ internal fun WeightDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                Spacer(Modifier.height(8.dp))
                 if (spool.spoolWeight == null) {
-                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = "Für diese Spule ist noch keine leere Spule hinterlegt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
                     )
                     Text(
                         text = "Bitte zuerst in den Spulendaten ergänzen.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
                     )
                 } else {
-                    Spacer(Modifier.height(10.dp))
+                    val spoolLabel = if (spool.spoolWeight == 0) {
+                        "Refill (ohne Spule)"
+                    } else {
+                        "Leere Spule ${spool.spoolWeight} g"
+                    }
                     Text(
-                        text = if (spool.spoolWeight == 0) {
-                            "Refill (ohne Spule)"
+                        text = if (rest != null) {
+                            "$spoolLabel · neuer Rest $rest g"
                         } else {
-                            "Leere Spule: ${spool.spoolWeight} g"
+                            spoolLabel
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
                     )
                 }
-                Spacer(Modifier.height(6.dp))
+
+                Spacer(Modifier.height(10.dp))
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Text(
-                        text = "Rest: ",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        text = rest?.let { "$it g" } ?: "–",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Lagerort",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = placeLine(),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    TextButton(onClick = { editLocation = !editLocation }) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (editLocation) "Fertig" else "Ändern")
+                    }
                 }
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (editLocation) {
+                    SuggestField(
+                        value = location,
+                        onValueChange = { location = it },
+                        options = knownLocations,
+                        label = "Ort",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SuggestField(
+                            value = shelf,
+                            onValueChange = { shelf = it },
+                            options = knownShelves,
+                            label = "Regal",
+                            modifier = Modifier.weight(1f),
+                        )
+                        SuggestField(
+                            value = compartment,
+                            onValueChange = { compartment = it },
+                            options = knownCompartments,
+                            label = "Fach",
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
@@ -666,7 +741,7 @@ internal fun WeightDialog(
                             when (val result = checkMeasuredWeight(spool, parsed)) {
                                 WeightCheck.Delete, is WeightCheck.Warn ->
                                     pendingAction = result
-                                else -> onSave(measured.trim())
+                                else -> save()
                             }
                         },
                         modifier = Modifier.weight(1f),
@@ -687,7 +762,7 @@ internal fun WeightDialog(
             onDismiss = { pendingAction = null },
             onConfirm = {
                 pendingAction = null
-                if (action is WeightCheck.Delete) onDelete() else onSave(measured.trim())
+                if (action is WeightCheck.Delete) onDelete() else save()
             },
         )
     }

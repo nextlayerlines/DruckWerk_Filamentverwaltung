@@ -88,7 +88,7 @@ fun InventoryScreen(
     onSettings: () -> Unit,
     onManageTables: () -> Unit,
     onSelectProfile: (String) -> Unit,
-    onSaveWeight: (String, String) -> Unit = { _, _ -> },
+    onSaveWeight: (String, String, String, String, String) -> Unit = { _, _, _, _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
     onMessage: (String) -> Unit = {},
     startInGrid: Boolean = false,
@@ -102,6 +102,9 @@ fun InventoryScreen(
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
+    val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
+    val knownCompartments = remember(state.spools) { knownValues(state.spools) { it.compartment } }
 
     // Änderungen an der Startansicht sofort übernehmen, aber ein manuelles
     // Umschalten in dieser Sitzung nicht zurücksetzen.
@@ -501,9 +504,12 @@ fun InventoryScreen(
     if (weighSpool != null) {
         WeightDialog(
             spool = weighSpool,
+            knownLocations = knownLocations,
+            knownShelves = knownShelves,
+            knownCompartments = knownCompartments,
             onDismiss = { weighId = null },
-            onSave = { measured ->
-                onSaveWeight(weighSpool.id, measured)
+            onSave = { measured, location, shelf, compartment ->
+                onSaveWeight(weighSpool.id, measured, location, shelf, compartment)
                 weighId = null
             },
             onDelete = {
