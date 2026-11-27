@@ -499,6 +499,7 @@ fun EditSpoolScreen(
                             hex = form.colorHex,
                             size = 56.dp,
                             modifier = Modifier.padding(top = 6.5.dp),
+                            onClick = { showColorPicker = true },
                         )
                     }
                 }

@@ -14,13 +14,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,7 +45,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import java.util.Locale
 
 private val filamentPresets = listOf(
@@ -82,15 +85,26 @@ fun ColorPickerDialog(
 
     val selected = Color.hsv(hue, saturation, brightness)
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Farbe wählen") },
-        text = {
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .heightIn(max = 620.dp)
+                    .padding(horizontal = 22.dp, vertical = 20.dp),
             ) {
+                Text(
+                    text = "Farbe wählen",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(14.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
@@ -117,6 +131,8 @@ fun ColorPickerDialog(
                         )
                     }
                 }
+
+                Spacer(Modifier.height(12.dp))
 
                 // Sättigung (x) und Helligkeit (y)
                 Canvas(
@@ -171,6 +187,8 @@ fun ColorPickerDialog(
                     )
                 }
 
+                Spacer(Modifier.height(12.dp))
+
                 // Farbton
                 Canvas(
                     modifier = Modifier
@@ -224,11 +242,14 @@ fun ColorPickerDialog(
                     )
                 }
 
+                Spacer(Modifier.height(14.dp))
+
                 Text(
                     text = "Schnellauswahl",
                     style = MaterialTheme.typography.labelLarge,
                 )
-                filamentPresets.chunked(8).forEach { row ->
+                Spacer(Modifier.height(8.dp))
+                filamentPresets.chunked(6).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         row.forEach { (name, hex) ->
                             val preset = parseHexColor(hex) ?: Color.Gray
@@ -253,7 +274,10 @@ fun ColorPickerDialog(
                             )
                         }
                     }
+                    Spacer(Modifier.height(6.dp))
                 }
+
+                Spacer(Modifier.height(6.dp))
 
                 OutlinedTextField(
                     value = hexInput,
@@ -271,23 +295,31 @@ fun ColorPickerDialog(
                     singleLine = true,
                     supportingText = { Text("z. B. #F8DE00") },
                 )
+                }
+
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = {
+                            onConfirm(Color.hsv(hue, saturation, brightness).toHex())
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Übernehmen")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirm(Color.hsv(hue, saturation, brightness).toHex())
-                },
-            ) {
-                Text("Übernehmen")
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
-                Text("Abbrechen")
-            }
-        },
-    )
+        }
+    }
 }
 
 private fun Color.toHsv(): FloatArray {

@@ -526,6 +526,7 @@ fun ColorSwatch(
     hex: String,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
+    onClick: (() -> Unit)? = null,
 ) {
     val color = parseHexColor(hex)
     Box(
@@ -537,6 +538,13 @@ fun ColorSwatch(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                 shape = CircleShape,
+            )
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClickLabel = "Farbpicker öffnen", onClick = onClick)
+                } else {
+                    Modifier
+                },
             ),
     )
 }
