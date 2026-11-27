@@ -44,6 +44,19 @@ object HandwritingIdRecognizer {
     /** So viele Zeichen dürfen vor der ID stehen (das „ID"-Präfix). */
     private const val MAX_PREFIX_GLYPHS = 3
 
+    /**
+     * Mindest-Trennschärfe nach Otsu (0..1). Eine leere, gleichmäßige Fläche
+     * hat kaum Vordergrund/Hintergrund-Kontrast und darf keine ID liefern.
+     */
+    private const val MIN_SEPARATION = 0.35
+
+    /** Plausibler Anteil an Tintenpixeln im Ausschnitt (Schrift, kein Vollbild). */
+    private const val MIN_INK_FRACTION = 0.002
+    private const val MAX_INK_FRACTION = 0.60
+
+    /** Höchster mittlerer Abstand zu den Vorlagen, der noch als Treffer gilt. */
+    private const val MAX_AVERAGE_SCORE = 1.8
+
     /** Liefert die erkannte, in [knownIds] vorhandene ID oder null. */
     fun recognize(bitmap: Bitmap, knownIds: Collection<String>): String? {
         if (bitmap.width < 16 || bitmap.height < 16) return null
@@ -68,7 +81,10 @@ object HandwritingIdRecognizer {
             gray[i] = (299 * ((c shr 16) and 0xFF) + 587 * ((c shr 8) and 0xFF) + 114 * (c and 0xFF)) / 1000
         }
         val threshold = otsu(gray)
+        if (otsuSeparation(gray, threshold) < MIN_SEPARATION) return null
         val ink = BooleanArray(gray.size) { gray[it] < threshold }
+        val inkFraction = ink.count { it }.toDouble() / gray.size
+        if (inkFraction < MIN_INK_FRACTION || inkFraction > MAX_INK_FRACTION) return null
 
         val segmented = segmentInk(ink, w, h) ?: return null
         val glyphs = segmented.glyphs
@@ -420,6 +436,7 @@ object HandwritingIdRecognizer {
                 }
             }
         }
+        if (bestId == null || bestScore > MAX_AVERAGE_SCORE) return null
         return bestId
     }
 
@@ -762,6 +779,42 @@ object HandwritingIdRecognizer {
             }
         }
         return threshold
+    }
+
+    /**
+     * Otsu-Trennschärfe (0..1): Wie deutlich trennt die Schwelle Vordergrund
+     * und Hintergrund? Auf einer leeren, gleichmäßigen Fläche ist der Wert
+     * klein, bei echter Schrift auf Papier nahe 1.
+     */
+    private fun otsuSeparation(gray: IntArray, threshold: Int): Double {
+        val histogram = IntArray(256)
+        for (value in gray) histogram[value.coerceIn(0, 255)]++
+        val total = gray.size.toDouble()
+        var sum = 0.0
+        var sumSquares = 0.0
+        for (i in 0 until 256) {
+            sum += i * histogram[i]
+            sumSquares += i.toDouble() * i * histogram[i]
+        }
+        val mean = sum / total
+        val variance = sumSquares / total - mean * mean
+        if (variance <= 0.0001) return 0.0
+
+        var weightBackground = 0
+        var sumBackground = 0.0
+        for (i in 0..threshold.coerceIn(0, 255)) {
+            weightBackground += histogram[i]
+            sumBackground += i * histogram[i]
+        }
+        if (weightBackground == 0 || weightBackground >= gray.size) return 0.0
+
+        val pBackground = weightBackground / total
+        val pForeground = 1.0 - pBackground
+        val meanBackground = sumBackground / weightBackground
+        val meanForeground = (sum - sumBackground) / (gray.size - weightBackground)
+        val between = pBackground * pForeground *
+            (meanBackground - meanForeground) * (meanBackground - meanForeground)
+        return (between / variance).coerceIn(0.0, 1.0)
     }
 
     private fun scaleDown(bitmap: Bitmap): Bitmap {

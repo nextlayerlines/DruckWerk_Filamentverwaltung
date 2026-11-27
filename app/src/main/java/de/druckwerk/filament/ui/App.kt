@@ -329,8 +329,16 @@ fun App(
                     spools = state.spools,
                     readOnly = state.readOnly,
                     onBack = { navController.popBackStack() },
-                    onSaveWeight = { id, measured ->
-                        vm.updateSpool(id, mapOf("measuredWeight" to measured))
+                    onSaveWeight = { id, measured, location, shelf, compartment ->
+                        vm.updateSpool(
+                            id,
+                            mapOf(
+                                "measuredWeight" to measured,
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
+                        )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
                 )

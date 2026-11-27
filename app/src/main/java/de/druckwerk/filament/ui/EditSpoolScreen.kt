@@ -601,15 +601,26 @@ fun EditSpoolScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    val refill = form.spoolWeight.trim() == "0"
+                    GlassFilterChip(
+                        selected = refill,
+                        onClick = {
+                            form.spoolWeight = if (refill) "" else "0"
+                        },
+                        label = { Text("Refill (ohne Spule)") },
+                    )
+                    Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FormField(
-                            label = "Leere Spule (g)",
-                            value = form.spoolWeight,
-                            onValueChange = { form.spoolWeight = it.filter(Char::isDigit) },
-                            keyboardType = KeyboardType.Number,
-                            modifier = Modifier.weight(1f),
-                            required = true,
-                        )
+                        if (!refill) {
+                            FormField(
+                                label = "Leere Spule (g)",
+                                value = form.spoolWeight,
+                                onValueChange = { form.spoolWeight = it.filter(Char::isDigit) },
+                                keyboardType = KeyboardType.Number,
+                                modifier = Modifier.weight(1f),
+                                required = true,
+                            )
+                        }
                         FormField(
                             label = "Messwert (g)",
                             value = form.measuredWeight,
@@ -617,6 +628,14 @@ fun EditSpoolScreen(
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                             required = true,
+                        )
+                    }
+                    if (refill) {
+                        Text(
+                            text = "Refill: Das Filament wird ohne Spule gewogen, " +
+                                "es wird kein Spulengewicht abgezogen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     FormField(

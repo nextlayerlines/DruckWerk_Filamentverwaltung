@@ -8,6 +8,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -69,11 +72,15 @@ fun InventorySessionScreen(
     spools: List<Spool>,
     readOnly: Boolean,
     onBack: () -> Unit,
-    onSaveWeight: (id: String, measured: String) -> Unit,
+    onSaveWeight: (id: String, measured: String, location: String, shelf: String, compartment: String) -> Unit,
     onDeleteSpool: (id: String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+
+    val knownLocations = remember(spools) { knownValues(spools) { it.location } }
+    val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
+    val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
 
     var permissionGranted by remember {
         mutableStateOf(
@@ -117,13 +124,23 @@ fun InventorySessionScreen(
         cooldown = true
     }
 
-    fun save(spool: Spool, measured: Int) {
-        onSaveWeight(spool.id, measured.toString())
+    fun save(
+        spool: Spool,
+        measured: Int,
+        location: String,
+        shelf: String,
+        compartment: String,
+    ) {
+        onSaveWeight(spool.id, measured.toString(), location, shelf, compartment)
         savedIds = savedIds + spool.id
         val rest = spool.spoolWeight?.let { (measured - it).coerceAtLeast(0) }
         lastSaved = buildString {
             append(spool.id)
             if (rest != null) append(" · $rest g Rest")
+            val place = listOf(location, shelf, compartment)
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            if (place.isNotBlank()) append(" · $place")
         }
         resumeScanning()
     }
@@ -201,6 +218,7 @@ fun InventorySessionScreen(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
         ) {
             val spool = scannedSpool
@@ -208,12 +226,22 @@ fun InventorySessionScreen(
                 spool != null -> {
                     WeightEntryCard(
                         spool = spool,
-                        onSave = { measured ->
+                        knownLocations = knownLocations,
+                        knownShelves = knownShelves,
+                        knownCompartments = knownCompartments,
+                        onSave = { measured, location, shelf, compartment ->
                             val check = checkMeasuredWeight(spool, measured)
                             when (check) {
-                                WeightCheck.Ok -> save(spool, measured)
+                                WeightCheck.Ok ->
+                                    save(spool, measured, location, shelf, compartment)
                                 WeightCheck.Empty -> Unit
-                                else -> pending = PendingCheck(measured, check)
+                                else -> pending = PendingCheck(
+                                    measured,
+                                    check,
+                                    location,
+                                    shelf,
+                                    compartment,
+                                )
                             }
                         },
                         onSkip = { resumeScanning() },
@@ -266,7 +294,13 @@ fun InventorySessionScreen(
                     lastSaved = "${spool.id} gelöscht"
                     resumeScanning()
                 } else {
-                    save(spool, check.measured)
+                    save(
+                        spool,
+                        check.measured,
+                        check.location,
+                        check.shelf,
+                        check.compartment,
+                    )
                 }
             },
         )
@@ -276,6 +310,9 @@ fun InventorySessionScreen(
 private data class PendingCheck(
     val measured: Int,
     val action: WeightCheck,
+    val location: String,
+    val shelf: String,
+    val compartment: String,
 )
 
 @Composable
@@ -365,11 +402,18 @@ private fun UnknownIdCard(
 @Composable
 private fun WeightEntryCard(
     spool: Spool,
-    onSave: (Int) -> Unit,
+    knownLocations: List<String>,
+    knownShelves: List<String>,
+    knownCompartments: List<String>,
+    onSave: (measured: Int, location: String, shelf: String, compartment: String) -> Unit,
     onSkip: () -> Unit,
     onManual: () -> Unit,
 ) {
     var measured by remember(spool.id) { mutableStateOf("") }
+    var location by remember(spool.id) { mutableStateOf(spool.location) }
+    var shelf by remember(spool.id) { mutableStateOf(spool.shelf) }
+    var compartment by remember(spool.id) { mutableStateOf(spool.compartment) }
+    var editLocation by remember(spool.id) { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(spool.id) { focusRequester.requestFocus() }
 
@@ -377,6 +421,12 @@ private fun WeightEntryCard(
     val newRest = parsed?.let { value ->
         spool.spoolWeight?.let { spoolWeight -> (value - spoolWeight).coerceAtLeast(0) }
     }
+
+    fun placeLine(): String = listOfNotNull(
+        location.takeIf { it.isNotBlank() },
+        shelf.takeIf { it.isNotBlank() }?.let { "Regal $it" },
+        compartment.takeIf { it.isNotBlank() }?.let { "Fach $it" },
+    ).joinToString(" · ").ifBlank { "Kein Lagerort" }
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
@@ -422,15 +472,72 @@ private fun WeightEntryCard(
                 color = MaterialTheme.colorScheme.error,
             )
         } else {
+            val spoolLabel = if (spool.spoolWeight == 0) {
+                "Refill (ohne Spule)"
+            } else {
+                "Leere Spule ${spool.spoolWeight} g"
+            }
             Text(
                 text = if (newRest != null) {
-                    "Leere Spule ${spool.spoolWeight} g · neuer Rest $newRest g"
+                    "$spoolLabel · neuer Rest $newRest g"
                 } else {
-                    "Leere Spule ${spool.spoolWeight} g"
+                    spoolLabel
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Lagerort",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = placeLine(),
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            TextButton(onClick = { editLocation = !editLocation }) {
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (editLocation) "Fertig" else "Ändern")
+            }
+        }
+        if (editLocation) {
+            SuggestField(
+                value = location,
+                onValueChange = { location = it },
+                options = knownLocations,
+                label = "Ort",
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SuggestField(
+                    value = shelf,
+                    onValueChange = { shelf = it },
+                    options = knownShelves,
+                    label = "Regal",
+                    modifier = Modifier.weight(1f),
+                )
+                SuggestField(
+                    value = compartment,
+                    onValueChange = { compartment = it },
+                    options = knownCompartments,
+                    label = "Fach",
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -439,7 +546,16 @@ private fun WeightEntryCard(
                 Text("Überspringen")
             }
             Button(
-                onClick = { parsed?.let(onSave) },
+                onClick = {
+                    parsed?.let {
+                        onSave(
+                            it,
+                            location.trim(),
+                            shelf.trim(),
+                            compartment.trim(),
+                        )
+                    }
+                },
                 modifier = Modifier.weight(1f),
                 enabled = parsed != null && spool.spoolWeight != null,
             ) {

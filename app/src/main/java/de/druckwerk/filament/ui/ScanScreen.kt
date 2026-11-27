@@ -42,7 +42,6 @@ import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Scale
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -631,47 +630,62 @@ internal fun ManualEntryDialog(
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Spool-ID eingeben") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Spool-ID eingeben",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = "Zum Beispiel ID0001. Auch „0001“ wird zu ID0001 ergänzt.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
+                Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     value = input,
                     onValueChange = {
                         input = it.uppercase()
                         error = null
                     },
+                    modifier = Modifier.fillMaxWidth(),
                     label = { Text("ID") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = error != null,
                     supportingText = error?.let { { Text(it) } },
                 )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val id = SpoolIdParser.normalizeManual(input)
-                    if (id == null) {
-                        error = "Bitte eine ID wie ID0001 eingeben."
-                    } else {
-                        onConfirm(id)
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
                     }
-                },
-            ) {
-                Text(confirmLabel)
+                    Button(
+                        onClick = {
+                            val id = SpoolIdParser.normalizeManual(input)
+                            if (id == null) {
+                                error = "Bitte eine ID wie ID0001 eingeben."
+                            } else {
+                                onConfirm(id)
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(confirmLabel)
+                    }
+                }
             }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss) { Text("Abbrechen") }
-        },
-    )
+        }
+    }
 }

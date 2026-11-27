@@ -430,11 +430,29 @@ function ensureViewSheet_(ss, dataSheet) {
     created = true;
   } else if (isMirrorView_(view, headerRow)) {
     // Bestehende Leseansicht aktualisieren, damit später ausgeblendete
-    // Spalten auch im öffentlichen Export leer bleiben.
+    // Spalten auch im öffentlichen Export leer bleiben. Titel und Kopfzeile
+    // werden mitkopiert, damit nachträglich ergänzte Spalten auch in VIEW
+    // ihre Überschrift erhalten.
+    refreshViewHead_(dataSheet, view, headerRow);
     writeViewFormulas_(view, dataSheet, headerRow);
   }
 
   return { sheet: view, created: created };
+}
+
+/**
+ * Aktualisiert Titel und Kopfzeile einer bestehenden Leseansicht. Die
+ * Spaltenbreiten bleiben unangetastet, damit eigene Anpassungen in VIEW
+ * erhalten bleiben.
+ */
+function refreshViewHead_(source, target, headerRow) {
+  const width = Math.max(source.getLastColumn(), 1);
+  source.getRange(1, 1, headerRow, width).copyTo(
+    target.getRange(1, 1, headerRow, width),
+    SpreadsheetApp.CopyPasteType.PASTE_NORMAL,
+    false
+  );
+  target.setFrozenRows(headerRow);
 }
 
 /** Kopiert Titel und Kopfzeile inklusive Formatierung und Breiten. */

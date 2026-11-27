@@ -57,6 +57,21 @@ class HandwritingIdRecognizerTest {
     }
 
     @Test
+    fun `returns nothing for uniform noise`() {
+        val perGlyph = Array(5) { noise }
+
+        assertNull(HandwritingIdRecognizer.chooseKnownId(perGlyph, inventory))
+    }
+
+    @Test
+    fun `returns nothing when the match is too far away`() {
+        val weak = glyph(0, bestScore = 2.4)
+        val perGlyph = arrayOf(noise, noise, weak, weak, weak, weak)
+
+        assertNull(HandwritingIdRecognizer.chooseKnownId(perGlyph, inventory))
+    }
+
+    @Test
     fun `extracts the digit part of an id`() {
         assertEquals("0007", HandwritingIdRecognizer.idDigits("ID0007"))
         assertEquals("0007", HandwritingIdRecognizer.idDigits("id0007"))

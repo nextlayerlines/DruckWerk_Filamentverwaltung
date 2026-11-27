@@ -333,7 +333,9 @@ private fun DetailContent(
                         if (spool.measuredWeight != null) {
                             Text(
                                 text = "Gemessen: ${formatGrams(spool.measuredWeight)}" +
-                                    (spool.spoolWeight?.let { " · Leerspule: $it g" } ?: ""),
+                                    (spool.spoolWeight?.let {
+                                        if (it == 0) " · Refill (ohne Spule)" else " · Leerspule: $it g"
+                                    } ?: ""),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -394,7 +396,11 @@ private fun DetailContent(
                 },
                 rows = listOf(
                     "Messwert" to formatGrams(spool.measuredWeight),
-                    "Leere Spule" to formatGrams(spool.spoolWeight),
+                    "Leere Spule" to if (spool.spoolWeight == 0) {
+                        "Refill (ohne Spule)"
+                    } else {
+                        formatGrams(spool.spoolWeight)
+                    },
                     "Rest" to formatRest(spool.remaining, spool.restMeters),
                 ),
             )
@@ -618,7 +624,11 @@ internal fun WeightDialog(
                 } else {
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "Leere Spule: ${spool.spoolWeight} g",
+                        text = if (spool.spoolWeight == 0) {
+                            "Refill (ohne Spule)"
+                        } else {
+                            "Leere Spule: ${spool.spoolWeight} g"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
