@@ -83,9 +83,8 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
         val versionText = buildString {
             append("Version ")
             append(BuildConfig.VERSION_NAME)
-            append(" (")
+            append(" · Build ")
             append(BuildConfig.VERSION_CODE)
-            append(")")
             if (BuildConfig.DEBUG) {
                 append(" · Debug · ")
                 append(BuildConfig.GIT_COMMIT)
