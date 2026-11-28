@@ -153,12 +153,32 @@ fun DryingSettingsScreen(
                             onDaysChange = { onDaysChange("PETG", it) },
                         )
                         IntervalField(
-                            label = "TPU / TPE",
+                            label = "TPU",
                             days = intervals.tpu,
                             onDaysChange = { onDaysChange("TPU", it) },
                         )
                         IntervalField(
-                            label = "PA / Nylon",
+                            label = "ABS",
+                            days = intervals.abs,
+                            onDaysChange = { onDaysChange("ABS", it) },
+                        )
+                        IntervalField(
+                            label = "ASA",
+                            days = intervals.asa,
+                            onDaysChange = { onDaysChange("ASA", it) },
+                        )
+                        IntervalField(
+                            label = "PC",
+                            days = intervals.pc,
+                            onDaysChange = { onDaysChange("PC", it) },
+                        )
+                        IntervalField(
+                            label = "PVA",
+                            days = intervals.pva,
+                            onDaysChange = { onDaysChange("PVA", it) },
+                        )
+                        IntervalField(
+                            label = "Nylon (PA)",
                             days = intervals.pa,
                             onDaysChange = { onDaysChange("PA", it) },
                         )

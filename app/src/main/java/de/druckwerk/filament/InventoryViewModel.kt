@@ -212,7 +212,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Ändert ein Trocknungsintervall. [key] ist PLA, PETG, TPU, PA oder OTHER.
+     * Ändert ein Trocknungsintervall. [key] ist PLA, PETG, TPU, ABS, ASA,
+     * PC, PVA, PA oder OTHER.
      */
     fun setDryingDays(key: String, days: Int) {
         val current = settings.dryingIntervals
@@ -220,6 +221,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             "PLA" -> current.copy(pla = days)
             "PETG" -> current.copy(petg = days)
             "TPU" -> current.copy(tpu = days)
+            "ABS" -> current.copy(abs = days)
+            "ASA" -> current.copy(asa = days)
+            "PC" -> current.copy(pc = days)
+            "PVA" -> current.copy(pva = days)
             "PA" -> current.copy(pa = days)
             else -> current.copy(other = days)
         }.normalized()

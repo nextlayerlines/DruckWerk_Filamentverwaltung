@@ -17,9 +17,15 @@ class DryingTest {
         assertEquals(120, intervals.daysFor("PLA"))
         assertEquals(60, intervals.daysFor("PETG"))
         assertEquals(30, intervals.daysFor("TPU"))
+        assertEquals(30, intervals.daysFor("TPE"))
+        assertEquals(60, intervals.daysFor("ABS"))
+        assertEquals(60, intervals.daysFor("ABS+"))
+        assertEquals(60, intervals.daysFor("ASA"))
+        assertEquals(30, intervals.daysFor("PC"))
+        assertEquals(14, intervals.daysFor("PVA"))
         assertEquals(14, intervals.daysFor("PA-CF"))
         assertEquals(14, intervals.daysFor("Nylon"))
-        assertEquals(90, intervals.daysFor("ASA"))
+        assertEquals(90, intervals.daysFor("HIPS"))
     }
 
     @Test
@@ -27,6 +33,15 @@ class DryingTest {
         val normalized = DryingIntervals(pla = 0, petg = 99999).normalized()
         assertEquals(DryingIntervals.MIN_DAYS, normalized.pla)
         assertEquals(DryingIntervals.MAX_DAYS, normalized.petg)
+    }
+
+    @Test
+    fun `neue Materialien haben eigene Intervalle`() {
+        val intervals = DryingIntervals(abs = 11, asa = 12, pc = 13, pva = 14)
+        assertEquals(11, intervals.daysFor("ABS"))
+        assertEquals(12, intervals.daysFor("ASA"))
+        assertEquals(13, intervals.daysFor("PC"))
+        assertEquals(14, intervals.daysFor("PVA"))
     }
 
     @Test

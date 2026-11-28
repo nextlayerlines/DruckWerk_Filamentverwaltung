@@ -16,6 +16,10 @@ data class DryingIntervals(
     val pla: Int = 120,
     val petg: Int = 60,
     val tpu: Int = 30,
+    val abs: Int = 60,
+    val asa: Int = 60,
+    val pc: Int = 30,
+    val pva: Int = 14,
     val pa: Int = 14,
     val other: Int = 90,
 ) {
@@ -26,6 +30,10 @@ data class DryingIntervals(
             key.startsWith("PLA") -> pla
             key.startsWith("PETG") -> petg
             key.startsWith("TPU") || key.startsWith("TPE") -> tpu
+            key.startsWith("ABS") -> abs
+            key.startsWith("ASA") -> asa
+            key.startsWith("PC") -> pc
+            key.startsWith("PVA") -> pva
             key.startsWith("PA") || key.startsWith("NYLON") -> pa
             else -> other
         }
@@ -36,6 +44,10 @@ data class DryingIntervals(
         pla = pla.coerceIn(MIN_DAYS, MAX_DAYS),
         petg = petg.coerceIn(MIN_DAYS, MAX_DAYS),
         tpu = tpu.coerceIn(MIN_DAYS, MAX_DAYS),
+        abs = abs.coerceIn(MIN_DAYS, MAX_DAYS),
+        asa = asa.coerceIn(MIN_DAYS, MAX_DAYS),
+        pc = pc.coerceIn(MIN_DAYS, MAX_DAYS),
+        pva = pva.coerceIn(MIN_DAYS, MAX_DAYS),
         pa = pa.coerceIn(MIN_DAYS, MAX_DAYS),
         other = other.coerceIn(MIN_DAYS, MAX_DAYS),
     )

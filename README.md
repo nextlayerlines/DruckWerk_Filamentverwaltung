@@ -487,8 +487,8 @@ Spulen tragen ein Wassertropfen-Badge in Liste und Farbkarten; der Chip
 **Trocknen (N)** filtert auf sie. Ohne erfasstes Datum gilt eine Spule nicht
 als fällig (Status „Nicht erfasst“).
 
-Die Standardintervalle sind PLA 120, PETG 60, TPU/TPE 30, PA/Nylon 14 und
-Sonstige 90 Tage. Unter **Einstellungen → Trocknung** lassen sie sich ändern,
+Die Standardintervalle sind PLA 120, PETG 60, TPU 30, ABS 60, ASA 60, PC 30,
+PVA 14, Nylon (PA) 14 und Sonstige 90 Tage. Unter **Einstellungen → Trocknung** lassen sie sich ändern,
 die Erinnerung abschalten und die **Liste der fälligen Spulen** öffnen (Tipp
 auf eine Zeile führt zu den Details). In den Details setzt **Heute getrocknet**
 das Datum auf den aktuellen Tag.
