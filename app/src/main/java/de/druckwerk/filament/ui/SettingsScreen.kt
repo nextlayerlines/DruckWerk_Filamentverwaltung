@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -438,33 +437,50 @@ fun TableSettingsScreen(
     }
 
     profileToDelete?.let { profile ->
-        AlertDialog(
-            onDismissRequest = { profileToDelete = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Tabelle löschen?") },
-            text = {
-                Text("„${profile.name}“ wird aus der App entfernt.")
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        onDeleteProfile(profile.id)
-                        profileToDelete = null
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
+        Dialog(onDismissRequest = { profileToDelete = null }) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Löschen")
+                    Text(
+                        text = "Tabelle löschen?",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "„${profile.name}“ wird aus der App entfernt.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { profileToDelete = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                onDeleteProfile(profile.id)
+                                profileToDelete = null
+                            },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                        ) {
+                            Text("Löschen")
+                        }
+                    }
                 }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { profileToDelete = null }) {
-                    Text("Abbrechen")
-                }
-            },
-        )
+            }
+        }
     }
 
     if (showAddSheet) {
@@ -945,12 +961,17 @@ private fun AddSheetLinkDialog(
     var url by remember { mutableStateOf("") }
     val valid = SheetInventoryRepository.spreadsheetId(url) != null
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = { Text("Nur-Lese-Link hinzufügen") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "Nur-Lese-Link hinzufügen",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -978,22 +999,28 @@ private fun AddSheetLinkDialog(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = { onAdd(name.ifBlank { "Freigegebene Tabelle" }, url) },
+                        enabled = valid,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Hinzufügen")
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onAdd(name.ifBlank { "Freigegebene Tabelle" }, url) },
-                enabled = valid,
-            ) {
-                Text("Hinzufügen")
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss) {
-                Text("Abbrechen")
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
