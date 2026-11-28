@@ -198,6 +198,7 @@ fun App(
                     loading = state.loading,
                     openWeightOnStart = weigh,
                     spools = state.spools,
+                    detailSwipe = state.detailSwipe,
                     readOnly = state.readOnly,
                     onBack = {
                         // Zurück zur vorherigen Ansicht (Übersicht oder
@@ -401,6 +402,7 @@ fun App(
                     spoolSort = state.spoolSort,
                     lowStockPercent = state.lowStockPercent,
                     showStats = state.showStats,
+                    detailSwipe = state.detailSwipe,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onThemeDesignChange = onThemeDesignChange,
@@ -409,6 +411,7 @@ fun App(
                     onSpoolSortChange = vm::setSpoolSort,
                     onLowStockPercentChange = vm::setLowStockPercent,
                     onShowStatsChange = vm::setShowStats,
+                    onDetailSwipeChange = vm::setDetailSwipe,
                 )
             }
 

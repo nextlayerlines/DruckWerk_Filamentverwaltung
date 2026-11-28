@@ -22,7 +22,7 @@ möglich.
 | Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, fast leere Spulen, Refills und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details, **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Darstellung; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
@@ -31,7 +31,7 @@ möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Vier Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**) und **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
+| Einstellungen | Vier Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**, **Wisch-Navigation** in den Details) und **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -472,6 +472,18 @@ Listenansicht wählen:
 
 Die Auswahl wird gespeichert und gilt sofort.
 
+### Wischen in den Details
+
+In den Spulendetails wechselt **Wischen nach links/rechts** zur nächsten bzw.
+vorherigen Spule – aber nur innerhalb derselben **Materialgruppe** (z. B.
+„PETG Matt HS“). Am Anfang und Ende der Gruppe passiert nichts. Die Position
+unter dem Kopf (z. B. „4 von 15“) bezieht sich ebenfalls nur auf diese Gruppe;
+Spulen ohne Material bilden gemeinsam die Gruppe „Ohne Material“.
+
+Unter **Einstellungen → Darstellung → Wischen in Details** lässt sich die
+Geste mit einem Schalter komplett deaktivieren. Dann verschwindet auch die
+Positionsanzeige; die Einstellung wird gespeichert.
+
 ### Fast-leer-Schwelle
 
 Unter **Einstellungen → Darstellung → Fast leer** lässt sich wählen, ab welchem
@@ -503,7 +515,8 @@ gespeichert. In Nur-Lese-Tabellen erscheint das Stift-Symbol nicht.
 
 Unter **Einstellungen → Sicherung** lassen sich alle Tabellen (inklusive
 Endpoint und Secret) sowie Design, Modus, Startansicht, Kartengröße,
-Listen-Sortierung, Statistik-Sichtbarkeit und Fast-leer-Schwelle als JSON-Datei
+Listen-Sortierung, Statistik-Sichtbarkeit, Wisch-Navigation und
+Fast-leer-Schwelle als JSON-Datei
 speichern. Beim Einlesen werden die aktuellen Einstellungen nach einer
 Bestätigung ersetzt.
 Das ist besonders beim Wechsel zwischen Debug- und Release-APK hilfreich, weil

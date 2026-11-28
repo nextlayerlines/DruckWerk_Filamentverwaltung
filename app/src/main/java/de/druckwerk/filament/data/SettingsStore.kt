@@ -129,6 +129,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_STATS, value).apply()
         }
 
+    /** Wischen in den Spulendetails (nächste Spule derselben Materialgruppe). */
+    var detailSwipe: Boolean
+        get() = prefs.getBoolean(KEY_DETAIL_SWIPE, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_DETAIL_SWIPE, value).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
@@ -168,6 +175,7 @@ class SettingsStore(context: Context) {
             cardResetColumns = cardResetColumns,
             lowStockPercent = lowStockPercent,
             showStats = showStats,
+            detailSwipe = detailSwipe,
             spoolSort = spoolSort.storageValue,
         ),
     )
@@ -192,6 +200,7 @@ class SettingsStore(context: Context) {
         cardResetColumns = backup.cardResetColumns
         lowStockPercent = backup.lowStockPercent
         showStats = backup.showStats
+        detailSwipe = backup.detailSwipe
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         return backup
     }
@@ -301,6 +310,7 @@ class SettingsStore(context: Context) {
         const val KEY_CARD_RESET_COLUMNS = "card_reset_columns"
         const val KEY_LOW_STOCK_PERCENT = "low_stock_percent"
         const val KEY_SHOW_STATS = "show_stats"
+        const val KEY_DETAIL_SWIPE = "detail_swipe"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_SHOPPING_DONE_PREFIX = "shopping_done_"
         const val KEY_PROFILES = "table_profiles"

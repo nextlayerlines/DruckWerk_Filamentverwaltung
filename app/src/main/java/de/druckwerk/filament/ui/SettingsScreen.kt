@@ -1290,6 +1290,7 @@ fun AppearanceSettingsScreen(
     spoolSort: SpoolSort,
     lowStockPercent: Int,
     showStats: Boolean,
+    detailSwipe: Boolean,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeDesignChange: (ThemeDesign) -> Unit,
@@ -1298,6 +1299,7 @@ fun AppearanceSettingsScreen(
     onSpoolSortChange: (SpoolSort) -> Unit,
     onLowStockPercentChange: (Int) -> Unit,
     onShowStatsChange: (Boolean) -> Unit,
+    onDetailSwipeChange: (Boolean) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val darkPreview = when (themeMode) {
@@ -1466,6 +1468,37 @@ fun AppearanceSettingsScreen(
                             Switch(
                                 checked = showStats,
                                 onCheckedChange = onShowStatsChange,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Wischen in Details",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "In den Spulendetails mit Wischen zur nächsten " +
+                                        "Spule derselben Materialgruppe wechseln.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(
+                                checked = detailSwipe,
+                                onCheckedChange = onDetailSwipeChange,
                             )
                         }
                     }

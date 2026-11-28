@@ -57,4 +57,41 @@ class SpoolPagingTest {
         assertEquals(1, paging.position)
         assertEquals(1, paging.total)
     }
+
+    @Test
+    fun `Materialgruppe begrenzt die Nachbarn`() {
+        val list = listOf(
+            Spool(id = "ID0001", material = "PLA"),
+            Spool(id = "ID0002", material = "PETG"),
+            Spool(id = "ID0003", material = "PLA"),
+            Spool(id = "ID0004", material = " pla "),
+        )
+        val group = materialGroupSpools(list, "ID0003")
+        assertEquals(listOf("ID0001", "ID0003", "ID0004"), group.map { it.id })
+
+        val paging = pagingFor(group, "ID0003")
+        assertEquals("ID0001", paging.previous?.id)
+        assertEquals("ID0004", paging.next?.id)
+        assertEquals(2, paging.position)
+        assertEquals(3, paging.total)
+    }
+
+    @Test
+    fun `leere Materialien bilden eine gemeinsame Gruppe`() {
+        val list = listOf(
+            Spool(id = "ID0001"),
+            Spool(id = "ID0002", material = "PLA"),
+            Spool(id = "ID0003", material = "  "),
+        )
+        val group = materialGroupSpools(list, "ID0003")
+        assertEquals(listOf("ID0001", "ID0003"), group.map { it.id })
+        assertEquals(2, pagingFor(group, "ID0003").position)
+    }
+
+    @Test
+    fun `unbekannte ID hat keine Materialgruppe`() {
+        val group = materialGroupSpools(spools, "ID9999")
+        assertEquals(emptyList<Spool>(), group)
+        assertEquals(0, pagingFor(group, "ID9999").total)
+    }
 }

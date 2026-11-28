@@ -82,6 +82,7 @@ fun DetailScreen(
     loading: Boolean,
     openWeightOnStart: Boolean = false,
     spools: List<Spool> = emptyList(),
+    detailSwipe: Boolean = true,
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
@@ -114,8 +115,13 @@ fun DetailScreen(
     val identicalSpools = remember(spool, spools) {
         spool?.let { sameSpools(it, spools) }.orEmpty()
     }
-    val paging = remember(spools, spool?.id) {
-        pagingFor(spools, spool?.id.orEmpty())
+    val paging = remember(spools, spool?.id, detailSwipe) {
+        if (!detailSwipe) {
+            SpoolPaging(previous = null, next = null, position = 0, total = 0)
+        } else {
+            val id = spool?.id.orEmpty()
+            pagingFor(materialGroupSpools(spools, id), id)
+        }
     }
 
     Scaffold(
@@ -173,6 +179,7 @@ fun DetailScreen(
                 spool = spool,
                 readOnly = readOnly,
                 paging = paging,
+                swipeEnabled = detailSwipe,
                 sameSpools = identicalSpools,
                 onShowSame = { showSameDialog = true },
                 onNavigate = onNavigate,
@@ -317,6 +324,7 @@ private fun DetailContent(
     spool: Spool,
     readOnly: Boolean,
     paging: SpoolPaging,
+    swipeEnabled: Boolean = true,
     sameSpools: List<Spool> = emptyList(),
     onShowSame: () -> Unit = {},
     onNavigate: (String) -> Unit,
@@ -335,21 +343,25 @@ private fun DetailContent(
         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
     )
     var showColorView by remember { mutableStateOf(false) }
-    val swipe = Modifier.pointerInput(spool.id) {
-        var drag = 0f
-        detectHorizontalDragGestures(
-            onDragStart = { drag = 0f },
-            onHorizontalDrag = { _, amount -> drag += amount },
-            onDragEnd = {
-                val threshold = 72.dp.toPx()
-                when {
-                    drag <= -threshold -> paging.next?.let { onNavigate(it.id) }
-                    drag >= threshold -> paging.previous?.let { onNavigate(it.id) }
-                }
-                drag = 0f
-            },
-            onDragCancel = { drag = 0f },
-        )
+    val swipe = if (!swipeEnabled) {
+        Modifier
+    } else {
+        Modifier.pointerInput(spool.id, paging.previous?.id, paging.next?.id) {
+            var drag = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { drag = 0f },
+                onHorizontalDrag = { _, amount -> drag += amount },
+                onDragEnd = {
+                    val threshold = 72.dp.toPx()
+                    when {
+                        drag <= -threshold -> paging.next?.let { onNavigate(it.id) }
+                        drag >= threshold -> paging.previous?.let { onNavigate(it.id) }
+                    }
+                    drag = 0f
+                },
+                onDragCancel = { drag = 0f },
+            )
+        }
     }
     LazyColumn(
         modifier = modifier.then(swipe),

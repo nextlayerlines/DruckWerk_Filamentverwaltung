@@ -22,3 +22,17 @@ internal fun pagingFor(spools: List<Spool>, id: String): SpoolPaging {
         total = spools.size,
     )
 }
+
+/**
+ * Spulen derselben Materialgruppe in der Anzeigereihenfolge. Leere Materialien
+ * bilden – wie in der Übersicht – die Gruppe „Ohne Material“.
+ */
+internal fun materialGroupSpools(spools: List<Spool>, id: String): List<Spool> {
+    val spool = spools.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: return emptyList()
+    val material = spool.material.trim()
+    return if (material.isBlank()) {
+        spools.filter { it.material.isBlank() }
+    } else {
+        spools.filter { it.material.trim().equals(material, ignoreCase = true) }
+    }
+}

@@ -31,6 +31,8 @@ data class UiState(
     val lowStockPercent: Int = 20,
     /** Statistik-Karte über der Spulenliste anzeigen. */
     val showStats: Boolean = true,
+    /** Wischen in den Spulendetails aktiviert. */
+    val detailSwipe: Boolean = true,
     val spoolSort: SpoolSort = SpoolSort.ID,
     /** Erledigte Einkaufslisten-Einträge der aktiven Tabelle. */
     val shoppingDone: Set<String> = emptySet(),
@@ -95,6 +97,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             cardResetColumns = settings.cardResetColumns,
             lowStockPercent = settings.lowStockPercent,
             showStats = settings.showStats,
+            detailSwipe = settings.detailSwipe,
             spoolSort = settings.spoolSort,
             shoppingDone = settings.shoppingDone(settings.activeProfileId),
             configured = settings.isConfigured,
@@ -118,6 +121,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         cardResetColumns = settings.cardResetColumns,
         lowStockPercent = settings.lowStockPercent,
         showStats = settings.showStats,
+        detailSwipe = settings.detailSwipe,
         spoolSort = settings.spoolSort,
         shoppingDone = settings.shoppingDone(settings.activeProfileId),
         configured = settings.isConfigured,
@@ -142,6 +146,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowStats(show: Boolean) {
         settings.showStats = show
         _state.update { it.copy(showStats = show) }
+    }
+
+    /** Wischen in den Spulendetails ein- oder ausschalten. */
+    fun setDetailSwipe(enabled: Boolean) {
+        settings.detailSwipe = enabled
+        _state.update { it.copy(detailSwipe = enabled) }
     }
 
     fun setSpoolSort(sort: SpoolSort) {

@@ -31,6 +31,7 @@ class BackupTest {
             cardResetColumns = 3,
             lowStockPercent = 30,
             showStats = false,
+            detailSwipe = false,
             spoolSort = SpoolSort.REMAINING.storageValue,
         )
         val raw = json.encodeToString(backup)
@@ -51,6 +52,7 @@ class BackupTest {
         assertEquals("a", backup.profiles.single().id)
         assertEquals(20, backup.lowStockPercent)
         assertEquals(true, backup.showStats)
+        assertEquals(true, backup.detailSwipe)
         assertEquals(SpoolSort.ID.storageValue, backup.spoolSort)
     }
 }
