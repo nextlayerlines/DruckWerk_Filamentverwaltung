@@ -121,19 +121,22 @@ bleibt am besten leer (automatische Erkennung).
 | V | `Ort` | `location` | |
 | W | `Regal` | `shelf` | |
 | X | `Fach` | `compartment` | |
-| Y | `Preis` | `price` | Text |
-| Z | `Bezugsquelle` | `source` | |
-| AA | `Notizen` | `note` | |
-| AB | `Drucker` | `printer` | optional, z. B. `P1S` |
-| AC | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
-| AD | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
+| Y | `Drucker` | `printer` | optional, z. B. `P1S` |
+| Z | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
+| AA | `Preis` | `price` | Text |
+| AB | `Bezugsquelle` | `source` | |
+| AC | `Notizen` | `note` | |
+| AD | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
+| AE | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
 vorbereiten“ automatisch umbenannt und um die beiden Schnellwert-Spalten
 ergänzt; die App liest sie übergangsweise auch über die alten Namen. Beim
 Vorbereiten ergänzt der Server außerdem die drei Geschwindigkeitsspalten
-direkt hinter `Bett MAX (°C)`.
+direkt hinter `Bett MAX (°C)`. Neue Spalten wie `Drucker`, `Slot` und
+`Angelegt am` werden an ihre Zielposition verschoben und übernehmen die
+Formatierung der Nachbarspalte (fett, Farbe, Breite).
 
 `Rest (m)` wird ebenfalls als Formel geführt und nur berechnet, wenn Restgewicht
 und Dichte vorhanden sind (1,75-mm-Filament):
@@ -243,6 +246,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.5.0 | Spaltenreihenfolge gestrafft: `Drucker`/`Slot` hinter `Fach`, neue Spalte `Angelegt am` vor `Getrocknet am`; Kopfzeilen und Breiten einheitlich |
 | 1.4.0 | Druckerzuordnung, Slot/AMS und Trocknungsdatum in Sheet, App und CSV |
 | 1.3.0 | Druckgeschwindigkeiten (erste Schicht, normal, Ironing) in Sheet, App und CSV |
 | 1.2.3 | Fehler beim Prüfen ausgeblendeter Spalten behoben |
@@ -257,7 +261,7 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
 vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 27
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 31
   Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
   Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
 - **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
@@ -489,6 +493,13 @@ und ein **Slot/AMS** hinterlegen. Die Übersicht **Einstellungen → Was ist
 eingelegt?** gruppiert alle zugeordneten Spulen nach Drucker und zeigt Slot,
 Restgewicht und Farbe. Beim Wiegen einer eingelegten Spule weist der Dialog
 darauf hin, dass die Spule aktuell in einem Drucker steckt.
+
+### Anlage-Datum
+
+Beim Anlegen einer Spule setzt die App **Angelegt am** automatisch auf heute;
+das Datum lässt sich im Formular ändern. In den Details erscheint es in der
+Karte **Erfassung**. Bei älteren Spulen bleibt das Feld leer („Nicht erfasst“)
+und wird erst beim nächsten Bearbeiten gefüllt.
 
 ### Rückgängig beim Löschen
 

@@ -42,6 +42,8 @@ data class Spool(
     val printer: String = "",
     /** Slot bzw. AMS-Fach im Drucker. */
     val printerSlot: String = "",
+    /** Datum, an dem die Spule angelegt wurde (ISO-Datum, z. B. 2026-11-28). */
+    val createdAt: String = "",
     /** Zuletzt getrocknet am (ISO-Datum, z. B. 2026-11-28). */
     val lastDried: String = "",
 ) {
@@ -121,6 +123,7 @@ data class Spool(
             note = text("note", note),
             printer = text("printer", printer),
             printerSlot = text("printerSlot", printerSlot),
+            createdAt = text("createdAt", createdAt),
             lastDried = text("lastDried", lastDried),
         )
     }
@@ -158,6 +161,7 @@ fun Spool.toFields(): Map<String, String> = mapOf(
     "note" to note,
     "printer" to printer,
     "printerSlot" to printerSlot,
+    "createdAt" to createdAt,
     "lastDried" to lastDried,
 )
 

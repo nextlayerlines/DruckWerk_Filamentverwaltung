@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.4.0';
+const BACKEND_VERSION = '1.5.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -151,12 +151,20 @@ const COLUMN_SPECS = [
   { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 21 },
   { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 22 },
   { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 23 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 24 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 25 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 26 },
-  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: -1 },
-  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: -1 },
-  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: -1 },
+  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: 24 },
+  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: 25 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 26 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 27 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 28 },
+  { key: 'createdAt',       header: 'angelegt am',  title: 'Angelegt am',     fallback: 29 },
+  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 30 },
+];
+
+/** Spaltenbreiten in derselben Reihenfolge wie COLUMN_SPECS. */
+const COLUMN_WIDTHS = [
+  110, 90, 110, 120, 100, 100, 80, 80, 95, 95,
+  80, 80, 130, 120, 120, 100, 90, 95, 100, 90,
+  90, 100, 80, 70, 110, 80, 80, 120, 220, 110, 110,
 ];
 
 /**
@@ -313,7 +321,7 @@ function writeTableHead_(sheet) {
   sheet.setFrozenRows(headerRow);
   sheet.setRowHeight(headerRow, 32);
 
-  const widths = [110, 90, 110, 120, 100, 100, 80, 80, 95, 95, 80, 80, 130, 120, 120, 100, 90, 95, 100, 90, 90, 100, 80, 70, 80, 120, 220];
+  const widths = COLUMN_WIDTHS;
   widths.forEach(function (width, index) {
     sheet.setColumnWidth(index + 1, width);
   });
@@ -571,24 +579,63 @@ function ensureFastColumns_(sheet) {
 }
 
 /**
- * Ergänzt die optionalen Spalten für Druckerzuordnung und Trocknung am Ende
- * der Tabelle. Ältere Tabellen bleiben lesbar; die App schreibt diese Werte
- * erst, nachdem die Spalten vorhanden sind.
+ * Bringt die optionalen Spalten in die Zielreihenfolge:
+ *   ... Fach, Drucker, Slot, Preis, Bezugsquelle, Notizen, Angelegt am,
+ *   Getrocknet am.
+ *
+ * Fehlende Spalten werden am Ende angelegt und anschließend – wie auch
+ * bereits vorhandene Spalten aus älteren Fassungen – an die richtige
+ * Position verschoben. Die Kopfzeile übernimmt dabei die Formatierung der
+ * Nachbarspalte; alle Breiten werden aus COLUMN_WIDTHS gesetzt.
  */
 function ensureExtendedColumns_(sheet) {
   const headerRow = findHeaderRow_(sheet);
   if (headerRow < 1) return false;
 
-  const width = Math.max(sheet.getLastColumn(), 1);
+  let width = Math.max(sheet.getLastColumn(), 1);
   const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
   let changed = false;
 
-  ['Drucker', 'Slot', 'Getrocknet am'].forEach(function (title) {
-    if (normalized.indexOf(norm_(title)) >= 0) return;
-    const col = sheet.getLastColumn() + 1;
-    sheet.getRange(headerRow, col).setValue(title);
-    normalized.push(norm_(title));
+  // 1) Fehlende Spalten am Ende anlegen. Die Formatierung der letzten
+  //    Spalte wird übernommen, damit neue Köpfe wie die übrigen aussehen.
+  let lastCol = Math.max(sheet.getLastColumn(), 1);
+  COLUMN_SPECS.forEach(function (spec) {
+    if (normalized.indexOf(norm_(spec.title)) >= 0) return;
+
+    lastCol++;
+    sheet.getRange(headerRow, lastCol - 1).copyTo(
+      sheet.getRange(headerRow, lastCol),
+      SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+      false
+    );
+    sheet.getRange(headerRow, lastCol).setValue(spec.title);
+    normalized.push(norm_(spec.title));
     changed = true;
+  });
+
+  // 2) Bekannte Spalten von links nach rechts an ihre Zielposition bringen.
+  //    Es wird nur nach links verschoben; unbekannte Spalten rutschen dabei
+  //    nach rechts und bleiben erhalten.
+  COLUMN_SPECS.forEach(function (spec, targetIndex) {
+    const target = targetIndex + 1;
+    const current = normalized.indexOf(norm_(spec.title)) + 1;
+    if (current < 1 || current === target) return;
+    if (current < target) return; // Sollte nach Schritt 1 nicht vorkommen.
+
+    sheet.moveColumns(sheet.getRange(1, current, sheet.getMaxRows(), 1), target);
+    normalized.splice(current - 1, 1);
+    normalized.splice(target - 1, 0, norm_(spec.title));
+    changed = true;
+  });
+
+  // 3) Kopfzeile und Breiten einheitlich setzen.
+  COLUMN_SPECS.forEach(function (spec, index) {
+    const cell = sheet.getRange(headerRow, index + 1);
+    if (norm_(cell.getValue()) !== norm_(spec.title)) {
+      cell.setValue(spec.title);
+      changed = true;
+    }
+    sheet.setColumnWidth(index + 1, COLUMN_WIDTHS[index]);
   });
 
   return changed;
@@ -1059,13 +1106,15 @@ function rowToSpool_(row, c) {
     note: str_(row[c.note]),
     printer: c.printer >= 0 ? str_(row[c.printer]) : '',
     printerSlot: c.printerSlot >= 0 ? str_(row[c.printerSlot]) : '',
+    createdAt: c.createdAt >= 0 ? dateStr_(row[c.createdAt]) : '',
     lastDried: c.lastDried >= 0 ? dateStr_(row[c.lastDried]) : '',
   };
 }
 
 /**
  * Datum als ISO-Text (yyyy-MM-dd). Google Sheets liefert Datumszellen als
- * Date-Objekt; die App erwartet für "Getrocknet am" ein ISO-Datum.
+ * Date-Objekt; die App erwartet für "Angelegt am" und "Getrocknet am" ein
+ * ISO-Datum.
  */
 function dateStr_(value) {
   if (value == null || value === '') return '';
@@ -1165,7 +1214,7 @@ function create_(sheet, req) {
   const textKeys = [
     'material', 'manufacturer', 'articleNumber', 'color', 'colorHex',
     'location', 'shelf', 'compartment', 'price', 'source', 'note',
-    'printer', 'printerSlot', 'lastDried',
+    'printer', 'printerSlot', 'createdAt', 'lastDried',
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
@@ -1185,6 +1234,14 @@ function create_(sheet, req) {
   });
   if (fields.density !== undefined && meta.cols.density >= 0) {
     row[meta.cols.density] = numOrEmpty_(fields.density);
+  }
+
+  // "Angelegt am" beim Erzeugen automatisch auf heute setzen, wenn leer.
+  if (meta.cols.createdAt >= 0 &&
+      (row[meta.cols.createdAt] === '' || row[meta.cols.createdAt] == null)) {
+    row[meta.cols.createdAt] = Utilities.formatDate(
+      new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'
+    );
   }
 
   const targetRow = sheet.getLastRow() + 1;

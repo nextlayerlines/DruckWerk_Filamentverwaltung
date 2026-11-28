@@ -121,6 +121,7 @@ class CsvImportTest {
                     price = "19,99",
                     printer = "P1S",
                     printerSlot = "AMS 2",
+                    createdAt = "2026-11-01",
                     lastDried = "2026-11-20",
                 ),
             ),
@@ -139,6 +140,10 @@ class CsvImportTest {
                         "Geschwindigkeit normal (mm/s);" +
                         "Geschwindigkeit Ironing (mm/s)",
                 ),
+        )
+        assertTrue(
+            csv.substringAfter("\uFEFF").substringBefore("\r\n")
+                .contains("Notizen;Angelegt am;Getrocknet am"),
         )
         assertNull(result.error)
         assertEquals(1, result.rows.size)
@@ -159,6 +164,7 @@ class CsvImportTest {
         assertEquals("196,42", fields["restMeters"])
         assertEquals("P1S", fields["printer"])
         assertEquals("AMS 2", fields["printerSlot"])
+        assertEquals("2026-11-01", fields["createdAt"])
         assertEquals("2026-11-20", fields["lastDried"])
     }
 

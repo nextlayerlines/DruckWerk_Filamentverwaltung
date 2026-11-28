@@ -70,6 +70,9 @@ object CsvImport {
         "printerSlot" to setOf(
             "slot", "slotams", "ams", "amsfach", "fachams", "druckerslot", "printerslot",
         ),
+        "createdAt" to setOf(
+            "angelegtam", "angelegt", "erstelltam", "erstellt", "createdat", "created",
+        ),
         "lastDried" to setOf(
             "getrocknetam", "getrocknet", "letztgetrocknet", "lastdried", "dried",
         ),
@@ -113,7 +116,7 @@ object CsvImport {
             "firstLayerSpeed", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
-            "printer", "printerSlot", "lastDried",
+            "printer", "printerSlot", "createdAt", "lastDried",
         ).forEach { key ->
             val index = findIndex(key)
             if (index >= 0) columnOf[key] = index
@@ -206,6 +209,7 @@ object CsvImport {
                 "note" to cell("note"),
                 "printer" to cell("printer"),
                 "printerSlot" to cell("printerSlot"),
+                "createdAt" to (normalizeDateInput(cell("createdAt")) ?: cell("createdAt")),
                 "lastDried" to cell("lastDried"),
             )
             val density = cell("density")
@@ -305,6 +309,7 @@ object CsvImport {
             "firstLayerSpeed", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
             "restMeters", "location", "shelf", "compartment", "price", "source", "note",
+            "printer", "printerSlot", "createdAt", "lastDried",
         )
         val columnOf = keys.mapNotNull { key ->
             val index = findIndex(key)
@@ -363,6 +368,10 @@ object CsvImport {
                 price = normalizePrice(cell("price")),
                 source = cell("source"),
                 note = cell("note"),
+                printer = cell("printer"),
+                printerSlot = cell("printerSlot"),
+                createdAt = normalizeDateInput(cell("createdAt")) ?: cell("createdAt"),
+                lastDried = cell("lastDried"),
             )
         }
 

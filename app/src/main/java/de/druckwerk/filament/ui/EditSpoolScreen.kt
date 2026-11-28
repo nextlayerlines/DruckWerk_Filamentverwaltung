@@ -62,6 +62,7 @@ import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.normalizeDateInput
 import de.druckwerk.filament.scan.SpoolIdParser
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,7 +85,11 @@ fun EditSpoolScreen(
         // Beim Kopieren werden alle Daten der Vorlage übernommen, die ID aber
         // neu gewählt.
         SpoolForm(existing ?: copyFrom, initialId).also { form ->
-            if (copyFrom != null) form.id = initialId
+            if (copyFrom != null) {
+                form.id = initialId
+                // Eine Kopie ist eine neue Spule: Anlage-Datum auf heute setzen.
+                form.createdAt = LocalDate.now().toString()
+            }
         }
     }
     var error by remember { mutableStateOf<String?>(null) }
@@ -228,6 +233,10 @@ fun EditSpoolScreen(
         }
         if (form.lastDried.isNotBlank() && normalizeDateInput(form.lastDried) == null) {
             error = "Getrocknet am: bitte ein Datum wie 28.11.2026 eingeben."
+            return
+        }
+        if (form.createdAt.isNotBlank() && normalizeDateInput(form.createdAt) == null) {
+            error = "Angelegt am: bitte ein Datum wie 28.11.2026 eingeben."
             return
         }
         onSave(id, form.toFields())
@@ -743,6 +752,17 @@ fun EditSpoolScreen(
             }
 
             item {
+                Section("Erfassung") {
+                    FormField(
+                        label = "Angelegt am",
+                        value = form.createdAt,
+                        onValueChange = { form.createdAt = it },
+                        helper = "Datum, an dem die Spule angelegt wurde, z. B. 28.11.2026",
+                    )
+                }
+            }
+
+            item {
                 Section("Bezug") {
                     FormField(
                         label = "Preis (€)",
@@ -1018,6 +1038,10 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var note by mutableStateOf(existing?.note.orEmpty())
     var printer by mutableStateOf(existing?.printer.orEmpty())
     var printerSlot by mutableStateOf(existing?.printerSlot.orEmpty())
+    var createdAt by mutableStateOf(
+        existing?.createdAt?.takeIf { it.isNotBlank() }
+            ?: if (existing == null) LocalDate.now().toString() else ""
+    )
     var lastDried by mutableStateOf(existing?.lastDried.orEmpty())
 
     fun toFields(): Map<String, String> = mapOf(
@@ -1047,6 +1071,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "note" to note,
         "printer" to printer.trim(),
         "printerSlot" to printerSlot.trim(),
+        "createdAt" to (normalizeDateInput(createdAt) ?: createdAt.trim()),
         "lastDried" to (normalizeDateInput(lastDried) ?: lastDried.trim()),
     )
 }

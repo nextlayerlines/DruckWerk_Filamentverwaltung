@@ -773,8 +773,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                                         "eingerichtet." + adoptedInfo + versionInfo
                                 result.migrated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
-                                        "fehlende Spalten (Temperatur, Rest (m), " +
-                                        "Füllgewicht) sind jetzt vorhanden." +
+                                        "fehlende Spalten (z. B. Drucker, Slot, " +
+                                        "Angelegt am) sind jetzt vorhanden." +
                                         adoptedInfo + versionInfo
                                 result.viewCreated ->
                                     "Tabelle „${result.sheet}“ wurde aktualisiert: " +
