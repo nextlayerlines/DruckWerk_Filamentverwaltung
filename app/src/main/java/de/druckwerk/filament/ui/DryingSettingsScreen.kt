@@ -1,5 +1,6 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,8 +35,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.DryingIntervals
+import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.dryingDue
+import de.druckwerk.filament.data.dryingStatusLabel
+import java.time.LocalDate
 
 /**
  * Unterseite: Trocknungs-Erinnerung ein- oder ausschalten und die
@@ -46,10 +52,17 @@ import de.druckwerk.filament.data.DryingIntervals
 fun DryingSettingsScreen(
     reminder: Boolean,
     intervals: DryingIntervals,
+    spools: List<Spool> = emptyList(),
     onBack: () -> Unit,
     onReminderChange: (Boolean) -> Unit,
     onDaysChange: (String, Int) -> Unit,
+    onOpenSpool: (String) -> Unit = {},
 ) {
+    val today = remember { LocalDate.now() }
+    val dueSpools = remember(spools, intervals, today) {
+        spools.filter { it.dryingDue(today, intervals) }
+            .sortedBy { it.material.lowercase() }
+    }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -154,6 +167,75 @@ fun DryingSettingsScreen(
                             days = intervals.other,
                             onDaysChange = { onDaysChange("OTHER", it) },
                         )
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = "Fällige Spulen",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = dueSpools.size.toString(),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (dueSpools.isEmpty()) {
+                            Text(
+                                text = if (reminder) {
+                                    "Aktuell ist keine Spule fällig."
+                                } else {
+                                    "Die Erinnerung ist ausgeschaltet."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            dueSpools.take(12).forEach { spool ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(
+                                            onClickLabel = "Details öffnen",
+                                        ) { onOpenSpool(spool.id) }
+                                        .padding(vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ColorSwatch(spool.colorHex, size = 24.dp)
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(
+                                        text = "${spool.id} · ${spool.displayName}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = spool.dryingStatusLabel(today, intervals),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
+                            }
+                            if (dueSpools.size > 12) {
+                                Text(
+                                    text = "… und ${dueSpools.size - 12} weitere",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

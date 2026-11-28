@@ -471,9 +471,11 @@ fun App(
                 DryingSettingsScreen(
                     reminder = state.dryingReminder,
                     intervals = state.dryingIntervals,
+                    spools = state.spools,
                     onBack = { navController.popBackStack() },
                     onReminderChange = vm::setDryingReminder,
                     onDaysChange = vm::setDryingDays,
+                    onOpenSpool = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                 )
             }
 
