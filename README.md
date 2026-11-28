@@ -620,9 +620,9 @@ entfällt der Ladebildschirm, damit die gewählte Aktion sofort erscheint. Die
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr
 transparenter Kanal dient als Maske und wird mit der Primärfarbe des Designs
 eingefärbt – eigene Bildvarianten pro Design sind deshalb nicht nötig.
-Unter dem Logo steht zentriert die Version (z. B. `Version 1.1.0 · Build 2`); bei
+Unter dem Logo steht zentriert die Version (z. B. `Version 1.1.1 · Build 3`); bei
 Debug-Builds kommt `Debug` und der kurze Commit-Hash hinzu, bei uncommitteten
-Änderungen mit `-dirty` (z. B. `Version 1.1.0 · Build 2 · Debug · e96ea89-dirty`).
+Änderungen mit `-dirty` (z. B. `Version 1.1.1 · Build 3 · Debug · e96ea89-dirty`).
 
 ### Farbpicker
 
