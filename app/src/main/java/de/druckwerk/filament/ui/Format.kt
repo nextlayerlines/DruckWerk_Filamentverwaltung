@@ -82,6 +82,34 @@ fun formatSpeedRange(min: Int?, max: Int?): String = when {
 }
 
 /**
+ * Druckgeschwindigkeit inklusive Schnell-Werten in Klammern,
+ * z. B. „150 (250) – 180 (300) mm/s“.
+ */
+fun formatPrintSpeed(
+    min: Int?,
+    max: Int?,
+    fastMin: Int?,
+    fastMax: Int?,
+): String {
+    if (fastMin == null && fastMax == null) return formatSpeedRange(min, max)
+
+    fun endpoint(base: Int?, fast: Int?): String? {
+        val main = base ?: fast ?: return null
+        val extra = if (base != null && fast != null) " ($fast)" else ""
+        return "$main$extra"
+    }
+
+    val low = endpoint(min, fastMin)
+    val high = endpoint(max, fastMax)
+    return when {
+        low != null && high != null -> "$low – $high mm/s"
+        low != null -> "ab $low mm/s"
+        high != null -> "bis $high mm/s"
+        else -> "–"
+    }
+}
+
+/**
  * Preis in deutscher Schreibweise, z. B. „12,99 €“. Nimmt auch Werte mit
  * Punkt, Tausenderpunkt oder angehängtem Eurozeichen entgegen.
  */

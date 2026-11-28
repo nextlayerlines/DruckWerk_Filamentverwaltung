@@ -524,13 +524,16 @@ private fun DetailContent(
         }
 
         item {
+            val hasFastSpeed =
+                spool.printSpeedFastMin != null || spool.printSpeedFastMax != null
             DetailInfoCard(
                 title = "Druckgeschwindigkeiten",
                 readOnly = readOnly,
                 rows = listOf(
                     "Erste Schicht" to formatSpeed(spool.firstLayerSpeed),
-                    "Normal" to formatSpeedRange(spool.printSpeedMin, spool.printSpeedMax),
-                    "Schnell" to formatSpeedRange(
+                    (if (hasFastSpeed) "Normal (HS)" else "Normal") to formatPrintSpeed(
+                        spool.printSpeedMin,
+                        spool.printSpeedMax,
                         spool.printSpeedFastMin,
                         spool.printSpeedFastMax,
                     ),
