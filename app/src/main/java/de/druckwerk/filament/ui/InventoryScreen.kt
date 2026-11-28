@@ -501,110 +501,160 @@ fun InventoryScreen(
                 }
             }
 
-            // Die Statistik gibt es nur in der Listenansicht und lässt sich
-            // in den Einstellungen ganz abschalten.
-            if (!colorBoard && state.showStats && state.spools.isNotEmpty()) {
-                InventoryStatsCard(
-                    stats = stats,
-                    expanded = showStats,
-                    onToggle = { showStats = !showStats },
-                    selectedMaterial = materialFilter,
-                    onMaterialClick = { material ->
-                        materialFilter = if (materialFilter.equals(material, ignoreCase = true)) {
-                            null
-                        } else {
-                            material
-                        }
-                    },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-            }
-
-            when {
-                filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
-                    EmptyState(
-                        title = if (readOnly) {
-                            "Keine Spulen in dieser Tabelle"
-                        } else {
-                            "Noch keine Spulen"
-                        },
-                        text = if (readOnly) {
-                            "In dieser Tabelle sind aktuell keine Spulen sichtbar."
-                        } else {
-                            "Scanne die ID einer Spule oder lege sie manuell an."
-                        },
-                        onScan = onScan,
-                        onAdd = onAdd,
-                        onRefresh = onRefresh,
-                        readOnly = readOnly,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                filtered.isEmpty() && !state.loading -> {
-                    EmptyState(
-                        title = when {
-                            dryingActive && query.isBlank() -> "Nichts zu trocknen"
-                            lowActive && query.isBlank() -> "Nichts fast leer"
-                            else -> "Nichts gefunden"
-                        },
-                        text = when {
-                            dryingActive && query.isBlank() ->
-                                "Keine Spule hat ihr Trocknungsintervall überschritten."
-                            lowActive && query.isBlank() ->
-                                "Alle Spulen haben mehr als ${state.lowStockPercent} % Rest."
-                            else -> "Für „$query“ gibt es keinen Treffer."
-                        },
-                        onScan = onScan,
-                        onAdd = onAdd,
-                        onRefresh = onRefresh,
-                        readOnly = readOnly,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                else -> {
-                    if (colorBoard) {
-                        ColorBoard(
-                            groups = grouped,
-                            onOpen = onOpen,
-                            onOpenGroup = { sameGroup = it },
-                            onWeigh = { weighId = it },
-                            canWeigh = !readOnly,
-                            columns = cardColumns,
-                            onColumnsChange = { cardColumns = it },
-                            resetColumns = state.cardResetColumns,
-                            today = today,
-                            dryingIntervals = dryingIntervals,
-                            showDrying = state.dryingReminder,
+            if (colorBoard) {
+                when {
+                    filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
+                        EmptyState(
+                            title = if (readOnly) {
+                                "Keine Spulen in dieser Tabelle"
+                            } else {
+                                "Noch keine Spulen"
+                            },
+                            text = if (readOnly) {
+                                "In dieser Tabelle sind aktuell keine Spulen sichtbar."
+                            } else {
+                                "Scanne die ID einer Spule oder lege sie manuell an."
+                            },
+                            onScan = onScan,
+                            onAdd = onAdd,
+                            onRefresh = onRefresh,
+                            readOnly = readOnly,
                             modifier = Modifier.weight(1f),
                         )
-                    } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                    }
+
+                    filtered.isEmpty() && !state.loading -> {
+                        EmptyState(
+                            title = when {
+                                dryingActive && query.isBlank() -> "Nichts zu trocknen"
+                                lowActive && query.isBlank() -> "Nichts fast leer"
+                                else -> "Nichts gefunden"
+                            },
+                            text = when {
+                                dryingActive && query.isBlank() ->
+                                    "Keine Spule hat ihr Trocknungsintervall überschritten."
+                                lowActive && query.isBlank() ->
+                                    "Alle Spulen haben mehr als ${state.lowStockPercent} % Rest."
+                                else -> "Für „$query“ gibt es keinen Treffer."
+                            },
+                            onScan = onScan,
+                            onAdd = onAdd,
+                            onRefresh = onRefresh,
+                            readOnly = readOnly,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            items(grouped, key = { it.lead.id }) { group ->
-                                SpoolCard(
-                                    group = group,
-                                    onClick = {
-                                        if (group.count > 1) {
-                                            sameGroup = group.spools
+                        )
+                    }
+
+                    else -> ColorBoard(
+                        groups = grouped,
+                        onOpen = onOpen,
+                        onOpenGroup = { sameGroup = it },
+                        onWeigh = { weighId = it },
+                        canWeigh = !readOnly,
+                        columns = cardColumns,
+                        onColumnsChange = { cardColumns = it },
+                        resetColumns = state.cardResetColumns,
+                        today = today,
+                        dryingIntervals = dryingIntervals,
+                        showDrying = state.dryingReminder,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                // Statistik und Spulenliste liegen in einer gemeinsamen
+                // LazyColumn. So lässt sich auch eine ausgeklappte Statistik
+                // mit vielen Materialien vollständig durchscrollen.
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    if (state.showStats && state.spools.isNotEmpty()) {
+                        item {
+                            InventoryStatsCard(
+                                stats = stats,
+                                expanded = showStats,
+                                onToggle = { showStats = !showStats },
+                                selectedMaterial = materialFilter,
+                                onMaterialClick = { material ->
+                                    materialFilter =
+                                        if (materialFilter.equals(material, ignoreCase = true)) {
+                                            null
                                         } else {
-                                            onOpen(group.lead.id)
+                                            material
                                         }
-                                    },
-                                    onLongClick = if (readOnly || group.count > 1) {
-                                        null
+                                },
+                            )
+                        }
+                    }
+
+                    when {
+                        filtered.isEmpty() && state.spools.isEmpty() && !state.loading -> {
+                            item {
+                                EmptyState(
+                                    title = if (readOnly) {
+                                        "Keine Spulen in dieser Tabelle"
                                     } else {
-                                        { weighId = group.lead.id }
+                                        "Noch keine Spulen"
                                     },
-                                    today = today,
-                                    dryingIntervals = dryingIntervals,
-                                    showDrying = state.dryingReminder,
+                                    text = if (readOnly) {
+                                        "In dieser Tabelle sind aktuell keine Spulen sichtbar."
+                                    } else {
+                                        "Scanne die ID einer Spule oder lege sie manuell an."
+                                    },
+                                    onScan = onScan,
+                                    onAdd = onAdd,
+                                    onRefresh = onRefresh,
+                                    readOnly = readOnly,
+                                    modifier = Modifier.fillParentMaxHeight(0.75f),
                                 )
                             }
+                        }
+
+                        filtered.isEmpty() && !state.loading -> {
+                            item {
+                                EmptyState(
+                                    title = when {
+                                        dryingActive && query.isBlank() -> "Nichts zu trocknen"
+                                        lowActive && query.isBlank() -> "Nichts fast leer"
+                                        else -> "Nichts gefunden"
+                                    },
+                                    text = when {
+                                        dryingActive && query.isBlank() ->
+                                            "Keine Spule hat ihr Trocknungsintervall überschritten."
+                                        lowActive && query.isBlank() ->
+                                            "Alle Spulen haben mehr als " +
+                                                "${state.lowStockPercent} % Rest."
+                                        else -> "Für „$query“ gibt es keinen Treffer."
+                                    },
+                                    onScan = onScan,
+                                    onAdd = onAdd,
+                                    onRefresh = onRefresh,
+                                    readOnly = readOnly,
+                                    modifier = Modifier.fillParentMaxHeight(0.75f),
+                                )
+                            }
+                        }
+
+                        else -> items(grouped, key = { it.lead.id }) { group ->
+                            SpoolCard(
+                                group = group,
+                                onClick = {
+                                    if (group.count > 1) {
+                                        sameGroup = group.spools
+                                    } else {
+                                        onOpen(group.lead.id)
+                                    }
+                                },
+                                onLongClick = if (readOnly || group.count > 1) {
+                                    null
+                                } else {
+                                    { weighId = group.lead.id }
+                                },
+                                today = today,
+                                dryingIntervals = dryingIntervals,
+                                showDrying = state.dryingReminder,
+                            )
                         }
                     }
                 }
