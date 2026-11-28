@@ -135,19 +135,29 @@ fun App(
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
+                    showShoppingList = state.showShoppingList,
+                    groupSameSpools = if (state.readOnly) {
+                        state.groupSameSpoolsReadOnly
+                    } else {
+                        state.groupSameSpoolsWrite
+                    },
                 )
             }
 
             composable("shopping") {
-                ShoppingListScreen(
-                    spools = state.spools,
-                    lowStockPercent = state.lowStockPercent,
-                    doneKeys = state.shoppingDone,
-                    onBack = { navController.popBackStack() },
-                    onToggleDone = vm::setShoppingDone,
-                    onClearDone = vm::clearShoppingDone,
-                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                )
+                if (!state.showShoppingList) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    ShoppingListScreen(
+                        spools = state.spools,
+                        lowStockPercent = state.lowStockPercent,
+                        doneKeys = state.shoppingDone,
+                        onBack = { navController.popBackStack() },
+                        onToggleDone = vm::setShoppingDone,
+                        onClearDone = vm::clearShoppingDone,
+                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    )
+                }
             }
 
             composable("scan") {
@@ -353,6 +363,7 @@ fun App(
                     onBack = { navController.popBackStack() },
                     onTables = { navController.navigate("settings/tables") },
                     onAppearance = { navController.navigate("settings/appearance") },
+                    onFeatures = { navController.navigate("settings/features") },
                     onInventory = { navController.navigate("settings/inventory") },
                     onBackup = { navController.navigate("settings/backup") },
                 )
@@ -401,8 +412,6 @@ fun App(
                     cardResetColumns = state.cardResetColumns,
                     spoolSort = state.spoolSort,
                     lowStockPercent = state.lowStockPercent,
-                    showStats = state.showStats,
-                    detailSwipe = state.detailSwipe,
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onThemeDesignChange = onThemeDesignChange,
@@ -410,8 +419,22 @@ fun App(
                     onCardResetColumnsChange = vm::setCardResetColumns,
                     onSpoolSortChange = vm::setSpoolSort,
                     onLowStockPercentChange = vm::setLowStockPercent,
-                    onShowStatsChange = vm::setShowStats,
+                )
+            }
+
+            composable("settings/features") {
+                FeatureSettingsScreen(
+                    detailSwipe = state.detailSwipe,
+                    showShoppingList = state.showShoppingList,
+                    showStats = state.showStats,
+                    groupSameSpoolsWrite = state.groupSameSpoolsWrite,
+                    groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
+                    onBack = { navController.popBackStack() },
                     onDetailSwipeChange = vm::setDetailSwipe,
+                    onShowShoppingListChange = vm::setShowShoppingList,
+                    onShowStatsChange = vm::setShowStats,
+                    onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
+                    onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
                 )
             }
 

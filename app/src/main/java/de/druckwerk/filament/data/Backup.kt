@@ -18,6 +18,9 @@ data class AppBackup(
     val lowStockPercent: Int = 20,
     val showStats: Boolean = true,
     val detailSwipe: Boolean = true,
+    val showShoppingList: Boolean = true,
+    val groupSameSpoolsWrite: Boolean = true,
+    val groupSameSpoolsReadOnly: Boolean = true,
     val spoolSort: String = SpoolSort.ID.storageValue,
 ) {
     companion object {

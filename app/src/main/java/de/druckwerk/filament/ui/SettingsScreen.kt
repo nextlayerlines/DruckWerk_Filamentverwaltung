@@ -59,7 +59,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -121,6 +120,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onTables: () -> Unit,
     onAppearance: () -> Unit,
+    onFeatures: () -> Unit = {},
     onInventory: () -> Unit = {},
     onBackup: () -> Unit = {},
 ) {
@@ -146,6 +146,14 @@ fun SettingsScreen(
         append(" · Start: ")
         append(if (startView == StartView.GRID) "Farbkarten" else "Liste")
     }
+    val featuresSummary = buildList {
+        if (state.detailSwipe) add("Wischen")
+        if (state.showShoppingList) add("Einkaufsliste")
+        if (state.showStats) add("Statistik")
+        if (state.groupSameSpoolsWrite || state.groupSameSpoolsReadOnly) {
+            add("Gleiche Spulen")
+        }
+    }.joinToString(" · ").ifBlank { "Alle Funktionen aus" }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -211,6 +219,15 @@ fun SettingsScreen(
                     title = "Darstellung",
                     subtitle = appearanceSummary,
                     onClick = onAppearance,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.Build,
+                    title = "Funktionen",
+                    subtitle = featuresSummary,
+                    onClick = onFeatures,
                 )
             }
 
@@ -1289,8 +1306,6 @@ fun AppearanceSettingsScreen(
     cardResetColumns: Int,
     spoolSort: SpoolSort,
     lowStockPercent: Int,
-    showStats: Boolean,
-    detailSwipe: Boolean,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeDesignChange: (ThemeDesign) -> Unit,
@@ -1298,8 +1313,6 @@ fun AppearanceSettingsScreen(
     onCardResetColumnsChange: (Int) -> Unit,
     onSpoolSortChange: (SpoolSort) -> Unit,
     onLowStockPercentChange: (Int) -> Unit,
-    onShowStatsChange: (Boolean) -> Unit,
-    onDetailSwipeChange: (Boolean) -> Unit,
 ) {
     val systemDark = isSystemInDarkTheme()
     val darkPreview = when (themeMode) {
@@ -1437,69 +1450,6 @@ fun AppearanceSettingsScreen(
                                     },
                                 )
                             }
-                        }
-                    }
-                }
-            }
-
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Statistik",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "Aufklappbare Statistik-Karte über der " +
-                                        "Spulenliste anzeigen. In den Farbkarten ist " +
-                                        "sie ohnehin ausgeblendet.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Switch(
-                                checked = showStats,
-                                onCheckedChange = onShowStatsChange,
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Wischen in Details",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = "In den Spulendetails mit Wischen zur nächsten " +
-                                        "Spule derselben Materialgruppe wechseln.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Switch(
-                                checked = detailSwipe,
-                                onCheckedChange = onDetailSwipeChange,
-                            )
                         }
                     }
                 }

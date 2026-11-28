@@ -33,6 +33,12 @@ data class UiState(
     val showStats: Boolean = true,
     /** Wischen in den Spulendetails aktiviert. */
     val detailSwipe: Boolean = true,
+    /** Einkaufsliste (Warenkorb, Einkaufsliste und Teilen) anzeigen. */
+    val showShoppingList: Boolean = true,
+    /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
+    val groupSameSpoolsWrite: Boolean = true,
+    /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
+    val groupSameSpoolsReadOnly: Boolean = true,
     val spoolSort: SpoolSort = SpoolSort.ID,
     /** Erledigte Einkaufslisten-Einträge der aktiven Tabelle. */
     val shoppingDone: Set<String> = emptySet(),
@@ -98,6 +104,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             lowStockPercent = settings.lowStockPercent,
             showStats = settings.showStats,
             detailSwipe = settings.detailSwipe,
+            showShoppingList = settings.showShoppingList,
+            groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
+            groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
             spoolSort = settings.spoolSort,
             shoppingDone = settings.shoppingDone(settings.activeProfileId),
             configured = settings.isConfigured,
@@ -122,6 +131,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         lowStockPercent = settings.lowStockPercent,
         showStats = settings.showStats,
         detailSwipe = settings.detailSwipe,
+        showShoppingList = settings.showShoppingList,
+        groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
+        groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
         spoolSort = settings.spoolSort,
         shoppingDone = settings.shoppingDone(settings.activeProfileId),
         configured = settings.isConfigured,
@@ -152,6 +164,24 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setDetailSwipe(enabled: Boolean) {
         settings.detailSwipe = enabled
         _state.update { it.copy(detailSwipe = enabled) }
+    }
+
+    /** Einkaufsliste ein- oder ausblenden. */
+    fun setShowShoppingList(show: Boolean) {
+        settings.showShoppingList = show
+        _state.update { it.copy(showShoppingList = show) }
+    }
+
+    /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen oder einzeln zeigen. */
+    fun setGroupSameSpoolsWrite(enabled: Boolean) {
+        settings.groupSameSpoolsWrite = enabled
+        _state.update { it.copy(groupSameSpoolsWrite = enabled) }
+    }
+
+    /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen oder einzeln zeigen. */
+    fun setGroupSameSpoolsReadOnly(enabled: Boolean) {
+        settings.groupSameSpoolsReadOnly = enabled
+        _state.update { it.copy(groupSameSpoolsReadOnly = enabled) }
     }
 
     fun setSpoolSort(sort: SpoolSort) {

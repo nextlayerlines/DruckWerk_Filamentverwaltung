@@ -32,6 +32,9 @@ class BackupTest {
             lowStockPercent = 30,
             showStats = false,
             detailSwipe = false,
+            showShoppingList = false,
+            groupSameSpoolsWrite = false,
+            groupSameSpoolsReadOnly = false,
             spoolSort = SpoolSort.REMAINING.storageValue,
         )
         val raw = json.encodeToString(backup)
@@ -53,6 +56,9 @@ class BackupTest {
         assertEquals(20, backup.lowStockPercent)
         assertEquals(true, backup.showStats)
         assertEquals(true, backup.detailSwipe)
+        assertEquals(true, backup.showShoppingList)
+        assertEquals(true, backup.groupSameSpoolsWrite)
+        assertEquals(true, backup.groupSameSpoolsReadOnly)
         assertEquals(SpoolSort.ID.storageValue, backup.spoolSort)
     }
 }

@@ -66,13 +66,15 @@ internal fun zoomedColumnCount(baseline: Int, zoom: Float): Int {
 }
 
 /**
- * Farbkarten-Ansicht: nach Filamenttyp gruppiert, je Spule eine quadratische
- * Karte in der hinterlegten HEX-Farbe. Tippen öffnet die Spulendetails.
+ * Farbkarten-Ansicht: nach Filamenttyp gruppiert, je Spulengruppe eine
+ * quadratische Karte in der hinterlegten HEX-Farbe. Tippen öffnet die
+ * Spulendetails; bei mehreren gleichen Spulen erscheint ein Zähler.
  */
 @Composable
 fun ColorBoard(
-    spools: List<Spool>,
+    groups: List<SpoolGroup>,
     onOpen: (String) -> Unit,
+    onOpenGroup: (List<Spool>) -> Unit = {},
     onWeigh: (String) -> Unit = {},
     canWeigh: Boolean = true,
     columns: Int = 0,
@@ -80,9 +82,9 @@ fun ColorBoard(
     resetColumns: Int = DEFAULT_CARD_COLUMNS,
     modifier: Modifier = Modifier,
 ) {
-    val groups = remember(spools) {
-        spools
-            .groupBy { it.material.ifBlank { "Ohne Material" } }
+    val materialGroups = remember(groups) {
+        groups
+            .groupBy { it.lead.material.trim().ifBlank { NO_MATERIAL_LABEL } }
             .toSortedMap(String.CASE_INSENSITIVE_ORDER)
     }
     // Doppel-Tipp irgendwo auf der Fläche setzt auf die eingestellte Größe zurück.
@@ -148,26 +150,32 @@ fun ColorBoard(
                     }
                 },
         ) {
-            groups.forEach { (material, groupSpools) ->
+            materialGroups.forEach { (material, groupList) ->
                 item(key = "header-$material", span = { GridItemSpan(maxLineSpan) }) {
-                    ColorGroupHeader(material = material, spools = groupSpools)
+                    ColorGroupHeader(material = material, groups = groupList)
                 }
                 items(
-                    items = groupSpools.sortedWith(
+                    items = groupList.sortedWith(
                         compareBy(
-                            { colorHueOrder(it.colorHex) },
-                            { it.color.lowercase() },
-                            { it.id },
+                            { colorHueOrder(it.lead.colorHex) },
+                            { it.lead.color.lowercase() },
+                            { it.lead.id },
                         ),
                     ),
-                    key = { it.id },
-                ) { spool ->
+                    key = { it.lead.id },
+                ) { group ->
                     ColorCard(
-                        spool = spool,
-                        onClick = { onOpen(spool.id) },
+                        group = group,
+                        onClick = {
+                            if (group.count > 1) {
+                                onOpenGroup(group.spools)
+                            } else {
+                                onOpen(group.lead.id)
+                            }
+                        },
                         onDoubleClick = { onColumnsChange(resetTo) },
-                        onLongClick = if (canWeigh) {
-                            { onWeigh(spool.id) }
+                        onLongClick = if (canWeigh && group.count == 1) {
+                            { onWeigh(group.lead.id) }
                         } else {
                             null
                         },
@@ -179,8 +187,9 @@ fun ColorBoard(
 }
 
 @Composable
-private fun ColorGroupHeader(material: String, spools: List<Spool>) {
-    val grams = spools.sumOf { it.remaining ?: 0 }
+private fun ColorGroupHeader(material: String, groups: List<SpoolGroup>) {
+    val count = groups.sumOf { it.count }
+    val grams = groups.sumOf { it.remaining ?: 0 }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -198,7 +207,7 @@ private fun ColorGroupHeader(material: String, spools: List<Spool>) {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "${spools.size} ${if (spools.size == 1) "Spule" else "Spulen"} · " +
+            text = "$count ${if (count == 1) "Spule" else "Spulen"} · " +
                 formatGrams(grams),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,22 +218,15 @@ private fun ColorGroupHeader(material: String, spools: List<Spool>) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ColorCard(
-    spool: Spool,
+    group: SpoolGroup,
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val spool = group.lead
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
-    val description = listOf(
-        spool.material,
-        spool.color,
-        spool.id,
-        spool.remaining?.let { "$it g Rest" },
-    )
-        .filterNotNull()
-        .filter { it.isNotBlank() }
-        .joinToString(", ")
+    val darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f
 
     Box(
         modifier = Modifier
@@ -243,7 +245,7 @@ private fun ColorCard(
                 onLongClick = onLongClick,
                 onClick = onClick,
             )
-            .semantics { contentDescription = description },
+            .semantics { contentDescription = group.contentDescription },
         contentAlignment = Alignment.Center,
     ) {
         if (color == null) {
@@ -255,12 +257,34 @@ private fun ColorCard(
             )
         }
 
-        spool.remaining?.let { remaining ->
-            val reference = spool.fillWeight?.takeIf { it > 0 }?.toFloat()
+        if (group.count > 1) {
+            Text(
+                text = "×${group.count}",
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (darkOverlay) {
+                            Color.Black.copy(alpha = 0.42f)
+                        } else {
+                            Color.White.copy(alpha = 0.55f)
+                        },
+                    )
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (darkOverlay) Color.White else Color.Black,
+            )
+        }
+
+        group.remaining?.let { remaining ->
+            val reference = group.fillReference.toFloat()
+                .takeIf { it > 0 }
                 ?: REST_REFERENCE_GRAMS
             RestBar(
                 fraction = (remaining / reference).coerceIn(0f, 1f),
-                darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f,
+                darkOverlay = darkOverlay,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 8.dp, vertical = 8.dp),

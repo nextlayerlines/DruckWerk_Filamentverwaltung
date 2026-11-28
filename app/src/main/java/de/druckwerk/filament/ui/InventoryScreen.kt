@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -94,6 +95,8 @@ fun InventoryScreen(
     onDeleteSpool: (String) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
+    showShoppingList: Boolean = true,
+    groupSameSpools: Boolean = true,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
@@ -103,6 +106,7 @@ fun InventoryScreen(
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var sameGroup by remember { mutableStateOf<List<Spool>?>(null) }
     val context = LocalContext.current
     val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
     val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
@@ -150,6 +154,15 @@ fun InventoryScreen(
         )
     }
     val totalRemaining = filtered.sumOf { it.remaining ?: 0 }
+    // Gleiche Spulen (Material + Hersteller + Farbe) als eine Zeile bzw. Karte.
+    // Ohne Gruppierung bleibt jede Spule einzeln, aber in der Listenreihenfolge.
+    val grouped = remember(filtered, groupSameSpools, state.spoolSort) {
+        if (groupSameSpools) {
+            sortGroupsForList(groupIdenticalSpools(filtered), state.spoolSort)
+        } else {
+            filtered.map { SpoolGroup(listOf(it)) }
+        }
+    }
     val allRemaining = state.spools.sumOf { it.remaining ?: 0 }
     // Für die Einkaufsliste zählt der gesamte Bestand: Gibt es dieselbe Sorte
     // noch mit Rest, muss sie nicht nachbestellt werden.
@@ -174,41 +187,53 @@ fun InventoryScreen(
                     containerColor = Color.Transparent,
                 ),
                 title = {
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable(
-                                onClickLabel = "Tabelle wechseln",
-                                onClick = { showTablePicker = true },
-                            ),
-                        ) {
-                            Text("Aktueller Bestand", fontWeight = FontWeight.SemiBold)
-                            Icon(
-                                Icons.Default.ArrowDropDown,
-                                contentDescription = "Tabelle wechseln",
-                                modifier = Modifier.size(22.dp),
+                    // Auf sehr schmalen Displays bleibt neben den vier Aktionen
+                    // wenig Platz; dort reicht der kurze Titel.
+                    BoxWithConstraints {
+                        val compact = maxWidth < 170.dp
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.clickable(
+                                    onClickLabel = "Tabelle wechseln",
+                                    onClick = { showTablePicker = true },
+                                ),
+                            ) {
+                                Text(
+                                    text = if (compact) "Bestand" else "Aktueller Bestand",
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Icon(
+                                    Icons.Default.ArrowDropDown,
+                                    contentDescription = "Tabelle wechseln",
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Text(
+                                text = buildString {
+                                    val tableName = state.activeProfile?.name.orEmpty()
+                                    if (state.profiles.size > 1 && tableName.isNotBlank()) {
+                                        append("$tableName · ")
+                                    }
+                                    if (state.spools.isEmpty()) {
+                                        append(
+                                            if (state.loading) "Lädt …" else "Noch keine Spulen",
+                                        )
+                                    } else {
+                                        append(
+                                            "${state.spools.size} Spulen · " +
+                                                "${formatGrams(allRemaining)} Rest",
+                                        )
+                                    }
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Text(
-                            text = buildString {
-                                val tableName = state.activeProfile?.name.orEmpty()
-                                if (state.profiles.size > 1 && tableName.isNotBlank()) {
-                                    append("$tableName · ")
-                                }
-                                if (state.spools.isEmpty()) {
-                                    append(
-                                        if (state.loading) "Lädt …" else "Noch keine Spulen",
-                                    )
-                                } else {
-                                    append(
-                                        "${state.spools.size} Spulen · " +
-                                            "${formatGrams(allRemaining)} Rest",
-                                    )
-                                }
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 },
                 actions = {
@@ -236,11 +261,13 @@ fun InventoryScreen(
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
-                    IconButton(onClick = onShoppingList) {
-                        Icon(
-                            Icons.Default.ShoppingCart,
-                            contentDescription = "Einkaufsliste",
-                        )
+                    if (showShoppingList) {
+                        IconButton(onClick = onShoppingList) {
+                            Icon(
+                                Icons.Default.ShoppingCart,
+                                contentDescription = "Einkaufsliste",
+                            )
+                        }
                     }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
@@ -359,12 +386,17 @@ fun InventoryScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest",
+                    text = if (grouped.size != filtered.size) {
+                        "${filtered.size} Spulen in ${grouped.size} Gruppen · " +
+                            "${formatGrams(totalRemaining)} Rest"
+                    } else {
+                        "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest"
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
                 )
-                if (lowActive && openShopping.isNotEmpty()) {
+                if (showShoppingList && lowActive && openShopping.isNotEmpty()) {
                     OutlinedIconButton(
                         onClick = {
                             val send = Intent(Intent.ACTION_SEND).apply {
@@ -493,8 +525,9 @@ fun InventoryScreen(
                 else -> {
                     if (colorBoard) {
                         ColorBoard(
-                            spools = filtered,
+                            groups = grouped,
                             onOpen = onOpen,
+                            onOpenGroup = { sameGroup = it },
                             onWeigh = { weighId = it },
                             canWeigh = !readOnly,
                             columns = cardColumns,
@@ -508,12 +541,20 @@ fun InventoryScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            items(filtered, key = { it.id }) { spool ->
+                            items(grouped, key = { it.lead.id }) { group ->
                                 SpoolCard(
-                                    spool = spool,
-                                    onClick = { onOpen(spool.id) },
-                                    onLongClick = if (readOnly) null else {
-                                        { weighId = spool.id }
+                                    group = group,
+                                    onClick = {
+                                        if (group.count > 1) {
+                                            sameGroup = group.spools
+                                        } else {
+                                            onOpen(group.lead.id)
+                                        }
+                                    },
+                                    onLongClick = if (readOnly || group.count > 1) {
+                                        null
+                                    } else {
+                                        { weighId = group.lead.id }
                                     },
                                 )
                             }
@@ -537,6 +578,17 @@ fun InventoryScreen(
             },
             isProfileEnabled = { true },
             onManageTables = onManageTables,
+        )
+    }
+
+    sameGroup?.let { group ->
+        SameSpoolsDialog(
+            spools = group,
+            onDismiss = { sameGroup = null },
+            onOpen = { id ->
+                sameGroup = null
+                onOpen(id)
+            },
         )
     }
 
@@ -590,7 +642,12 @@ fun ColorSwatch(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
+private fun SpoolCard(
+    group: SpoolGroup,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+) {
+    val spool = group.lead
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -615,9 +672,7 @@ private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Uni
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val meta = listOf(spool.id, spool.manufacturer)
-                .filter { it.isNotBlank() }
-                .joinToString(" · ")
+            val meta = group.metaLabel
             if (meta.isNotBlank()) {
                 Text(
                     text = meta,
@@ -628,7 +683,7 @@ private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Uni
                 )
             }
             Text(
-                text = spool.locationLine(),
+                text = group.locationLabel,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -638,13 +693,13 @@ private fun SpoolCard(spool: Spool, onClick: () -> Unit, onLongClick: (() -> Uni
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = formatGrams(spool.remaining),
+                text = formatGrams(group.remaining),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
-                text = "Rest",
+                text = if (group.count > 1) "Rest gesamt" else "Rest",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

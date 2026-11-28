@@ -136,6 +136,27 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_DETAIL_SWIPE, value).apply()
         }
 
+    /** Einkaufsliste (Warenkorb-Symbol, Einkaufsliste und Teilen) anzeigen. */
+    var showShoppingList: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_SHOPPING_LIST, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_SHOPPING_LIST, value).apply()
+        }
+
+    /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
+    var groupSameSpoolsWrite: Boolean
+        get() = prefs.getBoolean(KEY_GROUP_SAME_SPOOLS_WRITE, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_GROUP_SAME_SPOOLS_WRITE, value).apply()
+        }
+
+    /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
+    var groupSameSpoolsReadOnly: Boolean
+        get() = prefs.getBoolean(KEY_GROUP_SAME_SPOOLS_READ_ONLY, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_GROUP_SAME_SPOOLS_READ_ONLY, value).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
@@ -176,6 +197,9 @@ class SettingsStore(context: Context) {
             lowStockPercent = lowStockPercent,
             showStats = showStats,
             detailSwipe = detailSwipe,
+            showShoppingList = showShoppingList,
+            groupSameSpoolsWrite = groupSameSpoolsWrite,
+            groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             spoolSort = spoolSort.storageValue,
         ),
     )
@@ -201,6 +225,9 @@ class SettingsStore(context: Context) {
         lowStockPercent = backup.lowStockPercent
         showStats = backup.showStats
         detailSwipe = backup.detailSwipe
+        showShoppingList = backup.showShoppingList
+        groupSameSpoolsWrite = backup.groupSameSpoolsWrite
+        groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         return backup
     }
@@ -311,6 +338,9 @@ class SettingsStore(context: Context) {
         const val KEY_LOW_STOCK_PERCENT = "low_stock_percent"
         const val KEY_SHOW_STATS = "show_stats"
         const val KEY_DETAIL_SWIPE = "detail_swipe"
+        const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
+        const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"
+        const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_SHOPPING_DONE_PREFIX = "shopping_done_"
         const val KEY_PROFILES = "table_profiles"
