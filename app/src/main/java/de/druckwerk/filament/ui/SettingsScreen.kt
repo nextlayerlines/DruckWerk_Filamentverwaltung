@@ -390,35 +390,51 @@ fun TableSettingsScreen(
     }
 
     prepareProfile?.let { profile ->
-        AlertDialog(
-            onDismissRequest = { prepareProfile = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Tabelle vorbereiten?") },
-            text = {
-                Text(
-                    "In der Tabelle „${profile.name}“ werden Titel und Kopfzeile in Zeile 2 " +
-                        "angelegt und eine Leseansicht für Nur-Lese-Links eingerichtet. " +
-                        "Die Datentabelle wird dabei ausgeblendet. Vorhandene Daten werden " +
-                        "nicht verändert. Ist bereits eine Kopfzeile vorhanden, werden " +
-                        "fehlende Spalten ergänzt.",
-                )
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        prepareProfile = null
-                        onPrepareProfile(profile)
-                    },
+        Dialog(onDismissRequest = { prepareProfile = null }) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Vorbereiten")
+                    Text(
+                        text = "Tabelle vorbereiten?",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "In der Tabelle „${profile.name}“ werden Titel und " +
+                            "Kopfzeile in Zeile 2 angelegt und eine Leseansicht für " +
+                            "Nur-Lese-Links eingerichtet. Die Datentabelle wird dabei " +
+                            "ausgeblendet. Vorhandene Daten werden nicht verändert. " +
+                            "Ist bereits eine Kopfzeile vorhanden, werden fehlende " +
+                            "Spalten ergänzt.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { prepareProfile = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                prepareProfile = null
+                                onPrepareProfile(profile)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Vorbereiten")
+                        }
+                    }
                 }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { prepareProfile = null }) {
-                    Text("Abbrechen")
-                }
-            },
-        )
+            }
+        }
     }
 
     profileToDelete?.let { profile ->
