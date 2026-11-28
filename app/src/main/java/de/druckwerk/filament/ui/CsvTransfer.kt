@@ -2,11 +2,13 @@ package de.druckwerk.filament.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +22,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.CsvImport
 import de.druckwerk.filament.data.CsvImportResult
 import de.druckwerk.filament.data.CsvSpool
@@ -79,22 +83,26 @@ fun rememberCsvImportAction(
 
     pending?.let { result ->
         val warningLines = result.warnings.take(4)
-        AlertDialog(
-            onDismissRequest = { pending = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("CSV importieren") },
-            text = {
-                Column {
+        Dialog(onDismissRequest = { pending = null }) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "CSV importieren",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Text("${result.rows.size} Spule(n) gefunden.")
                     if (result.skippedRows > 0) {
-                        Spacer(Modifier.height(6.dp))
                         Text(
                             "${result.skippedRows} Zeile(n) übersprungen (leer oder unvollständig).",
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (warningLines.isNotEmpty()) {
-                        Spacer(Modifier.height(10.dp))
                         warningLines.forEach { line ->
                             Text(
                                 "• $line",
@@ -110,63 +118,90 @@ fun rememberCsvImportAction(
                             )
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
                     Text(
                         "IDs aus der Datei werden übernommen, fehlende IDs vergibt die App. " +
                             "Fehlende Farbe HEX wird aus dem Farbnamen geschätzt.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { pending = null },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                val rows = result.rows
+                                pending = null
+                                onImport(rows)
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Importieren")
+                        }
+                    }
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val rows = result.rows
-                        pending = null
-                        onImport(rows)
-                    },
-                ) {
-                    Text("Importieren")
-                }
-            },
-            dismissButton = {
-                OutlinedButton(onClick = { pending = null }) { Text("Abbrechen") }
-            },
-        )
+            }
+        }
     }
 
     problem?.let { message ->
-        AlertDialog(
-            onDismissRequest = { problem = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Import nicht möglich") },
-            text = { Text(message) },
-            confirmButton = {
-                Button(onClick = { problem = null }) { Text("OK") }
-            },
-        )
+        Dialog(onDismissRequest = { problem = null }) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "Import nicht möglich",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Button(
+                        onClick = { problem = null },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("OK")
+                    }
+                }
+            }
+        }
     }
 
     if (importing) {
-        AlertDialog(
-            onDismissRequest = {},
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("CSV wird importiert …") },
-            text = {
-                Column {
+        Dialog(onDismissRequest = {}) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = "CSV wird importiert …",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     LinearProgressIndicator(
                         progress = {
                             if (importTotal == 0) 0f else importDone.toFloat() / importTotal
                         },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(12.dp))
                     Text("$importDone von $importTotal Spulen")
                 }
-            },
-            confirmButton = {},
-        )
+            }
+        }
     }
 
     return remember(picker) {
