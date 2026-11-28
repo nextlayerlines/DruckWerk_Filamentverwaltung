@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
@@ -1042,10 +1043,15 @@ private fun DateField(
                 .toInstant()
                 .toEpochMilli(),
         )
-        Dialog(onDismissRequest = { showPicker = false }) {
-            GlassDialogSurface(modifier = Modifier.fillMaxWidth()) {
+        Dialog(
+            onDismissRequest = { showPicker = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            // Der Kalender braucht seine volle Breite (360 dp). Mit der
+            // Standard-Dialogbreite würden Samstag und Sonntag abgeschnitten.
+            GlassDialogSurface {
                 Column(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
