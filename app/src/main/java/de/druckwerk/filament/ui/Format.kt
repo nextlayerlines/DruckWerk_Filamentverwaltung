@@ -73,6 +73,14 @@ fun formatDensity(value: Double?): String =
 /** Druckgeschwindigkeit, z. B. „50 mm/s“. */
 fun formatSpeed(value: Int?): String = value?.let { "$it mm/s" } ?: "–"
 
+/** Geschwindigkeitsbereich, z. B. „150 – 200 mm/s“. */
+fun formatSpeedRange(min: Int?, max: Int?): String = when {
+    min != null && max != null -> "$min – $max mm/s"
+    min != null -> "ab $min mm/s"
+    max != null -> "bis $max mm/s"
+    else -> "–"
+}
+
 /**
  * Preis in deutscher Schreibweise, z. B. „12,99 €“. Nimmt auch Werte mit
  * Punkt, Tausenderpunkt oder angehängtem Eurozeichen entgegen.

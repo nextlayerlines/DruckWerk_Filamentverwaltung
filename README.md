@@ -110,33 +110,38 @@ bleibt am besten leer (automatische Erkennung).
 | K | `Bett MIN (°C)` | `bedMin` | Bettemperatur |
 | L | `Bett MAX (°C)` | `bedMax` | Bettemperatur |
 | M | `Geschwindigkeit erste Schicht (mm/s)` | `firstLayerSpeed` | Druckgeschwindigkeit |
-| N | `Geschwindigkeit normal (mm/s)` | `printSpeed` | Druckgeschwindigkeit |
-| O | `Geschwindigkeit Ironing (mm/s)` | `ironingSpeed` | Druckgeschwindigkeit |
-| P | `Dichte (g/cm³)` | `density` | Dezimalzahl |
-| Q | `Spule (g)` | `spoolWeight` | Leergewicht |
-| R | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
-| S | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
-| T | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
-| U | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
-| V | `Ort` | `location` | |
-| W | `Regal` | `shelf` | |
-| X | `Fach` | `compartment` | |
-| Y | `Drucker` | `printer` | optional, z. B. `P1S` |
-| Z | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
-| AA | `Preis` | `price` | Text |
-| AB | `Bezugsquelle` | `source` | |
-| AC | `Notizen` | `note` | |
-| AD | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
-| AE | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
+| N | `Geschwindigkeit normal MIN (mm/s)` | `printSpeedMin` | Druckgeschwindigkeit, unterer Wert |
+| O | `Geschwindigkeit normal MAX (mm/s)` | `printSpeedMax` | Druckgeschwindigkeit, oberer Wert |
+| P | `Geschwindigkeit schnell MIN (mm/s)` | `printSpeedFastMin` | hohe Geschwindigkeit, unterer Wert |
+| Q | `Geschwindigkeit schnell MAX (mm/s)` | `printSpeedFastMax` | hohe Geschwindigkeit, oberer Wert |
+| R | `Geschwindigkeit Ironing (mm/s)` | `ironingSpeed` | Druckgeschwindigkeit |
+| S | `Dichte (g/cm³)` | `density` | Dezimalzahl |
+| T | `Spule (g)` | `spoolWeight` | Leergewicht |
+| U | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
+| V | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| W | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| X | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
+| Y | `Ort` | `location` | |
+| Z | `Regal` | `shelf` | |
+| AA | `Fach` | `compartment` | |
+| AB | `Drucker` | `printer` | optional, z. B. `P1S` |
+| AC | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
+| AD | `Preis` | `price` | Text |
+| AE | `Bezugsquelle` | `source` | |
+| AF | `Notizen` | `note` | |
+| AG | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
+| AH | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
 vorbereiten“ automatisch umbenannt und um die beiden Schnellwert-Spalten
 ergänzt; die App liest sie übergangsweise auch über die alten Namen. Beim
-Vorbereiten ergänzt der Server außerdem die drei Geschwindigkeitsspalten
-direkt hinter `Bett MAX (°C)`. Neue Spalten wie `Drucker`, `Slot` und
-`Angelegt am` werden an ihre Zielposition verschoben und übernehmen die
-Formatierung der Nachbarspalte (fett, Farbe, Breite).
+Vorbereiten ersetzt der Server außerdem die frühere Einzelspalte
+`Geschwindigkeit normal (mm/s)` durch `normal MIN`/`normal MAX` und ergänzt
+`schnell MIN`/`schnell MAX`. Ein vorhandener Einzelwert wird dabei als MIN und
+MAX übernommen. Neue Spalten wie `Drucker`, `Slot` und `Angelegt am` werden an
+ihre Zielposition verschoben und übernehmen die Formatierung der Nachbarspalte
+(fett, Farbe, Breite).
 
 `Rest (m)` wird ebenfalls als Formel geführt und nur berechnet, wenn Restgewicht
 und Dichte vorhanden sind (1,75-mm-Filament):
@@ -246,6 +251,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.6.0 | Geschwindigkeiten wie Temperaturen: `normal MIN/MAX` und `schnell MIN/MAX` ersetzen die Einzelspalte `Geschwindigkeit normal`; alte Werte werden als MIN und MAX übernommen |
 | 1.5.1 | Fehler beim Vorbereiten behoben, wenn das Blatt für die 31. Spalte zu schmal war; abgebrochene Vorbereitung mit bloßem Titel wird neu aufgebaut |
 | 1.5.0 | Spaltenreihenfolge gestrafft: `Drucker`/`Slot` hinter `Fach`, neue Spalte `Angelegt am` vor `Getrocknet am`; Kopfzeilen und Breiten einheitlich |
 | 1.4.0 | Druckerzuordnung, Slot/AMS und Trocknungsdatum in Sheet, App und CSV |
@@ -262,7 +268,7 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
 vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 31
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 34
   Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
   Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
 - **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
@@ -620,9 +626,9 @@ entfällt der Ladebildschirm, damit die gewählte Aktion sofort erscheint. Die
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr
 transparenter Kanal dient als Maske und wird mit der Primärfarbe des Designs
 eingefärbt – eigene Bildvarianten pro Design sind deshalb nicht nötig.
-Unter dem Logo steht zentriert die Version (z. B. `Version 1.1.1 · Build 3`); bei
+Unter dem Logo steht zentriert die Version (z. B. `Version 1.2.0 · Build 4`); bei
 Debug-Builds kommt `Debug` und der kurze Commit-Hash hinzu, bei uncommitteten
-Änderungen mit `-dirty` (z. B. `Version 1.1.1 · Build 3 · Debug · e96ea89-dirty`).
+Änderungen mit `-dirty` (z. B. `Version 1.2.0 · Build 4 · Debug · e96ea89-dirty`).
 
 ### Farbpicker
 

@@ -78,9 +78,13 @@ class CsvImportTest {
     fun `liest Druckgeschwindigkeiten`() {
         val text = listOf(
             "Spool ID #;Material;Hersteller;Farbe;Spule (g);Messwert (g);" +
-                "Geschwindigkeit erste Schicht (mm/s);Geschwindigkeit normal (mm/s);" +
+                "Geschwindigkeit erste Schicht (mm/s);" +
+                "Geschwindigkeit normal MIN (mm/s);" +
+                "Geschwindigkeit normal MAX (mm/s);" +
+                "Geschwindigkeit schnell MIN (mm/s);" +
+                "Geschwindigkeit schnell MAX (mm/s);" +
                 "Geschwindigkeit Ironing (mm/s)",
-            "ID0011;PLA;Test;Schwarz;215;800;25;150;40",
+            "ID0011;PLA;Test;Schwarz;215;800;25;150;180;250;300;40",
         ).joinToString("\r\n")
 
         val result = CsvImport.parse(text)
@@ -89,8 +93,28 @@ class CsvImportTest {
         assertEquals(1, result.rows.size)
         val fields = result.rows[0].fields
         assertEquals("25", fields["firstLayerSpeed"])
-        assertEquals("150", fields["printSpeed"])
+        assertEquals("150", fields["printSpeedMin"])
+        assertEquals("180", fields["printSpeedMax"])
+        assertEquals("250", fields["printSpeedFastMin"])
+        assertEquals("300", fields["printSpeedFastMax"])
         assertEquals("40", fields["ironingSpeed"])
+    }
+
+    @Test
+    fun `liest alte Einzelgeschwindigkeit als MIN und MAX`() {
+        val text = listOf(
+            "Spool ID #;Material;Hersteller;Farbe;Spule (g);Messwert (g);" +
+                "Geschwindigkeit normal (mm/s)",
+            "ID0012;PLA;Test;Schwarz;215;800;150",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parse(text)
+
+        assertNull(result.error)
+        assertEquals(1, result.rows.size)
+        val fields = result.rows[0].fields
+        assertEquals("150", fields["printSpeedMin"])
+        assertEquals("150", fields["printSpeedMax"])
     }
 
     @Test
@@ -110,7 +134,10 @@ class CsvImportTest {
                     bedMin = 70,
                     bedMax = 80,
                     firstLayerSpeed = 25,
-                    printSpeed = 150,
+                    printSpeedMin = 150,
+                    printSpeedMax = 180,
+                    printSpeedFastMin = 250,
+                    printSpeedFastMax = 300,
                     ironingSpeed = 40,
                     density = 1.27,
                     spoolWeight = 200,
@@ -137,7 +164,10 @@ class CsvImportTest {
             csv.substringAfter("\uFEFF").substringBefore("\r\n")
                 .contains(
                     "Geschwindigkeit erste Schicht (mm/s);" +
-                        "Geschwindigkeit normal (mm/s);" +
+                        "Geschwindigkeit normal MIN (mm/s);" +
+                        "Geschwindigkeit normal MAX (mm/s);" +
+                        "Geschwindigkeit schnell MIN (mm/s);" +
+                        "Geschwindigkeit schnell MAX (mm/s);" +
                         "Geschwindigkeit Ironing (mm/s)",
                 ),
         )
@@ -156,7 +186,10 @@ class CsvImportTest {
         assertEquals("70", fields["bedMin"])
         assertEquals("80", fields["bedMax"])
         assertEquals("25", fields["firstLayerSpeed"])
-        assertEquals("150", fields["printSpeed"])
+        assertEquals("150", fields["printSpeedMin"])
+        assertEquals("180", fields["printSpeedMax"])
+        assertEquals("250", fields["printSpeedFastMin"])
+        assertEquals("300", fields["printSpeedFastMax"])
         assertEquals("40", fields["ironingSpeed"])
         assertEquals("1,27", fields["density"]?.replace('.', ','))
         assertEquals("1100", fields["fillWeight"])

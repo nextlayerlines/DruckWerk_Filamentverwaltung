@@ -181,8 +181,25 @@ fun EditSpoolScreen(
             apply(form.firstLayerSpeed, previous.firstLayerSpeed, suggested?.firstLayerSpeed) {
                 form.firstLayerSpeed = it
             }
-            apply(form.printSpeed, previous.printSpeed, suggested?.printSpeed) {
-                form.printSpeed = it
+            apply(form.printSpeedMin, previous.printSpeedMin, suggested?.printSpeedMin) {
+                form.printSpeedMin = it
+            }
+            apply(form.printSpeedMax, previous.printSpeedMax, suggested?.printSpeedMax) {
+                form.printSpeedMax = it
+            }
+            apply(
+                form.printSpeedFastMin,
+                previous.printSpeedFastMin,
+                suggested?.printSpeedFastMin,
+            ) {
+                form.printSpeedFastMin = it
+            }
+            apply(
+                form.printSpeedFastMax,
+                previous.printSpeedFastMax,
+                suggested?.printSpeedFastMax,
+            ) {
+                form.printSpeedFastMax = it
             }
             apply(form.ironingSpeed, previous.ironingSpeed, suggested?.ironingSpeed) {
                 form.ironingSpeed = it
@@ -249,7 +266,10 @@ fun EditSpoolScreen(
             "Bett MIN" to form.bedMin,
             "Bett MAX" to form.bedMax,
             "Erste Schicht" to form.firstLayerSpeed,
-            "Normal" to form.printSpeed,
+            "Normal MIN" to form.printSpeedMin,
+            "Normal MAX" to form.printSpeedMax,
+            "Schnell MIN" to form.printSpeedFastMin,
+            "Schnell MAX" to form.printSpeedFastMax,
             "Ironing" to form.ironingSpeed,
             "Leere Spule" to form.spoolWeight,
             "Füllgewicht" to form.fillWeight,
@@ -626,20 +646,46 @@ fun EditSpoolScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         FormField(
-                            label = "Normal",
-                            value = form.printSpeed,
-                            onValueChange = { form.printSpeed = it.filter(Char::isDigit) },
+                            label = "Normal MIN",
+                            value = form.printSpeedMin,
+                            onValueChange = { form.printSpeedMin = it.filter(Char::isDigit) },
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                         )
                         FormField(
-                            label = "Ironing",
-                            value = form.ironingSpeed,
-                            onValueChange = { form.ironingSpeed = it.filter(Char::isDigit) },
+                            label = "Normal MAX",
+                            value = form.printSpeedMax,
+                            onValueChange = { form.printSpeedMax = it.filter(Char::isDigit) },
                             keyboardType = KeyboardType.Number,
                             modifier = Modifier.weight(1f),
                         )
                     }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Schnell MIN",
+                            value = form.printSpeedFastMin,
+                            onValueChange = {
+                                form.printSpeedFastMin = it.filter(Char::isDigit)
+                            },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Schnell MAX",
+                            value = form.printSpeedFastMax,
+                            onValueChange = {
+                                form.printSpeedFastMax = it.filter(Char::isDigit)
+                            },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    FormField(
+                        label = "Ironing",
+                        value = form.ironingSpeed,
+                        onValueChange = { form.ironingSpeed = it.filter(Char::isDigit) },
+                        keyboardType = KeyboardType.Number,
+                    )
                 }
             }
 
@@ -1050,11 +1096,19 @@ internal fun suggestDensity(
 /** Geschwindigkeitsvorschläge in mm/s, abgeleitet aus vorhandenen Spulen. */
 internal data class SpeedSuggestions(
     val firstLayerSpeed: Int? = null,
-    val printSpeed: Int? = null,
+    val printSpeedMin: Int? = null,
+    val printSpeedMax: Int? = null,
+    val printSpeedFastMin: Int? = null,
+    val printSpeedFastMax: Int? = null,
     val ironingSpeed: Int? = null,
 ) {
     val isEmpty: Boolean
-        get() = firstLayerSpeed == null && printSpeed == null && ironingSpeed == null
+        get() = firstLayerSpeed == null &&
+            printSpeedMin == null &&
+            printSpeedMax == null &&
+            printSpeedFastMin == null &&
+            printSpeedFastMax == null &&
+            ironingSpeed == null
 }
 
 /**
@@ -1089,7 +1143,10 @@ internal fun suggestSpeeds(
 
     val suggested = SpeedSuggestions(
         firstLayerSpeed = mode { it.firstLayerSpeed },
-        printSpeed = mode { it.printSpeed },
+        printSpeedMin = mode { it.printSpeedMin },
+        printSpeedMax = mode { it.printSpeedMax },
+        printSpeedFastMin = mode { it.printSpeedFastMin },
+        printSpeedFastMax = mode { it.printSpeedFastMax },
         ironingSpeed = mode { it.ironingSpeed },
     )
     return suggested.takeUnless { it.isEmpty }
@@ -1109,7 +1166,10 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var bedMin by mutableStateOf(existing?.bedMin?.toString().orEmpty())
     var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
     var firstLayerSpeed by mutableStateOf(existing?.firstLayerSpeed?.toString().orEmpty())
-    var printSpeed by mutableStateOf(existing?.printSpeed?.toString().orEmpty())
+    var printSpeedMin by mutableStateOf(existing?.printSpeedMin?.toString().orEmpty())
+    var printSpeedMax by mutableStateOf(existing?.printSpeedMax?.toString().orEmpty())
+    var printSpeedFastMin by mutableStateOf(existing?.printSpeedFastMin?.toString().orEmpty())
+    var printSpeedFastMax by mutableStateOf(existing?.printSpeedFastMax?.toString().orEmpty())
     var ironingSpeed by mutableStateOf(existing?.ironingSpeed?.toString().orEmpty())
     var density by mutableStateOf(existing?.density?.toString().orEmpty())
     var spoolWeight by mutableStateOf(existing?.spoolWeight?.toString().orEmpty())
@@ -1142,7 +1202,10 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "bedMin" to bedMin.trim(),
         "bedMax" to bedMax.trim(),
         "firstLayerSpeed" to firstLayerSpeed.trim(),
-        "printSpeed" to printSpeed.trim(),
+        "printSpeedMin" to printSpeedMin.trim(),
+        "printSpeedMax" to printSpeedMax.trim(),
+        "printSpeedFastMin" to printSpeedFastMin.trim(),
+        "printSpeedFastMax" to printSpeedFastMax.trim(),
         "ironingSpeed" to ironingSpeed.trim(),
         "density" to density.trim().replace(',', '.'),
         "spoolWeight" to spoolWeight.trim(),

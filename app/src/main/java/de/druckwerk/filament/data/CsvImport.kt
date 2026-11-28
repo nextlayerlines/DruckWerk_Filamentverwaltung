@@ -45,6 +45,24 @@ object CsvImport {
             "geschwindigkeitersteschichtmms", "ersteschichtmms", "ersteschicht",
             "firstlayerspeed",
         ),
+        "printSpeedMin" to setOf(
+            "geschwindigkeitnormalminmms", "normalminmms", "normalmin",
+            "printspeedmin",
+        ),
+        "printSpeedMax" to setOf(
+            "geschwindigkeitnormalmaxmms", "normalmaxmms", "normalmax",
+            "printspeedmax",
+        ),
+        "printSpeedFastMin" to setOf(
+            "geschwindigkeitschnellminmms", "schnellminmms", "schnellmin",
+            "printspeedfastmin",
+        ),
+        "printSpeedFastMax" to setOf(
+            "geschwindigkeitschnellmaxmms", "schnellmaxmms", "schnellmax",
+            "printspeedfastmax",
+        ),
+        // Ältere Dateien haben nur eine Spalte "Geschwindigkeit normal".
+        // Ihr Wert gilt beim Import als MIN und MAX zugleich.
         "printSpeed" to setOf(
             "geschwindigkeitnormalmms", "geschwindigkeitdruckmms", "normalmms",
             "printspeed", "druckspeed",
@@ -113,7 +131,8 @@ object CsvImport {
         listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
-            "firstLayerSpeed", "printSpeed", "ironingSpeed",
+            "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
+            "printSpeedFastMin", "printSpeedFastMax", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
             "printer", "printerSlot", "createdAt", "lastDried",
@@ -241,7 +260,17 @@ object CsvImport {
             firstInt(cell("firstLayerSpeed"))?.let {
                 fields["firstLayerSpeed"] = it.toString()
             }
-            firstInt(cell("printSpeed"))?.let { fields["printSpeed"] = it.toString() }
+            val legacyPrint = firstInt(cell("printSpeed"))
+            val printMin = firstInt(cell("printSpeedMin")) ?: legacyPrint
+            val printMax = firstInt(cell("printSpeedMax")) ?: legacyPrint
+            printMin?.let { fields["printSpeedMin"] = it.toString() }
+            printMax?.let { fields["printSpeedMax"] = it.toString() }
+            firstInt(cell("printSpeedFastMin"))?.let {
+                fields["printSpeedFastMin"] = it.toString()
+            }
+            firstInt(cell("printSpeedFastMax"))?.let {
+                fields["printSpeedFastMax"] = it.toString()
+            }
             firstInt(cell("ironingSpeed"))?.let { fields["ironingSpeed"] = it.toString() }
 
             rows += CsvSpool(id = id, fields = fields)
@@ -306,7 +335,8 @@ object CsvImport {
         val keys = listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
-            "firstLayerSpeed", "printSpeed", "ironingSpeed",
+            "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
+            "printSpeedFastMin", "printSpeedFastMax", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
             "restMeters", "location", "shelf", "compartment", "price", "source", "note",
             "printer", "printerSlot", "createdAt", "lastDried",
@@ -340,6 +370,7 @@ object CsvImport {
             }
 
             val color = cell("color")
+            val legacyPrint = firstInt(cell("printSpeed"))
             spools += Spool(
                 id = id,
                 material = material,
@@ -354,7 +385,10 @@ object CsvImport {
                 bedMin = firstInt(cell("bedMin")),
                 bedMax = firstInt(cell("bedMax")),
                 firstLayerSpeed = firstInt(cell("firstLayerSpeed")),
-                printSpeed = firstInt(cell("printSpeed")),
+                printSpeedMin = firstInt(cell("printSpeedMin")) ?: legacyPrint,
+                printSpeedMax = firstInt(cell("printSpeedMax")) ?: legacyPrint,
+                printSpeedFastMin = firstInt(cell("printSpeedFastMin")),
+                printSpeedFastMax = firstInt(cell("printSpeedFastMax")),
                 ironingSpeed = firstInt(cell("ironingSpeed")),
                 density = decimal(cell("density")),
                 spoolWeight = firstInt(cell("spoolWeight")),

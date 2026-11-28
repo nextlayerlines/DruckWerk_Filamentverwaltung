@@ -13,7 +13,10 @@ class SpeedSuggestionTest {
             manufacturer = "JAYO",
             material = "PLA",
             firstLayerSpeed = 20,
-            printSpeed = 200,
+            printSpeedMin = 150,
+            printSpeedMax = 180,
+            printSpeedFastMin = 250,
+            printSpeedFastMax = 300,
             ironingSpeed = 30,
         ),
         Spool(
@@ -21,7 +24,10 @@ class SpeedSuggestionTest {
             manufacturer = "JAYO",
             material = "PLA",
             firstLayerSpeed = 20,
-            printSpeed = 200,
+            printSpeedMin = 150,
+            printSpeedMax = 180,
+            printSpeedFastMin = 250,
+            printSpeedFastMax = 300,
             ironingSpeed = 30,
         ),
         Spool(
@@ -29,14 +35,20 @@ class SpeedSuggestionTest {
             manufacturer = "JAYO",
             material = "PLA",
             firstLayerSpeed = 25,
-            printSpeed = 180,
+            printSpeedMin = 150,
+            printSpeedMax = 180,
+            printSpeedFastMin = 250,
+            printSpeedFastMax = 300,
         ),
         Spool(
             id = "ID0004",
             manufacturer = "JAYO",
             material = "PETG",
             firstLayerSpeed = 15,
-            printSpeed = 120,
+            printSpeedMin = 100,
+            printSpeedMax = 120,
+            printSpeedFastMin = 180,
+            printSpeedFastMax = 220,
             ironingSpeed = 25,
         ),
         Spool(
@@ -44,7 +56,10 @@ class SpeedSuggestionTest {
             manufacturer = "SUNLU",
             material = "PLA",
             firstLayerSpeed = 30,
-            printSpeed = 250,
+            printSpeedMin = 200,
+            printSpeedMax = 220,
+            printSpeedFastMin = 300,
+            printSpeedFastMax = 350,
             ironingSpeed = 40,
         ),
     )
@@ -53,7 +68,10 @@ class SpeedSuggestionTest {
     fun `uebernimmt Geschwindigkeiten bei bekannter Kombination`() {
         val suggested = suggestSpeeds(spools, "JAYO", "PLA")
         assertEquals(20, suggested?.firstLayerSpeed)
-        assertEquals(200, suggested?.printSpeed)
+        assertEquals(150, suggested?.printSpeedMin)
+        assertEquals(180, suggested?.printSpeedMax)
+        assertEquals(250, suggested?.printSpeedFastMin)
+        assertEquals(300, suggested?.printSpeedFastMax)
         assertEquals(30, suggested?.ironingSpeed)
     }
 
@@ -61,7 +79,8 @@ class SpeedSuggestionTest {
     fun `ignoriert Grossschreibung und Leerzeichen`() {
         val suggested = suggestSpeeds(spools, " jayo ", " pla ")
         assertEquals(20, suggested?.firstLayerSpeed)
-        assertEquals(200, suggested?.printSpeed)
+        assertEquals(150, suggested?.printSpeedMin)
+        assertEquals(300, suggested?.printSpeedFastMax)
     }
 
     @Test
@@ -72,7 +91,10 @@ class SpeedSuggestionTest {
                 manufacturer = "JAYO",
                 material = "PLA",
                 firstLayerSpeed = 20,
-                printSpeed = 200,
+                printSpeedMin = 150,
+                printSpeedMax = 180,
+                printSpeedFastMin = 250,
+                printSpeedFastMax = 300,
                 ironingSpeed = 30,
             ),
             Spool(
@@ -80,7 +102,10 @@ class SpeedSuggestionTest {
                 manufacturer = "JAYO",
                 material = "PLA",
                 firstLayerSpeed = 20,
-                printSpeed = 200,
+                printSpeedMin = 160,
+                printSpeedMax = 180,
+                printSpeedFastMin = 250,
+                printSpeedFastMax = 310,
                 ironingSpeed = 35,
             ),
             Spool(
@@ -88,13 +113,19 @@ class SpeedSuggestionTest {
                 manufacturer = "JAYO",
                 material = "PLA",
                 firstLayerSpeed = 25,
-                printSpeed = 200,
+                printSpeedMin = 160,
+                printSpeedMax = 190,
+                printSpeedFastMin = 260,
+                printSpeedFastMax = 310,
                 ironingSpeed = 35,
             ),
         )
         val suggested = suggestSpeeds(several, "JAYO", "PLA")
         assertEquals(20, suggested?.firstLayerSpeed)
-        assertEquals(200, suggested?.printSpeed)
+        assertEquals(160, suggested?.printSpeedMin)
+        assertEquals(180, suggested?.printSpeedMax)
+        assertEquals(250, suggested?.printSpeedFastMin)
+        assertEquals(310, suggested?.printSpeedFastMax)
         assertEquals(35, suggested?.ironingSpeed)
     }
 
@@ -116,7 +147,8 @@ class SpeedSuggestionTest {
                 manufacturer = "JAYO",
                 material = "PLA",
                 firstLayerSpeed = 0,
-                printSpeed = 0,
+                printSpeedMin = 0,
+                printSpeedMax = 0,
             ),
         )
         assertNull(suggestSpeeds(without, "JAYO", "PLA"))
@@ -129,12 +161,15 @@ class SpeedSuggestionTest {
                 id = "ID0001",
                 manufacturer = "JAYO",
                 material = "PLA",
-                printSpeed = 150,
+                printSpeedMin = 150,
             ),
         )
         val suggested = suggestSpeeds(partial, "JAYO", "PLA")
         assertNull(suggested?.firstLayerSpeed)
-        assertEquals(150, suggested?.printSpeed)
+        assertEquals(150, suggested?.printSpeedMin)
+        assertNull(suggested?.printSpeedMax)
+        assertNull(suggested?.printSpeedFastMin)
+        assertNull(suggested?.printSpeedFastMax)
         assertNull(suggested?.ironingSpeed)
     }
 }

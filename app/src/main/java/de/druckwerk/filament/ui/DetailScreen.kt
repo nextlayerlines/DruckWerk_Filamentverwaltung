@@ -529,7 +529,11 @@ private fun DetailContent(
                 readOnly = readOnly,
                 rows = listOf(
                     "Erste Schicht" to formatSpeed(spool.firstLayerSpeed),
-                    "Normal" to formatSpeed(spool.printSpeed),
+                    "Normal" to formatSpeedRange(spool.printSpeedMin, spool.printSpeedMax),
+                    "Schnell" to formatSpeedRange(
+                        spool.printSpeedFastMin,
+                        spool.printSpeedFastMax,
+                    ),
                     "Ironing" to formatSpeed(spool.ironingSpeed),
                 ),
             )

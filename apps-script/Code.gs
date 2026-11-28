@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.5.1';
+const BACKEND_VERSION = '1.6.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -140,31 +140,35 @@ const COLUMN_SPECS = [
   { key: 'bedMax',          header: 'bett max (°c)', title: 'Bett MAX (°C)',  fallback: 11,
     legacy: [{ header: 'max (°c)', occurrence: 2 }] },
   { key: 'firstLayerSpeed', header: 'geschwindigkeit erste schicht (mm/s)', title: 'Geschwindigkeit erste Schicht (mm/s)', fallback: -1 },
-  { key: 'printSpeed',      header: 'geschwindigkeit normal (mm/s)', title: 'Geschwindigkeit normal (mm/s)', fallback: -1 },
+  { key: 'printSpeedMin',   header: 'geschwindigkeit normal min (mm/s)', title: 'Geschwindigkeit normal MIN (mm/s)', fallback: -1 },
+  { key: 'printSpeedMax',   header: 'geschwindigkeit normal max (mm/s)', title: 'Geschwindigkeit normal MAX (mm/s)', fallback: -1 },
+  { key: 'printSpeedFastMin', header: 'geschwindigkeit schnell min (mm/s)', title: 'Geschwindigkeit schnell MIN (mm/s)', fallback: -1 },
+  { key: 'printSpeedFastMax', header: 'geschwindigkeit schnell max (mm/s)', title: 'Geschwindigkeit schnell MAX (mm/s)', fallback: -1 },
   { key: 'ironingSpeed',    header: 'geschwindigkeit ironing (mm/s)', title: 'Geschwindigkeit Ironing (mm/s)', fallback: -1 },
-  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 15, prefix: true },
-  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 16 },
+  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 18, prefix: true },
+  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 19 },
   { key: 'fillWeight',      header: 'füllgewicht (g)', title: 'Füllgewicht (g)', fallback: -1 },
-  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 18 },
-  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 19 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 21 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 22 },
   { key: 'restMeters',      header: 'rest (m)',     title: 'Rest (m)',        fallback: -1 },
-  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 21 },
-  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 22 },
-  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 23 },
-  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: 24 },
-  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: 25 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 26 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 27 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 28 },
-  { key: 'createdAt',       header: 'angelegt am',  title: 'Angelegt am',     fallback: 29 },
-  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 30 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 24 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 25 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 26 },
+  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: 27 },
+  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: 28 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 29 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 30 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 31 },
+  { key: 'createdAt',       header: 'angelegt am',  title: 'Angelegt am',     fallback: 32 },
+  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 33 },
 ];
 
 /** Spaltenbreiten in derselben Reihenfolge wie COLUMN_SPECS. */
 const COLUMN_WIDTHS = [
   110, 90, 110, 120, 100, 100, 80, 80, 95, 95,
-  80, 80, 130, 120, 120, 100, 90, 95, 100, 90,
-  90, 100, 80, 70, 110, 80, 80, 120, 220, 110, 110,
+  80, 80, 130, 130, 130, 130, 130, 120, 100, 90,
+  95, 100, 90, 90, 100, 80, 70, 110, 80, 80,
+  120, 220, 110, 110,
 ];
 
 /**
@@ -313,7 +317,7 @@ function writeTableHead_(sheet) {
   const headerRow = 2;
 
   // Neue Blätter haben standardmäßig nur 26 Spalten. Vor dem Schreiben der
-  // 31 Kopfzeilen muss das Blatt entsprechend breiter werden.
+  // 34 Kopfzeilen muss das Blatt entsprechend breiter werden.
   ensureColumnCapacity_(sheet, headers.length);
 
   sheet.getRange(1, 1)
@@ -609,6 +613,8 @@ function ensureExtendedColumns_(sheet) {
   //    Spalte wird übernommen, damit neue Köpfe wie die übrigen aussehen.
   //    Vorher die Blattbreite vergrößern: Ein Blatt mit genau 30 belegten
   //    Spalten hat oft auch nur 30 Spalten insgesamt.
+  //    (Gilt entsprechend für jede Blattbreite; die Kapazität wird vorher
+  //    um die Zahl der fehlenden Spalten erweitert.)
   const missing = COLUMN_SPECS.filter(function (spec) {
     return normalized.indexOf(norm_(spec.title)) < 0;
   });
@@ -760,9 +766,11 @@ function ensureFastColumnSet_(sheet) {
 }
 
 /**
- * Ergänzt in einer bestehenden Tabelle die drei Geschwindigkeitsspalten
- * direkt hinter "Bett MAX (°C)". Vorhandene Daten und Formeln verschieben
- * sich dabei automatisch mit.
+ * Ersetzt in einer bestehenden Tabelle die frühere Einzelspalte
+ * "Geschwindigkeit normal (mm/s)" durch die neue MIN-Spalte und fügt direkt
+ * dahinter die MAX-Spalte ein. Der alte Einzelwert wird in MIN und MAX
+ * übernommen. Die Spalten "schnell MIN/MAX" ergänzt anschließend
+ * ensureExtendedColumns_ anhand von COLUMN_SPECS.
  */
 function ensureSpeedColumns_(sheet) {
   const headerRow = findHeaderRow_(sheet);
@@ -770,40 +778,33 @@ function ensureSpeedColumns_(sheet) {
 
   const width = Math.max(sheet.getLastColumn(), 1);
   const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
-  const bedMax = normalized.indexOf(norm_('Bett MAX (°C)'));
-  if (bedMax < 0) return false;
 
-  const speedSpecs = COLUMN_SPECS.filter(function (spec) {
-    return spec.key === 'firstLayerSpeed' ||
-      spec.key === 'printSpeed' ||
-      spec.key === 'ironingSpeed';
-  });
+  const legacy = normalized.indexOf(norm_('Geschwindigkeit normal (mm/s)'));
+  const normalMin = normalized.indexOf(norm_('Geschwindigkeit normal MIN (mm/s)'));
+  if (legacy < 0 || normalMin >= 0) return false;
 
-  const missing = speedSpecs.filter(function (spec) {
-    return normalized.indexOf(norm_(spec.title)) < 0;
-  });
-  if (!missing.length) return false;
+  const column = legacy + 1;
+  const lastRow = sheet.getLastRow();
+  const oldValues = lastRow > headerRow
+    ? sheet.getRange(headerRow + 1, column, lastRow - headerRow, 1).getValues()
+    : [];
 
-  const template = sheet.getRange(headerRow, bedMax + 1);
-  let anchor = bedMax + 1; // 1-basierte Spalte von Bett MAX
+  // Alte Spalte zur MIN-Spalte umbenennen.
+  sheet.getRange(headerRow, column).setValue('Geschwindigkeit normal MIN (mm/s)');
 
-  speedSpecs.forEach(function (spec) {
-    const existing = normalized.indexOf(norm_(spec.title));
-    if (existing >= 0) {
-      anchor = Math.max(anchor, existing + 1);
-      return;
-    }
-    const insertAt = anchor + 1;
-    sheet.insertColumnBefore(insertAt);
-    template.copyTo(
-      sheet.getRange(headerRow, insertAt),
-      SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
-      false
-    );
-    sheet.getRange(headerRow, insertAt).setValue(spec.title);
-    sheet.setColumnWidth(insertAt, 120);
-    anchor = insertAt;
-  });
+  // MAX direkt dahinter einfügen und den alten Einzelwert übernehmen.
+  ensureColumnCapacity_(sheet, sheet.getLastColumn() + 1);
+  sheet.insertColumnBefore(column + 1);
+  sheet.getRange(headerRow, column).copyTo(
+    sheet.getRange(headerRow, column + 1),
+    SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+    false
+  );
+  sheet.getRange(headerRow, column + 1).setValue('Geschwindigkeit normal MAX (mm/s)');
+  sheet.setColumnWidth(column + 1, 130);
+  if (oldValues.length) {
+    sheet.getRange(headerRow + 1, column + 1, oldValues.length, 1).setValues(oldValues);
+  }
 
   return true;
 }
@@ -1106,7 +1107,10 @@ function rowToSpool_(row, c) {
     bedMin: intOrNull_(row[c.bedMin]),
     bedMax: intOrNull_(row[c.bedMax]),
     firstLayerSpeed: intOrNull_(row[c.firstLayerSpeed]),
-    printSpeed: intOrNull_(row[c.printSpeed]),
+    printSpeedMin: intOrNull_(row[c.printSpeedMin]),
+    printSpeedMax: intOrNull_(row[c.printSpeedMax]),
+    printSpeedFastMin: intOrNull_(row[c.printSpeedFastMin]),
+    printSpeedFastMax: intOrNull_(row[c.printSpeedFastMax]),
     ironingSpeed: intOrNull_(row[c.ironingSpeed]),
     density: numOrNull_(row[c.density]),
     spoolWeight: intOrNull_(row[c.spoolWeight]),
@@ -1170,7 +1174,8 @@ function update_(sheet, req) {
   const fields = req.fields || {};
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeed', 'ironingSpeed',
+    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
+    'printSpeedFastMin', 'printSpeedFastMax', 'ironingSpeed',
     'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
   const numKeys = ['density'];
@@ -1234,7 +1239,8 @@ function create_(sheet, req) {
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeed', 'ironingSpeed',
+    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
+    'printSpeedFastMin', 'printSpeedFastMax', 'ironingSpeed',
     'spoolWeight', 'fillWeight', 'measuredWeight',
   ];
 
