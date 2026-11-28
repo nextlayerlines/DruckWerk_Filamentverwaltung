@@ -569,7 +569,8 @@ fun InventoryScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (state.showStats && state.spools.isNotEmpty()) {
+                    // In lesenden Tabellen wird die Statistik nie angezeigt.
+                    if (!readOnly && state.showStats && state.spools.isNotEmpty()) {
                         item {
                             InventoryStatsCard(
                                 stats = stats,
