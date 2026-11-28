@@ -99,6 +99,7 @@ fun EditSpoolScreen(
     var showCopyDialog by remember { mutableStateOf(false) }
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     var lastDensitySuggestion by remember { mutableStateOf<String?>(null) }
+    var lastSpeedSuggestions by remember { mutableStateOf(SpeedSuggestions()) }
     val densityProvided = isNew && copyFrom?.density != null
     val knownMaterials = remember(spools) { knownValues(spools) { it.material } }
     val knownManufacturers = remember(spools) { manufacturerSuggestions(spools) }
@@ -153,6 +154,42 @@ fun EditSpoolScreen(
     // Das Dichtefeld erscheint nur, wenn weder Bestand noch Materialtabelle
     // einen Wert liefern und auch keine Kopiervorlage eine Dichte mitbringt.
     val showDensityField = !isNew || (lastDensitySuggestion == null && !densityProvided)
+
+    // Beim Anlegen: Geschwindigkeiten von vorhandenen Spulen mit gleichem
+    // Hersteller und gleichem Material übernehmen. Felder werden nur gefüllt,
+    // solange sie leer sind oder noch den letzten Vorschlag enthalten.
+    if (isNew) {
+        LaunchedEffect(form.manufacturer, form.material, spools) {
+            val previous = lastSpeedSuggestions
+            val suggested = suggestSpeeds(
+                spools = spools,
+                manufacturer = form.manufacturer,
+                material = form.material,
+            )
+
+            fun apply(
+                current: String,
+                old: Int?,
+                new: Int?,
+                set: (String) -> Unit,
+            ) {
+                if (current.isBlank() || current == old?.toString()) {
+                    set(new?.toString().orEmpty())
+                }
+            }
+
+            apply(form.firstLayerSpeed, previous.firstLayerSpeed, suggested?.firstLayerSpeed) {
+                form.firstLayerSpeed = it
+            }
+            apply(form.printSpeed, previous.printSpeed, suggested?.printSpeed) {
+                form.printSpeed = it
+            }
+            apply(form.ironingSpeed, previous.ironingSpeed, suggested?.ironingSpeed) {
+                form.ironingSpeed = it
+            }
+            lastSpeedSuggestions = suggested ?: SpeedSuggestions()
+        }
+    }
 
     fun save() {
         if (busy) return
@@ -1008,6 +1045,54 @@ internal fun suggestDensity(
     return defaultDensities[filament]
         ?: defaultDensities[filament.substringBefore(' ')]
         ?: defaultDensities[filament.removeSuffix("+").trim()]
+}
+
+/** Geschwindigkeitsvorschläge in mm/s, abgeleitet aus vorhandenen Spulen. */
+internal data class SpeedSuggestions(
+    val firstLayerSpeed: Int? = null,
+    val printSpeed: Int? = null,
+    val ironingSpeed: Int? = null,
+) {
+    val isEmpty: Boolean
+        get() = firstLayerSpeed == null && printSpeed == null && ironingSpeed == null
+}
+
+/**
+ * Schlägt die Geschwindigkeiten anhand vorhandener Spulen mit gleichem
+ * Hersteller und gleichem Material vor. Je Feld gewinnt der häufigste Wert
+ * (bei Gleichstand der größere). Gibt es keine passende Spule, ist das
+ * Ergebnis `null`.
+ */
+internal fun suggestSpeeds(
+    spools: List<Spool>,
+    manufacturer: String,
+    material: String,
+): SpeedSuggestions? {
+    val maker = manufacturer.trim().lowercase()
+    val filament = material.trim().lowercase()
+    if (maker.isBlank() || filament.isBlank()) return null
+
+    val matching = spools.filter { spool ->
+        spool.manufacturer.trim().lowercase() == maker &&
+            spool.material.trim().lowercase() == filament
+    }
+    if (matching.isEmpty()) return null
+
+    fun mode(selector: (Spool) -> Int?): Int? =
+        matching
+            .mapNotNull(selector)
+            .filter { it > 0 }
+            .groupingBy { it }
+            .eachCount()
+            .maxWithOrNull(compareBy<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
+            ?.key
+
+    val suggested = SpeedSuggestions(
+        firstLayerSpeed = mode { it.firstLayerSpeed },
+        printSpeed = mode { it.printSpeed },
+        ironingSpeed = mode { it.ironingSpeed },
+    )
+    return suggested.takeUnless { it.isEmpty }
 }
 
 private class SpoolForm(existing: Spool?, initialId: String) {
