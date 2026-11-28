@@ -113,7 +113,7 @@ fun LoadingOverlay(modifier: Modifier = Modifier) {
                 text = versionText,
                 modifier = Modifier.padding(horizontal = 24.dp),
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
             )
         }
