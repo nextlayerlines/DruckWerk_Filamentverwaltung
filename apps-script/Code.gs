@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.5.0';
+const BACKEND_VERSION = '1.5.1';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -286,7 +286,12 @@ function prepare_() {
 
   const sheet = getOrCreateRawSheet_();
   if (sheet.getLastRow() > 0 || sheet.getLastColumn() > 0) {
-    return { ok: false, error: 'sheet not empty' };
+    // Ein abgebrochener Vorbereitungslauf kann den Titel in Zeile 1
+    // hinterlassen haben. Solange keine weitere Zelle belegt ist, ist das
+    // Blatt inhaltlich leer und wird neu aufgebaut.
+    const onlyTitle = sheet.getLastRow() <= 1 && sheet.getLastColumn() <= 1;
+    if (!onlyTitle) return { ok: false, error: 'sheet not empty' };
+    sheet.clear();
   }
 
   writeTableHead_(sheet);
@@ -306,6 +311,10 @@ function prepare_() {
 function writeTableHead_(sheet) {
   const headers = COLUMN_SPECS.map(function (spec) { return spec.title; });
   const headerRow = 2;
+
+  // Neue Blätter haben standardmäßig nur 26 Spalten. Vor dem Schreiben der
+  // 31 Kopfzeilen muss das Blatt entsprechend breiter werden.
+  ensureColumnCapacity_(sheet, headers.length);
 
   sheet.getRange(1, 1)
     .setValue('DruckWerk Filamentverwaltung')
@@ -598,10 +607,17 @@ function ensureExtendedColumns_(sheet) {
 
   // 1) Fehlende Spalten am Ende anlegen. Die Formatierung der letzten
   //    Spalte wird übernommen, damit neue Köpfe wie die übrigen aussehen.
+  //    Vorher die Blattbreite vergrößern: Ein Blatt mit genau 30 belegten
+  //    Spalten hat oft auch nur 30 Spalten insgesamt.
+  const missing = COLUMN_SPECS.filter(function (spec) {
+    return normalized.indexOf(norm_(spec.title)) < 0;
+  });
   let lastCol = Math.max(sheet.getLastColumn(), 1);
-  COLUMN_SPECS.forEach(function (spec) {
-    if (normalized.indexOf(norm_(spec.title)) >= 0) return;
+  if (missing.length) {
+    ensureColumnCapacity_(sheet, lastCol + missing.length);
+  }
 
+  missing.forEach(function (spec) {
     lastCol++;
     sheet.getRange(headerRow, lastCol - 1).copyTo(
       sheet.getRange(headerRow, lastCol),
@@ -1338,6 +1354,19 @@ function numOrNull_(value) {
 function numOrEmpty_(value) {
   const n = numOrNull_(value);
   return n == null ? '' : n;
+}
+
+/**
+ * Stellt sicher, dass das Blatt mindestens `needed` Spalten besitzt.
+ * Google Sheets legt neue Blätter mit 26 Spalten an; beim Ergänzen von
+ * Spalten am rechten Rand muss die Blattbreite vorher wachsen, sonst
+ * liegen die Zielkoordinaten außerhalb des Blattes.
+ */
+function ensureColumnCapacity_(sheet, needed) {
+  const max = sheet.getMaxColumns();
+  if (max >= needed) return false;
+  sheet.insertColumnsAfter(max, needed - max);
+  return true;
 }
 
 function maxColumn_(cols) {

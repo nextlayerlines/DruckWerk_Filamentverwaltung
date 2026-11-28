@@ -246,6 +246,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.5.1 | Fehler beim Vorbereiten behoben, wenn das Blatt für die 31. Spalte zu schmal war; abgebrochene Vorbereitung mit bloßem Titel wird neu aufgebaut |
 | 1.5.0 | Spaltenreihenfolge gestrafft: `Drucker`/`Slot` hinter `Fach`, neue Spalte `Angelegt am` vor `Getrocknet am`; Kopfzeilen und Breiten einheitlich |
 | 1.4.0 | Druckerzuordnung, Slot/AMS und Trocknungsdatum in Sheet, App und CSV |
 | 1.3.0 | Druckgeschwindigkeiten (erste Schicht, normal, Ironing) in Sheet, App und CSV |
