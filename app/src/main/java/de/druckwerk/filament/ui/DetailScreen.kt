@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
@@ -106,9 +107,13 @@ fun DetailScreen(
     var showCopyDialog by remember { mutableStateOf(false) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
+    var showSameDialog by remember { mutableStateOf(false) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
+    val identicalSpools = remember(spool, spools) {
+        spool?.let { sameSpools(it, spools) }.orEmpty()
+    }
     val paging = remember(spools, spool?.id) {
         pagingFor(spools, spool?.id.orEmpty())
     }
@@ -168,6 +173,8 @@ fun DetailScreen(
                 spool = spool,
                 readOnly = readOnly,
                 paging = paging,
+                sameSpools = identicalSpools,
+                onShowSame = { showSameDialog = true },
                 onNavigate = onNavigate,
                 onWeightClick = { showWeightDialog = true },
                 onLocationClick = { showLocationDialog = true },
@@ -294,6 +301,14 @@ fun DetailScreen(
             },
         )
     }
+
+    if (spool != null && showSameDialog) {
+        SameSpoolsDialog(
+            spools = identicalSpools,
+            onDismiss = { showSameDialog = false },
+            onOpen = onNavigate,
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -302,6 +317,8 @@ private fun DetailContent(
     spool: Spool,
     readOnly: Boolean,
     paging: SpoolPaging,
+    sameSpools: List<Spool> = emptyList(),
+    onShowSame: () -> Unit = {},
     onNavigate: (String) -> Unit,
     onWeightClick: () -> Unit,
     onLocationClick: () -> Unit,
@@ -393,14 +410,29 @@ private fun DetailContent(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = formatGrams(spool.remaining),
-                            modifier = Modifier.align(Alignment.Bottom),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                        )
+                        Column(horizontalAlignment = Alignment.End) {
+                            OutlinedIconButton(
+                                onClick = onShowSame,
+                                modifier = Modifier.size(34.dp),
+                                colors = actionColors,
+                                border = actionBorder,
+                            ) {
+                                Icon(
+                                    Icons.Default.Layers,
+                                    contentDescription = "Gleiche Spulen anzeigen " +
+                                        "(${sameSpools.size})",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = formatGrams(spool.remaining),
+                                style = MaterialTheme.typography.displaySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
