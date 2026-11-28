@@ -21,6 +21,18 @@ val signing = Properties().apply {
 }
 val hasReleaseSigning = signing.getProperty("storeFile") != null
 
+// Kurzer Commit-Hash für die Debug-Anzeige auf dem Ladebildschirm.
+// "git describe --always --dirty" hängt bei uncommitteten Änderungen
+// "-dirty" an; nicht versionierte Dateien zählen dabei nicht mit.
+// Fehlt Git (z. B. auf einem anderen Rechner), bleibt der Platzhalter stehen.
+val gitCommit = runCatching {
+    val process = ProcessBuilder("git", "describe", "--always", "--dirty")
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    process.inputStream.bufferedReader().use { it.readText() }.trim().ifBlank { "unbekannt" }
+}.getOrDefault("unbekannt")
+
 android {
     namespace = "de.druckwerk.filament"
     compileSdk = 35
@@ -33,6 +45,7 @@ android {
         versionName = "1.0"
         buildConfigField("String", "ENDPOINT", "\"${local.getProperty("endpoint", "")}\"")
         buildConfigField("String", "SECRET", "\"${local.getProperty("secret", "")}\"")
+        buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
 
     signingConfigs {
