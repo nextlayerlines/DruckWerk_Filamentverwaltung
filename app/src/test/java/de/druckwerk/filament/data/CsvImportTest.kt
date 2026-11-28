@@ -119,6 +119,9 @@ class CsvImportTest {
                     remainingWeight = 600,
                     location = "Regal A",
                     price = "19,99",
+                    printer = "P1S",
+                    printerSlot = "AMS 2",
+                    lastDried = "2026-11-20",
                 ),
             ),
         )
@@ -154,6 +157,9 @@ class CsvImportTest {
         assertEquals("1100", fields["fillWeight"])
         assertEquals("19,99", fields["price"])
         assertEquals("196,42", fields["restMeters"])
+        assertEquals("P1S", fields["printer"])
+        assertEquals("AMS 2", fields["printerSlot"])
+        assertEquals("2026-11-20", fields["lastDried"])
     }
 
     @Test

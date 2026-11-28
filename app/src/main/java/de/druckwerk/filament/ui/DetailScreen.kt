@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,8 +35,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -73,7 +76,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.dryingStatusLabel
+import de.druckwerk.filament.data.formatIsoDate
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,6 +103,11 @@ fun DetailScreen(
     ) -> Unit,
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onSaveNote: (String) -> Unit = {},
+    onSavePrinter: (printer: String, slot: String) -> Unit = { _, _ -> },
+    onSaveDrying: (date: String) -> Unit = {},
+    dryingIntervals: DryingIntervals = DryingIntervals(),
+    today: LocalDate = LocalDate.now(),
+    showDrying: Boolean = true,
     onCopy: (String) -> Unit = {},
     onNavigate: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -108,10 +120,12 @@ fun DetailScreen(
     var showCopyDialog by remember { mutableStateOf(false) }
     var showLocationDialog by remember { mutableStateOf(false) }
     var showNoteDialog by remember { mutableStateOf(false) }
+    var showPrinterDialog by remember { mutableStateOf(false) }
     var showSameDialog by remember { mutableStateOf(false) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
+    val knownPrinters = remember(spools) { knownValues(spools) { it.printer } }
     val identicalSpools = remember(spool, spools) {
         spool?.let { sameSpools(it, spools) }.orEmpty()
     }
@@ -186,7 +200,12 @@ fun DetailScreen(
                 onWeightClick = { showWeightDialog = true },
                 onLocationClick = { showLocationDialog = true },
                 onNoteClick = { showNoteDialog = true },
+                onPrinterClick = { showPrinterDialog = true },
+                onDryingClick = { onSaveDrying(today.toString()) },
                 onEdit = onEdit,
+                dryingIntervals = dryingIntervals,
+                today = today,
+                showDrying = showDrying,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -240,7 +259,7 @@ fun DetailScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        text = "Das kann nicht rückgängig gemacht werden.",
+                        text = "Du kannst das Löschen kurz über „Rückgängig“ zurücknehmen.",
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center,
                     )
@@ -309,6 +328,19 @@ fun DetailScreen(
         )
     }
 
+    if (spool != null && showPrinterDialog) {
+        PrinterDialog(
+            printer = spool.printer,
+            slot = spool.printerSlot,
+            knownPrinters = knownPrinters,
+            onDismiss = { showPrinterDialog = false },
+            onSave = { printer, slot ->
+                showPrinterDialog = false
+                onSavePrinter(printer, slot)
+            },
+        )
+    }
+
     if (spool != null && showSameDialog) {
         SameSpoolsDialog(
             spools = identicalSpools,
@@ -331,7 +363,12 @@ private fun DetailContent(
     onWeightClick: () -> Unit,
     onLocationClick: () -> Unit,
     onNoteClick: () -> Unit,
+    onPrinterClick: () -> Unit = {},
+    onDryingClick: () -> Unit = {},
     onEdit: () -> Unit,
+    dryingIntervals: DryingIntervals = DryingIntervals(),
+    today: LocalDate = LocalDate.now(),
+    showDrying: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val actionColors = IconButtonDefaults.outlinedIconButtonColors(
@@ -556,6 +593,91 @@ private fun DetailContent(
                     "Fach" to spool.compartment.ifBlank { "–" },
                 ),
             )
+        }
+
+        item {
+            DetailInfoCard(
+                title = "Drucker",
+                readOnly = readOnly,
+                action = {
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onPrinterClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.Print,
+                                contentDescription = "Druckerzuordnung bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
+                rows = listOf(
+                    "Drucker" to spool.printer.ifBlank { "–" },
+                    "Slot / AMS" to spool.printerSlot.ifBlank { "–" },
+                ),
+            )
+        }
+
+        if (!readOnly || spool.lastDried.isNotBlank()) {
+            item {
+                InfoCard(
+                    title = "Trocknung",
+                    action = {
+                        if (!readOnly) {
+                            OutlinedIconButton(
+                                onClick = onEdit,
+                                modifier = Modifier.size(34.dp),
+                                colors = actionColors,
+                                border = actionBorder,
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = "Trocknung bearbeiten",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
+                ) {
+                    InfoRow(
+                        "Zuletzt getrocknet",
+                        if (spool.lastDried.isBlank()) "Nicht erfasst" else {
+                            formatIsoDate(spool.lastDried)
+                        },
+                    )
+                    InfoRow(
+                        "Status",
+                        when {
+                            !showDrying -> "Erinnerung aus"
+                            spool.lastDried.isBlank() -> "Nicht erfasst"
+                            else -> spool.dryingStatusLabel(today, dryingIntervals)
+                        },
+                    )
+                    InfoRow(
+                        "Intervall",
+                        "${dryingIntervals.daysFor(spool.material)} Tage",
+                    )
+                    if (!readOnly) {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onDryingClick,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                Icons.Default.WaterDrop,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Heute getrocknet")
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -864,6 +986,33 @@ internal fun WeightDialog(
                         )
                     }
                 }
+                if (spool.printer.isNotBlank() || spool.printerSlot.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Default.Print,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Eingelegt in ${spool.printerLine()}. " +
+                                "Nach dem Wiegen ggf. Druckerzuordnung prüfen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = measured,
@@ -1015,6 +1164,98 @@ internal fun WeightDialog(
                 if (action is WeightCheck.Delete) onDelete() else save()
             },
         )
+    }
+}
+
+/** Drucker und Slot/AMS einer Spule festlegen. */
+@Composable
+private fun PrinterDialog(
+    printer: String,
+    slot: String,
+    knownPrinters: List<String> = emptyList(),
+    onDismiss: () -> Unit,
+    onSave: (printer: String, slot: String) -> Unit,
+) {
+    var printerText by remember { mutableStateOf(printer) }
+    var slotText by remember { mutableStateOf(slot) }
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+            ) {
+                Text(
+                    text = "Druckerzuordnung",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Leer lassen, wenn die Spule im Lager liegt.",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = printerText,
+                    onValueChange = { printerText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Drucker") },
+                    placeholder = { Text("z. B. P1S, X1C, Labor") },
+                    singleLine = true,
+                )
+                if (knownPrinters.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        knownPrinters.forEach { known ->
+                            GlassFilterChip(
+                                selected = printerText.equals(known, ignoreCase = true),
+                                onClick = { printerText = known },
+                                label = { Text(known) },
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = slotText,
+                    onValueChange = { slotText = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Slot / AMS") },
+                    placeholder = { Text("z. B. AMS 1, Fach 2") },
+                    singleLine = true,
+                )
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = { onSave(printerText.trim(), slotText.trim()) },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Speichern")
+                    }
+                }
+            }
+        }
     }
 }
 

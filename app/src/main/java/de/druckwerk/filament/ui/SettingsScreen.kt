@@ -38,10 +38,12 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -123,6 +125,8 @@ fun SettingsScreen(
     onFeatures: () -> Unit = {},
     onInventory: () -> Unit = {},
     onBackup: () -> Unit = {},
+    onDrying: () -> Unit = {},
+    onPrinters: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -154,6 +158,17 @@ fun SettingsScreen(
             add("Gleiche Spulen")
         }
     }.joinToString(" · ").ifBlank { "Alle Funktionen aus" }
+    val dryingSummary = buildString {
+        append(if (state.dryingReminder) "Erinnerung an" else "Erinnerung aus")
+        append(" · PLA ${state.dryingIntervals.pla} T · ")
+        append("PETG ${state.dryingIntervals.petg} T")
+    }
+    val printerSummary = run {
+        val count = state.spools.count { it.printer.isNotBlank() || it.printerSlot.isNotBlank() }
+        if (count == 0) "Keine Spule einem Drucker zugeordnet" else {
+            "$count ${if (count == 1) "Spule" else "Spulen"} eingelegt"
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -228,6 +243,24 @@ fun SettingsScreen(
                     title = "Funktionen",
                     subtitle = featuresSummary,
                     onClick = onFeatures,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.WaterDrop,
+                    title = "Trocknung",
+                    subtitle = dryingSummary,
+                    onClick = onDrying,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.Print,
+                    title = "Was ist eingelegt?",
+                    subtitle = printerSummary,
+                    onClick = onPrinters,
                 )
             }
 

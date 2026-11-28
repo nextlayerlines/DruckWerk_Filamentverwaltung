@@ -41,6 +41,9 @@ object CsvExport {
         "Preis",
         "Bezugsquelle",
         "Notizen",
+        "Drucker",
+        "Slot",
+        "Getrocknet am",
     )
 
     fun build(spools: List<Spool>): String {
@@ -74,6 +77,9 @@ object CsvExport {
                 formatDecimal(spool.price),
                 spool.source,
                 spool.note,
+                spool.printer,
+                spool.printerSlot,
+                spool.lastDried,
             )
             lines += values.joinToString(DELIMITER.toString()) { escape(it) }
         }

@@ -82,9 +82,15 @@ internal fun InventoryStatsCard(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Text(
-                        text = "${stats.totalSpools} Spulen · " +
-                            "${formatGramsShort(stats.totalRemaining)} · " +
-                            "${stats.lowStock} fast leer",
+                        text = buildString {
+                            append("${stats.totalSpools} Spulen · ")
+                            append(formatGramsShort(stats.totalRemaining))
+                            if (stats.pricedSpools > 0) {
+                                append(" · ")
+                                append(formatEuroShort(stats.totalValue))
+                            }
+                            append(" · ${stats.lowStock} fast leer")
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -120,6 +126,19 @@ internal fun InventoryStatsCard(
                             modifier = Modifier.weight(1f),
                         )
                         StatTile(
+                            label = "Lagerwert",
+                            value = formatEuroShort(stats.totalValue),
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatTile(
+                            label = "Restwert",
+                            value = formatEuroShort(stats.remainingValue),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile(
                             label = "Fast leer",
                             value = stats.lowStock.toString(),
                             modifier = Modifier.weight(1f),
@@ -128,6 +147,25 @@ internal fun InventoryStatsCard(
                             label = "Refill",
                             value = stats.refill.toString(),
                             modifier = Modifier.weight(1f),
+                        )
+                        StatTile(
+                            label = "Ø €/kg",
+                            value = stats.pricePerKg?.let { formatEuro(it) } ?: "–",
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatTile(
+                            label = "Im Drucker",
+                            value = stats.inPrinter.toString(),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (stats.pricedSpools < stats.totalSpools) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = "Preise erfasst für ${stats.pricedSpools} von " +
+                                "${stats.totalSpools} Spulen.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     if (stats.materials.isNotEmpty()) {
@@ -238,7 +276,13 @@ private fun MaterialBar(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${stat.count} · ${formatGramsShort(stat.remaining)}",
+                text = buildString {
+                    append("${stat.count} · ${formatGramsShort(stat.remaining)}")
+                    if (stat.remainingValue > 0) {
+                        append(" · ")
+                        append(formatEuroShort(stat.remainingValue))
+                    }
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

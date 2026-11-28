@@ -60,6 +60,7 @@ import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
+import de.druckwerk.filament.data.normalizeDateInput
 import de.druckwerk.filament.scan.SpoolIdParser
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +100,8 @@ fun EditSpoolScreen(
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
+    val knownPrinters = remember(spools) { knownValues(spools) { it.printer } }
+    val knownSlots = remember(spools) { knownValues(spools) { it.printerSlot } }
     // Beim Anlegen lässt sich die Zieltabelle direkt in der Kopfzeile wechseln.
     val canSwitchTable = isNew && profiles.count { it.endpoint.isNotBlank() } > 1
 
@@ -221,6 +224,10 @@ fun EditSpoolScreen(
             form.density.trim().replace(',', '.').toDoubleOrNull() == null
         ) {
             error = "Dichte: bitte eine Zahl eingeben, z. B. 1,24."
+            return
+        }
+        if (form.lastDried.isNotBlank() && normalizeDateInput(form.lastDried) == null) {
+            error = "Getrocknet am: bitte ein Datum wie 28.11.2026 eingeben."
             return
         }
         onSave(id, form.toFields())
@@ -709,6 +716,33 @@ fun EditSpoolScreen(
             }
 
             item {
+                Section("Drucker & Trocknung") {
+                    SuggestField(
+                        value = form.printer,
+                        onValueChange = { form.printer = it },
+                        options = knownPrinters,
+                        label = "Drucker",
+                        modifier = Modifier.fillMaxWidth(),
+                        helper = "Leer lassen, wenn die Spule im Lager liegt",
+                    )
+                    SuggestField(
+                        value = form.printerSlot,
+                        onValueChange = { form.printerSlot = it },
+                        options = knownSlots,
+                        label = "Slot / AMS",
+                        modifier = Modifier.fillMaxWidth(),
+                        helper = "z. B. AMS 1 oder Fach 2",
+                    )
+                    FormField(
+                        label = "Getrocknet am",
+                        value = form.lastDried,
+                        onValueChange = { form.lastDried = it },
+                        helper = "Datum der letzten Trocknung, z. B. 28.11.2026",
+                    )
+                }
+            }
+
+            item {
                 Section("Bezug") {
                     FormField(
                         label = "Preis (€)",
@@ -982,6 +1016,9 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var price by mutableStateOf(existing?.price.orEmpty())
     var source by mutableStateOf(existing?.source.orEmpty())
     var note by mutableStateOf(existing?.note.orEmpty())
+    var printer by mutableStateOf(existing?.printer.orEmpty())
+    var printerSlot by mutableStateOf(existing?.printerSlot.orEmpty())
+    var lastDried by mutableStateOf(existing?.lastDried.orEmpty())
 
     fun toFields(): Map<String, String> = mapOf(
         "material" to material.trim(),
@@ -1008,5 +1045,8 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "price" to price.trim(),
         "source" to source.trim(),
         "note" to note,
+        "printer" to printer.trim(),
+        "printerSlot" to printerSlot.trim(),
+        "lastDried" to (normalizeDateInput(lastDried) ?: lastDried.trim()),
     )
 }

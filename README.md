@@ -19,19 +19,19 @@ möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, fast leere Spulen, Refills und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu, die **Trocknung**-Karte zeigt „zuletzt getrocknet“, Status und Intervall und setzt per Knopf „Heute getrocknet“; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
-| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis und Bezugsquelle werden übernommen |
+| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot und Trocknungsdatum werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
-| Einstellungen | Fünf Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik sowie das Zusammenfassen gleicher Spulen – getrennt für schreibbare und Nur-Lese-Tabellen) und **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
+| Einstellungen | Fünf Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik sowie das Zusammenfassen gleicher Spulen – getrennt für schreibbare und Nur-Lese-Tabellen), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -124,6 +124,9 @@ bleibt am besten leer (automatische Erkennung).
 | Y | `Preis` | `price` | Text |
 | Z | `Bezugsquelle` | `source` | |
 | AA | `Notizen` | `note` | |
+| AB | `Drucker` | `printer` | optional, z. B. `P1S` |
+| AC | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
+| AD | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
@@ -240,6 +243,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.4.0 | Druckerzuordnung, Slot/AMS und Trocknungsdatum in Sheet, App und CSV |
 | 1.3.0 | Druckgeschwindigkeiten (erste Schicht, normal, Ironing) in Sheet, App und CSV |
 | 1.2.3 | Fehler beim Prüfen ausgeblendeter Spalten behoben |
 | 1.2.2 | Leseansicht wird beim Vorbereiten aktualisiert; ausgeblendete Spalten bleiben im Export leer |
@@ -446,15 +450,50 @@ Unabhängig davon lässt sich die Ansicht jederzeit oben rechts umschalten.
 
 Über der Spulenliste sitzt eine aufklappbare **Statistik**-Karte; in der
 Farbkarten-Ansicht wird sie ausgeblendet. Zugeklappt zeigt sie Anzahl,
-Gesamtrest und fast leere Spulen; aufgeklappt kommen die Refill-Anzahl sowie
-pro Material die Spulenanzahl und das Restgewicht mit einem Balken dazu. Die
-Kennzahlen beziehen sich immer auf den gesamten Bestand, nicht auf die aktuelle
-Filterung. Ein Tipp auf einen Materialbalken setzt den Materialfilter (erneut
-tippen hebt ihn wieder auf); Spulen ohne Material erscheinen als eigener
-Eintrag „Ohne Material“.
+Gesamtrest, **Lagerwert** und fast leere Spulen; aufgeklappt kommen die
+Refill-Anzahl, der **Restwert**, der **durchschnittliche Preis pro Kilogramm**,
+die Anzahl der **eingelegten Spulen** sowie pro Material die Spulenanzahl, das
+Restgewicht und der Restwert mit einem Balken dazu. Die Kennzahlen beziehen
+sich immer auf den gesamten Bestand, nicht auf die aktuelle Filterung. Ein Tipp
+auf einen Materialbalken setzt den Materialfilter (erneut tippen hebt ihn
+wieder auf); Spulen ohne Material erscheinen als eigener Eintrag „Ohne
+Material“. Fehlt bei einzelnen Spulen der Preis, weist ein Hinweis darauf hin,
+für wie viele Spulen Preise erfasst sind.
+
+Der **Lagerwert** ist die Summe der eingetragenen Kaufpreise. Der **Restwert**
+rechnet den Preis anteilig über das Restgewicht am Füllgewicht (ohne
+Füllgewicht: 1000 g). Der **Ø €/kg** ergibt sich aus allen Spulen mit Preis und
+Füllgewicht.
 
 Unter **Einstellungen → Funktionen → Statistik** lässt sich die Karte mit
 einem Schalter ganz ausblenden; die Einstellung wird gespeichert.
+
+### Trocknungs-Erinnerung
+
+Ist in den Spulendetails ein **Getrocknet am**-Datum erfasst, erinnert die App
+nach einem materialabhängigen Intervall an das nächste Trocknen. Fällige
+Spulen tragen ein Wassertropfen-Badge in Liste und Farbkarten; der Chip
+**Trocknen (N)** filtert auf sie. Ohne erfasstes Datum gilt eine Spule nicht
+als fällig (Status „Nicht erfasst“).
+
+Die Standardintervalle sind PLA 120, PETG 60, TPU/TPE 30, PA/Nylon 14 und
+Sonstige 90 Tage. Unter **Einstellungen → Trocknung** lassen sie sich ändern
+und die Erinnerung abschalten. In den Details setzt **Heute getrocknet** das
+Datum auf den aktuellen Tag.
+
+### Druckerzuordnung
+
+In den Details oder im Bearbeitungsformular lässt sich je Spule ein **Drucker**
+und ein **Slot/AMS** hinterlegen. Die Übersicht **Einstellungen → Was ist
+eingelegt?** gruppiert alle zugeordneten Spulen nach Drucker und zeigt Slot,
+Restgewicht und Farbe. Beim Wiegen einer eingelegten Spule weist der Dialog
+darauf hin, dass die Spule aktuell in einem Drucker steckt.
+
+### Rückgängig beim Löschen
+
+Nach dem Löschen einer Spule erscheint unten eine Snackbar mit **Rückgängig**.
+Ein Tipp legt die Zeile mit derselben ID und allen Feldern neu an. Die Aktion
+gilt nur für die aktive Tabelle und nur solange die Snackbar sichtbar ist.
 
 ### Farbkarten-Größe
 

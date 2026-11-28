@@ -25,9 +25,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,7 +49,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.dryingDue
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** Rückfallwert, wenn für eine Spule kein Füllgewicht hinterlegt ist. */
@@ -80,6 +86,9 @@ fun ColorBoard(
     columns: Int = 0,
     onColumnsChange: (Int) -> Unit = {},
     resetColumns: Int = DEFAULT_CARD_COLUMNS,
+    today: LocalDate = LocalDate.now(),
+    dryingIntervals: DryingIntervals = DryingIntervals(),
+    showDrying: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val materialGroups = remember(groups) {
@@ -179,6 +188,9 @@ fun ColorBoard(
                         } else {
                             null
                         },
+                        today = today,
+                        dryingIntervals = dryingIntervals,
+                        showDrying = showDrying,
                     )
                 }
             }
@@ -222,11 +234,15 @@ private fun ColorCard(
     onClick: () -> Unit,
     onDoubleClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    today: LocalDate = LocalDate.now(),
+    dryingIntervals: DryingIntervals = DryingIntervals(),
+    showDrying: Boolean = true,
 ) {
     val spool = group.lead
     val color = parseHexColor(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
     val darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f
+    val dryingDue = showDrying && group.spools.any { it.dryingDue(today, dryingIntervals) }
 
     Box(
         modifier = Modifier
@@ -255,6 +271,29 @@ private fun ColorCard(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
+        }
+
+        if (group.hasPrinter || dryingDue) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (group.hasPrinter) {
+                    CardBadge(
+                        icon = Icons.Default.Print,
+                        darkOverlay = darkOverlay,
+                    )
+                }
+                if (dryingDue) {
+                    CardBadge(
+                        icon = Icons.Default.WaterDrop,
+                        darkOverlay = darkOverlay,
+                        alert = true,
+                    )
+                }
+            }
         }
 
         if (group.count > 1) {
@@ -290,6 +329,41 @@ private fun ColorCard(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
+    }
+}
+
+/** Kleines Symbol-Badge oben links auf der Farbkarte (Drucker/Trocknung). */
+@Composable
+private fun CardBadge(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    darkOverlay: Boolean,
+    alert: Boolean = false,
+) {
+    val background = when {
+        alert -> Color(0xFFB3261E).copy(alpha = 0.85f)
+        darkOverlay -> Color.Black.copy(alpha = 0.42f)
+        else -> Color.White.copy(alpha = 0.62f)
+    }
+    val tint = if (alert) {
+        Color.White
+    } else if (darkOverlay) {
+        Color.White
+    } else {
+        Color.Black
+    }
+    Box(
+        modifier = Modifier
+            .size(18.dp)
+            .clip(CircleShape)
+            .background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier.size(12.dp),
+        )
     }
 }
 

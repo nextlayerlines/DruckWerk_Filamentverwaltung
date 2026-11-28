@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.3.0';
+const BACKEND_VERSION = '1.4.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -154,6 +154,9 @@ const COLUMN_SPECS = [
   { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 24 },
   { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 25 },
   { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 26 },
+  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: -1 },
+  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: -1 },
+  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: -1 },
 ];
 
 /**
@@ -563,7 +566,32 @@ function ensureFastColumns_(sheet) {
   const fast = ensureFastColumnSet_(sheet);
   const speeds = ensureSpeedColumns_(sheet);
   const rest = ensureRestMetersColumn_(sheet);
-  return { migrated: fill || fast.migrated || speeds || rest };
+  const extended = ensureExtendedColumns_(sheet);
+  return { migrated: fill || fast.migrated || speeds || rest || extended };
+}
+
+/**
+ * Ergänzt die optionalen Spalten für Druckerzuordnung und Trocknung am Ende
+ * der Tabelle. Ältere Tabellen bleiben lesbar; die App schreibt diese Werte
+ * erst, nachdem die Spalten vorhanden sind.
+ */
+function ensureExtendedColumns_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) return false;
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const normalized = sheet.getRange(headerRow, 1, 1, width).getValues()[0].map(norm_);
+  let changed = false;
+
+  ['Drucker', 'Slot', 'Getrocknet am'].forEach(function (title) {
+    if (normalized.indexOf(norm_(title)) >= 0) return;
+    const col = sheet.getLastColumn() + 1;
+    sheet.getRange(headerRow, col).setValue(title);
+    normalized.push(norm_(title));
+    changed = true;
+  });
+
+  return changed;
 }
 
 /**
@@ -1029,7 +1057,22 @@ function rowToSpool_(row, c) {
     price: str_(row[c.price]),
     source: str_(row[c.source]),
     note: str_(row[c.note]),
+    printer: c.printer >= 0 ? str_(row[c.printer]) : '',
+    printerSlot: c.printerSlot >= 0 ? str_(row[c.printerSlot]) : '',
+    lastDried: c.lastDried >= 0 ? dateStr_(row[c.lastDried]) : '',
   };
+}
+
+/**
+ * Datum als ISO-Text (yyyy-MM-dd). Google Sheets liefert Datumszellen als
+ * Date-Objekt; die App erwartet für "Getrocknet am" ein ISO-Datum.
+ */
+function dateStr_(value) {
+  if (value == null || value === '') return '';
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    return Utilities.formatDate(value, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return str_(value);
 }
 
 function locate_(sheet, id) {
@@ -1122,6 +1165,7 @@ function create_(sheet, req) {
   const textKeys = [
     'material', 'manufacturer', 'articleNumber', 'color', 'colorHex',
     'location', 'shelf', 'compartment', 'price', 'source', 'note',
+    'printer', 'printerSlot', 'lastDried',
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',

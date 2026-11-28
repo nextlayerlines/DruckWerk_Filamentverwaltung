@@ -78,15 +78,21 @@ fun formatSpeed(value: Int?): String = value?.let { "$it mm/s" } ?: "–"
  * Punkt, Tausenderpunkt oder angehängtem Eurozeichen entgegen.
  */
 fun formatPrice(raw: String): String {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return "–"
+    val number = priceValue(raw) ?: return raw.trim().ifBlank { "–" }
+    return String.format(Locale.GERMAN, "%,.2f €", number)
+}
 
-    val cleaned = trimmed
+/**
+ * Liest einen Preis als Zahl. Nimmt deutsche und englische Schreibweise,
+ * Tausenderpunkte sowie ein angehängtes Eurozeichen entgegen.
+ */
+fun priceValue(raw: String): Double? {
+    val cleaned = raw.trim()
         .replace("€", "")
         .replace("EUR", "", ignoreCase = true)
         .replace(" ", "")
         .replace("\u00A0", "")
-    if (cleaned.isEmpty()) return "–"
+    if (cleaned.isEmpty()) return null
 
     val normalized = when {
         cleaned.contains(',') && cleaned.contains('.') ->
@@ -94,9 +100,22 @@ fun formatPrice(raw: String): String {
         cleaned.contains(',') -> cleaned.replace(',', '.')
         else -> cleaned
     }
-    val number = normalized.toDoubleOrNull() ?: return trimmed
-    return String.format(Locale.GERMAN, "%,.2f €", number)
+    return normalized.toDoubleOrNull()?.takeIf { it >= 0 }
 }
+
+/** Geldbetrag für die Statistik, z. B. „1.234,56 €“. */
+fun formatEuro(value: Double?): String =
+    value?.let { String.format(Locale.GERMAN, "%,.2f €", it) } ?: "–"
+
+/** Kompakte Geldangabe ohne Nachkommastellen, z. B. „1.235 €“. */
+fun formatEuroShort(value: Double?): String =
+    value?.let { String.format(Locale.GERMAN, "%,.0f €", it) } ?: "–"
+
+/** Drucker und Slot als eine Zeile, z. B. „P1 · AMS 2“. */
+fun Spool.printerLine(): String = listOfNotNull(
+    printer.takeIf { it.isNotBlank() },
+    printerSlot.takeIf { it.isNotBlank() },
+).joinToString(" · ")
 
 fun Spool.locationLine(): String {
     val parts = buildList {

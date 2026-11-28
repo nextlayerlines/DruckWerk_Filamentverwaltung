@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.druckwerk.filament.data.AppBackup
 import de.druckwerk.filament.data.CsvSpool
+import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.SettingsStore
@@ -14,6 +15,7 @@ import de.druckwerk.filament.data.SpoolSort
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.friendlyMessage
+import de.druckwerk.filament.data.toFields
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +23,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/**
+ * Zuletzt gelöschte Spule samt Tabelle, damit das Löschen kurzzeitig
+ * rückgängig gemacht werden kann.
+ */
+data class PendingUndo(
+    val spool: Spool,
+    val profileId: String,
+)
 
 data class UiState(
     val spools: List<Spool> = emptyList(),
@@ -39,9 +50,15 @@ data class UiState(
     val groupSameSpoolsWrite: Boolean = true,
     /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
     val groupSameSpoolsReadOnly: Boolean = true,
+    /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
+    val dryingReminder: Boolean = true,
+    /** Intervalle in Tagen je Materialfamilie. */
+    val dryingIntervals: DryingIntervals = DryingIntervals(),
     val spoolSort: SpoolSort = SpoolSort.ID,
     /** Erledigte Einkaufslisten-Einträge der aktiven Tabelle. */
     val shoppingDone: Set<String> = emptySet(),
+    /** Zuletzt gelöschte Spule für „Rückgängig“ (nur aktive Tabelle). */
+    val pendingUndo: PendingUndo? = null,
     val loading: Boolean = false,
     val initialLoadComplete: Boolean = false,
     val creating: Boolean = false,
@@ -107,6 +124,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             showShoppingList = settings.showShoppingList,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
+            dryingReminder = settings.dryingReminder,
+            dryingIntervals = settings.dryingIntervals,
             spoolSort = settings.spoolSort,
             shoppingDone = settings.shoppingDone(settings.activeProfileId),
             configured = settings.isConfigured,
@@ -134,6 +153,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showShoppingList = settings.showShoppingList,
         groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
         groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
+        dryingReminder = settings.dryingReminder,
+        dryingIntervals = settings.dryingIntervals,
         spoolSort = settings.spoolSort,
         shoppingDone = settings.shoppingDone(settings.activeProfileId),
         configured = settings.isConfigured,
@@ -184,6 +205,28 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(groupSameSpoolsReadOnly = enabled) }
     }
 
+    /** Trocknungs-Erinnerung ein- oder ausschalten. */
+    fun setDryingReminder(enabled: Boolean) {
+        settings.dryingReminder = enabled
+        _state.update { it.copy(dryingReminder = enabled) }
+    }
+
+    /**
+     * Ändert ein Trocknungsintervall. [key] ist PLA, PETG, TPU, PA oder OTHER.
+     */
+    fun setDryingDays(key: String, days: Int) {
+        val current = settings.dryingIntervals
+        val updated = when (key.uppercase()) {
+            "PLA" -> current.copy(pla = days)
+            "PETG" -> current.copy(petg = days)
+            "TPU" -> current.copy(tpu = days)
+            "PA" -> current.copy(pa = days)
+            else -> current.copy(other = days)
+        }.normalized()
+        settings.dryingIntervals = updated
+        _state.update { it.copy(dryingIntervals = updated) }
+    }
+
     fun setSpoolSort(sort: SpoolSort) {
         settings.spoolSort = sort
         _state.update { it.copy(spoolSort = sort) }
@@ -217,6 +260,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 initialLoadComplete = it.initialLoadComplete || !configured,
                 error = null,
                 message = null,
+                pendingUndo = null,
                 testResult = null,
                 testProfileId = null,
             )
@@ -383,22 +427,80 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteSpool(id: String, onDeleted: (() -> Unit)? = null) {
         if (blockIfReadOnly(settings.activeProfile)) return
         val before = _state.value.spools
+        val deleted = before.firstOrNull { it.id.equals(id, ignoreCase = true) }
+        val profileId = settings.activeProfileId
         _state.update { current ->
             current.copy(
                 spools = current.spools.filterNot { it.id.equals(id, ignoreCase = true) },
+                pendingUndo = null,
                 error = null,
             )
         }
         viewModelScope.launch {
             runCatching { repo.delete(id) }
                 .onSuccess {
-                    _state.update { it.copy(message = "Spule $id gelöscht") }
+                    _state.update {
+                        it.copy(
+                            message = "Spule $id gelöscht",
+                            pendingUndo = deleted?.let { spool ->
+                                PendingUndo(spool = spool, profileId = profileId)
+                            },
+                        )
+                    }
                     onDeleted?.invoke()
                 }
                 .onFailure { e ->
                     _state.update { it.copy(spools = before, error = e.friendlyMessage()) }
                 }
         }
+    }
+
+    /**
+     * Legt die zuletzt gelöschte Spule mit derselben ID wieder an. Die Aktion
+     * ist nur kurz über die Snackbar erreichbar und gilt für die aktive Tabelle.
+     */
+    fun undoDelete() {
+        val pending = _state.value.pendingUndo ?: return
+        if (blockIfReadOnly(settings.activeProfile)) return
+        if (pending.profileId != settings.activeProfileId) {
+            _state.update {
+                it.copy(
+                    pendingUndo = null,
+                    error = "Die Tabelle wurde gewechselt – Wiederherstellen nicht möglich.",
+                )
+            }
+            return
+        }
+        _state.update {
+            it.copy(
+                spools = (it.spools + pending.spool).sortedForDisplay(),
+                pendingUndo = null,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            runCatching { repo.create(pending.spool.id, pending.spool.toFields()) }
+                .onSuccess {
+                    _state.update {
+                        it.copy(message = "Spule ${pending.spool.id} wiederhergestellt")
+                    }
+                }
+                .onFailure { e ->
+                    _state.update {
+                        it.copy(
+                            spools = it.spools.filterNot { spool ->
+                                spool.id.equals(pending.spool.id, ignoreCase = true)
+                            },
+                            error = e.friendlyMessage(),
+                        )
+                    }
+                }
+        }
+    }
+
+    /** Verwirft die Rückgängig-Möglichkeit (z. B. nach Ablauf der Snackbar). */
+    fun clearUndo() {
+        _state.update { it.copy(pendingUndo = null) }
     }
 
     /** Speichert die Verbindungsdaten einer Tabelle, ohne sie zu aktivieren. */
@@ -540,6 +642,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 initialLoadComplete = it.initialLoadComplete || !configured,
                 error = null,
                 message = null,
+                pendingUndo = null,
                 testResult = null,
                 testProfileId = null,
             )
@@ -557,6 +660,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 loading = wasActive && configured,
                 initialLoadComplete = !(wasActive && configured),
                 error = null,
+                pendingUndo = null,
                 testResult = null,
                 testProfileId = null,
                 message = null,
@@ -619,7 +723,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearError() = _state.update { it.copy(error = null) }
     fun clearMessage() = _state.update { it.copy(message = null) }
-    fun showMessage(text: String) = _state.update { it.copy(message = text) }
+    fun showMessage(text: String) = _state.update {
+        it.copy(message = text, pendingUndo = null)
+    }
     fun clearTestResult() = _state.update {
         it.copy(testResult = null, testProfileId = null)
     }

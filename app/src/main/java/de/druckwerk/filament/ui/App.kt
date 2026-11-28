@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,9 +100,23 @@ fun App(
         }
     }
     LaunchedEffect(state.message) {
-        state.message?.let {
-            snackbar.showSnackbar(it)
-            vm.clearMessage()
+        val message = state.message ?: return@LaunchedEffect
+        val undo = state.pendingUndo
+        vm.clearMessage()
+        if (undo != null) {
+            val result = snackbar.showSnackbar(
+                message = message,
+                actionLabel = "Rückgängig",
+                withDismissAction = false,
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                vm.undoDelete()
+            } else {
+                vm.clearUndo()
+            }
+        } else {
+            snackbar.showSnackbar(message)
         }
     }
 
@@ -241,6 +257,17 @@ fun App(
                     onSaveNote = { note ->
                         vm.updateSpool(id, mapOf("note" to note))
                     },
+                    onSavePrinter = { printer, slot ->
+                        vm.updateSpool(
+                            id,
+                            mapOf("printer" to printer, "printerSlot" to slot),
+                        )
+                    },
+                    onSaveDrying = { date ->
+                        vm.updateSpool(id, mapOf("lastDried" to date))
+                    },
+                    dryingIntervals = state.dryingIntervals,
+                    showDrying = state.dryingReminder,
                     onCopy = { copyId ->
                         navController.navigate(
                             "create?scanned=${Uri.encode(copyId)}" +
@@ -366,6 +393,8 @@ fun App(
                     onFeatures = { navController.navigate("settings/features") },
                     onInventory = { navController.navigate("settings/inventory") },
                     onBackup = { navController.navigate("settings/backup") },
+                    onDrying = { navController.navigate("settings/drying") },
+                    onPrinters = { navController.navigate("settings/printers") },
                 )
             }
 
@@ -435,6 +464,24 @@ fun App(
                     onShowStatsChange = vm::setShowStats,
                     onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
                     onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
+                )
+            }
+
+            composable("settings/drying") {
+                DryingSettingsScreen(
+                    reminder = state.dryingReminder,
+                    intervals = state.dryingIntervals,
+                    onBack = { navController.popBackStack() },
+                    onReminderChange = vm::setDryingReminder,
+                    onDaysChange = vm::setDryingDays,
+                )
+            }
+
+            composable("settings/printers") {
+                PrinterOverviewScreen(
+                    spools = state.spools,
+                    onBack = { navController.popBackStack() },
+                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                 )
             }
 

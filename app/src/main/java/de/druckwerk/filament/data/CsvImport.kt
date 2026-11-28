@@ -66,6 +66,13 @@ object CsvImport {
         "price" to setOf("preis", "price"),
         "source" to setOf("bezugsquelle", "quelle", "source"),
         "note" to setOf("notizen", "notiz", "note", "kommentar"),
+        "printer" to setOf("drucker", "druckerzuordnung", "printer"),
+        "printerSlot" to setOf(
+            "slot", "slotams", "ams", "amsfach", "fachams", "druckerslot", "printerslot",
+        ),
+        "lastDried" to setOf(
+            "getrocknetam", "getrocknet", "letztgetrocknet", "lastdried", "dried",
+        ),
         "restMeters" to setOf("restm", "restmeter"),
     )
 
@@ -106,6 +113,7 @@ object CsvImport {
             "firstLayerSpeed", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
+            "printer", "printerSlot", "lastDried",
         ).forEach { key ->
             val index = findIndex(key)
             if (index >= 0) columnOf[key] = index
@@ -196,6 +204,9 @@ object CsvImport {
                 "price" to normalizePrice(cell("price")),
                 "source" to cell("source"),
                 "note" to cell("note"),
+                "printer" to cell("printer"),
+                "printerSlot" to cell("printerSlot"),
+                "lastDried" to cell("lastDried"),
             )
             val density = cell("density")
             if (density.isNotBlank()) fields["density"] = density

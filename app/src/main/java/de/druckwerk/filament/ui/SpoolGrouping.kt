@@ -45,6 +45,23 @@ data class SpoolGroup(val spools: List<Spool>) {
             return if (lines.size == 1) lines.first() else "Mehrere Lagerorte"
         }
 
+    /** Gemeinsame Druckerzuordnung; leer, wenn keine Spule eingelegt ist. */
+    val printerLabel: String
+        get() {
+            val lines = spools.map { it.printerLine() }
+                .filter { it.isNotBlank() }
+                .distinct()
+            return when {
+                lines.isEmpty() -> ""
+                lines.size == 1 -> lines.first()
+                else -> "Mehrere Drucker"
+            }
+        }
+
+    /** True, wenn mindestens eine Spule der Gruppe einem Drucker zugeordnet ist. */
+    val hasPrinter: Boolean
+        get() = spools.any { it.printer.isNotBlank() || it.printerSlot.isNotBlank() }
+
     /** Beschreibung für die Sprachausgabe der Farbkarte. */
     val contentDescription: String
         get() = listOfNotNull(
@@ -52,6 +69,7 @@ data class SpoolGroup(val spools: List<Spool>) {
             lead.color.takeIf { it.isNotBlank() },
             if (count > 1) "$count Spulen" else lead.id.takeIf { it.isNotBlank() },
             remaining?.let { "$it g Rest" },
+            printerLabel.takeIf { it.isNotBlank() }?.let { "Drucker $it" },
         ).joinToString(", ")
 }
 

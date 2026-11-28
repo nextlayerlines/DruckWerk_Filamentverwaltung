@@ -68,6 +68,34 @@ class InventoryStatsTest {
     }
 
     @Test
+    fun `Lagerwert und Restwert werden berechnet`() {
+        val priced = listOf(
+            Spool(
+                id = "ID0005",
+                material = "PLA",
+                price = "20,00",
+                spoolWeight = 200,
+                measuredWeight = 700,
+                fillWeight = 1000,
+            ),
+            Spool(
+                id = "ID0006",
+                material = "PETG",
+                price = "30",
+                spoolWeight = 200,
+                measuredWeight = 1200,
+                fillWeight = 1000,
+                printer = "P1S",
+            ),
+        )
+        val stats = inventoryStats(priced, lowStockRatio(20))
+        assertEquals(50.0, stats.totalValue, 0.001)
+        assertEquals(40.0, stats.remainingValue, 0.001)
+        assertEquals(25.0, stats.pricePerKg ?: 0.0, 0.001)
+        assertEquals(1, stats.inPrinter)
+    }
+
+    @Test
     fun `Materialfilter kennt den Sonderfall ohne Material`() {
         val pla = Spool(id = "ID0010", material = "PLA")
         val blank = Spool(id = "ID0011", material = "  ")

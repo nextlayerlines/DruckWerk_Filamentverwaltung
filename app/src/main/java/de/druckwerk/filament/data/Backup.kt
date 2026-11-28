@@ -22,6 +22,8 @@ data class AppBackup(
     val groupSameSpoolsWrite: Boolean = true,
     val groupSameSpoolsReadOnly: Boolean = true,
     val spoolSort: String = SpoolSort.ID.storageValue,
+    val dryingReminder: Boolean = true,
+    val dryingIntervals: DryingIntervals = DryingIntervals(),
 ) {
     companion object {
         const val SCHEMA_VERSION = 1

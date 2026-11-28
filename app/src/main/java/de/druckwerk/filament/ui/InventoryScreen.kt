@@ -37,10 +37,12 @@ import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
@@ -76,7 +78,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.UiState
+import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.dryingDue
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +106,7 @@ fun InventoryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var lowOnly by rememberSaveable { mutableStateOf(false) }
+    var dryingOnly by rememberSaveable { mutableStateOf(false) }
     var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
@@ -119,7 +125,10 @@ fun InventoryScreen(
         if (startInGrid != appliedStartView) {
             appliedStartView = startInGrid
             colorBoard = startInGrid
-            if (startInGrid) lowOnly = false
+            if (startInGrid) {
+                lowOnly = false
+                dryingOnly = false
+            }
         }
     }
 
@@ -134,12 +143,21 @@ fun InventoryScreen(
     }
     // „Fast leer“ gibt es nur in der Listenansicht.
     val lowActive = lowOnly && !colorBoard
+    val dryingActive = dryingOnly && !colorBoard && state.dryingReminder
+    val today = remember { LocalDate.now() }
+    val dryingIntervals = state.dryingIntervals
+    val dryingDueCount = remember(state.spools, dryingIntervals, today) {
+        state.spools.count { it.dryingDue(today, dryingIntervals) }
+    }
     val lowThreshold = lowStockRatio(state.lowStockPercent)
     val filtered = remember(
         state.spools,
         query,
         materialFilter,
         lowActive,
+        dryingActive,
+        dryingIntervals,
+        today,
         lowThreshold,
         state.spoolSort,
     ) {
@@ -148,7 +166,8 @@ fun InventoryScreen(
                 val matchesMaterial = spool.matchesMaterialFilter(materialFilter)
                 val matchesQuery = spool.matchesQuery(query)
                 val matchesLow = !lowActive || spool.isLowStock(lowThreshold)
-                matchesMaterial && matchesQuery && matchesLow
+                val matchesDrying = !dryingActive || spool.dryingDue(today, dryingIntervals)
+                matchesMaterial && matchesQuery && matchesLow && matchesDrying
             },
             state.spoolSort,
         )
@@ -241,8 +260,11 @@ fun InventoryScreen(
                         onClick = {
                             val next = !colorBoard
                             colorBoard = next
-                            // Beim Wechsel in die Farbkarten den Fast-leer-Filter beenden.
-                            if (next) lowOnly = false
+                            // Beim Wechsel in die Farbkarten die Listenfilter beenden.
+                            if (next) {
+                                lowOnly = false
+                                dryingOnly = false
+                            }
                         },
                     ) {
                         Icon(
@@ -346,10 +368,11 @@ fun InventoryScreen(
                 ) {
                     item {
                         GlassFilterChip(
-                            selected = materialFilter == null && !lowActive,
+                            selected = materialFilter == null && !lowActive && !dryingActive,
                             onClick = {
                                 materialFilter = null
                                 lowOnly = false
+                                dryingOnly = false
                             },
                             label = { Text("Alle") },
                         )
@@ -361,6 +384,22 @@ fun InventoryScreen(
                                 onClick = { lowOnly = !lowOnly },
                                 label = { Text("Fast leer") },
                             )
+                        }
+                        if (state.dryingReminder && dryingDueCount > 0) {
+                            item {
+                                GlassFilterChip(
+                                    selected = dryingOnly,
+                                    onClick = { dryingOnly = !dryingOnly },
+                                    label = { Text("Trocknen ($dryingDueCount)") },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.WaterDrop,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                     items(materials) { material ->
@@ -504,15 +543,17 @@ fun InventoryScreen(
 
                 filtered.isEmpty() && !state.loading -> {
                     EmptyState(
-                        title = if (lowActive && query.isBlank()) {
-                            "Nichts fast leer"
-                        } else {
-                            "Nichts gefunden"
+                        title = when {
+                            dryingActive && query.isBlank() -> "Nichts zu trocknen"
+                            lowActive && query.isBlank() -> "Nichts fast leer"
+                            else -> "Nichts gefunden"
                         },
-                        text = if (lowActive && query.isBlank()) {
-                            "Alle Spulen haben mehr als ${state.lowStockPercent} % Rest."
-                        } else {
-                            "Für „$query“ gibt es keinen Treffer."
+                        text = when {
+                            dryingActive && query.isBlank() ->
+                                "Keine Spule hat ihr Trocknungsintervall überschritten."
+                            lowActive && query.isBlank() ->
+                                "Alle Spulen haben mehr als ${state.lowStockPercent} % Rest."
+                            else -> "Für „$query“ gibt es keinen Treffer."
                         },
                         onScan = onScan,
                         onAdd = onAdd,
@@ -533,6 +574,9 @@ fun InventoryScreen(
                             columns = cardColumns,
                             onColumnsChange = { cardColumns = it },
                             resetColumns = state.cardResetColumns,
+                            today = today,
+                            dryingIntervals = dryingIntervals,
+                            showDrying = state.dryingReminder,
                             modifier = Modifier.weight(1f),
                         )
                     } else {
@@ -556,6 +600,9 @@ fun InventoryScreen(
                                     } else {
                                         { weighId = group.lead.id }
                                     },
+                                    today = today,
+                                    dryingIntervals = dryingIntervals,
+                                    showDrying = state.dryingReminder,
                                 )
                             }
                         }
@@ -646,6 +693,9 @@ private fun SpoolCard(
     group: SpoolGroup,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
+    today: LocalDate = LocalDate.now(),
+    dryingIntervals: DryingIntervals = DryingIntervals(),
+    showDrying: Boolean = true,
 ) {
     val spool = group.lead
     Row(
@@ -689,6 +739,44 @@ private fun SpoolCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val printerLine = group.printerLabel
+            if (printerLine.isNotBlank()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.Print,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = printerLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            val due = showDrying && group.spools.any { it.dryingDue(today, dryingIntervals) }
+            if (due) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.WaterDrop,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "Trocknen fällig",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(10.dp))
         Column(horizontalAlignment = Alignment.End) {

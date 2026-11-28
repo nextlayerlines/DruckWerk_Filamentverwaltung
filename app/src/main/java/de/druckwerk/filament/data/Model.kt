@@ -38,6 +38,12 @@ data class Spool(
     val price: String = "",
     val source: String = "",
     val note: String = "",
+    /** Drucker, in dem die Spule aktuell eingelegt ist (leer = nicht eingelegt). */
+    val printer: String = "",
+    /** Slot bzw. AMS-Fach im Drucker. */
+    val printerSlot: String = "",
+    /** Zuletzt getrocknet am (ISO-Datum, z. B. 2026-11-28). */
+    val lastDried: String = "",
 ) {
     /** Restgewicht: aus der Tabelle oder – falls die Formel (noch) nicht gerechnet hat – selbst berechnet. */
     val remaining: Int?
@@ -113,9 +119,47 @@ data class Spool(
             price = text("price", price),
             source = text("source", source),
             note = text("note", note),
+            printer = text("printer", printer),
+            printerSlot = text("printerSlot", printerSlot),
+            lastDried = text("lastDried", lastDried),
         )
     }
 }
+
+/**
+ * Alle beschreibbaren Felder als Map für das Backend. Wird z. B. beim
+ * Rückgängigmachen eines Löschens verwendet, um die Zeile mit derselben ID
+ * vollständig neu anzulegen.
+ */
+fun Spool.toFields(): Map<String, String> = mapOf(
+    "material" to material,
+    "manufacturer" to manufacturer,
+    "articleNumber" to articleNumber,
+    "color" to color,
+    "colorHex" to colorHex,
+    "nozzleMin" to nozzleMin?.toString().orEmpty(),
+    "nozzleMax" to nozzleMax?.toString().orEmpty(),
+    "nozzleFastMin" to nozzleFastMin?.toString().orEmpty(),
+    "nozzleFastMax" to nozzleFastMax?.toString().orEmpty(),
+    "bedMin" to bedMin?.toString().orEmpty(),
+    "bedMax" to bedMax?.toString().orEmpty(),
+    "firstLayerSpeed" to firstLayerSpeed?.toString().orEmpty(),
+    "printSpeed" to printSpeed?.toString().orEmpty(),
+    "ironingSpeed" to ironingSpeed?.toString().orEmpty(),
+    "density" to density?.toString().orEmpty(),
+    "spoolWeight" to spoolWeight?.toString().orEmpty(),
+    "fillWeight" to fillWeight?.toString().orEmpty(),
+    "measuredWeight" to measuredWeight?.toString().orEmpty(),
+    "location" to location,
+    "shelf" to shelf,
+    "compartment" to compartment,
+    "price" to price,
+    "source" to source,
+    "note" to note,
+    "printer" to printer,
+    "printerSlot" to printerSlot,
+    "lastDried" to lastDried,
+)
 
 @Serializable
 data class RpcRequest(

@@ -164,6 +164,27 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_SPOOL_SORT, value.storageValue).apply()
         }
 
+    /** Erinnerung an das Trocknen (Badge, Filter und Liste). */
+    var dryingReminder: Boolean
+        get() = prefs.getBoolean(KEY_DRYING_REMINDER, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_DRYING_REMINDER, value).apply()
+        }
+
+    /** Intervalle in Tagen je Materialfamilie. */
+    var dryingIntervals: DryingIntervals
+        get() {
+            val raw = prefs.getString(KEY_DRYING_INTERVALS, null) ?: return DryingIntervals()
+            return runCatching { json.decodeFromString<DryingIntervals>(raw) }
+                .getOrDefault(DryingIntervals())
+                .normalized()
+        }
+        set(value) {
+            prefs.edit()
+                .putString(KEY_DRYING_INTERVALS, json.encodeToString(value.normalized()))
+                .apply()
+        }
+
     /** Erledigte Einträge der Einkaufsliste, getrennt je Tabelle. */
     fun shoppingDone(profileId: String): Set<String> =
         prefs.getStringSet(KEY_SHOPPING_DONE_PREFIX + profileId, null)?.toSet().orEmpty()
@@ -201,6 +222,8 @@ class SettingsStore(context: Context) {
             groupSameSpoolsWrite = groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             spoolSort = spoolSort.storageValue,
+            dryingReminder = dryingReminder,
+            dryingIntervals = dryingIntervals,
         ),
     )
 
@@ -229,6 +252,8 @@ class SettingsStore(context: Context) {
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
+        dryingReminder = backup.dryingReminder
+        dryingIntervals = backup.dryingIntervals
         return backup
     }
 
@@ -342,6 +367,8 @@ class SettingsStore(context: Context) {
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SPOOL_SORT = "spool_sort"
+        const val KEY_DRYING_REMINDER = "drying_reminder"
+        const val KEY_DRYING_INTERVALS = "drying_intervals"
         const val KEY_SHOPPING_DONE_PREFIX = "shopping_done_"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"

@@ -131,11 +131,13 @@ fun GlassFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     label: @Composable () -> Unit,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
         label = label,
+        leadingIcon = leadingIcon,
         colors = FilterChipDefaults.filterChipColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
             labelColor = MaterialTheme.colorScheme.onSurface,
