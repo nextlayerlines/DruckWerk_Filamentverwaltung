@@ -83,7 +83,7 @@ fun formatSpeedRange(min: Int?, max: Int?): String = when {
 
 /**
  * Druckgeschwindigkeit inklusive Schnell-Werten in Klammern,
- * z. B. „150 (250) – 180 (300) mm/s“.
+ * z. B. „150 (250) mm/s – 180 (300) mm/s“.
  */
 fun formatPrintSpeed(
     min: Int?,
@@ -102,7 +102,7 @@ fun formatPrintSpeed(
     val low = endpoint(min, fastMin)
     val high = endpoint(max, fastMax)
     return when {
-        low != null && high != null -> "$low – $high mm/s"
+        low != null && high != null -> "$low mm/s – $high mm/s"
         low != null -> "ab $low mm/s"
         high != null -> "bis $high mm/s"
         else -> "–"

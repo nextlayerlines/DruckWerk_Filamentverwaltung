@@ -73,7 +73,7 @@ class FormatTest {
     @Test
     fun `Geschwindigkeit mit HS-Werten in Klammern`() {
         assertEquals(
-            "150 (250) – 180 (300) mm/s",
+            "150 (250) mm/s – 180 (300) mm/s",
             formatPrintSpeed(150, 180, 250, 300),
         )
     }
@@ -86,11 +86,11 @@ class FormatTest {
     @Test
     fun `Geschwindigkeit mit nur einem HS-Wert`() {
         assertEquals(
-            "150 (250) – 180 mm/s",
+            "150 (250) mm/s – 180 mm/s",
             formatPrintSpeed(150, 180, 250, null),
         )
         assertEquals(
-            "150 – 180 (300) mm/s",
+            "150 mm/s – 180 (300) mm/s",
             formatPrintSpeed(150, 180, null, 300),
         )
     }
