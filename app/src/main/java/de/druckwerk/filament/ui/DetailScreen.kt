@@ -629,17 +629,6 @@ private fun DetailContent(
             )
         }
 
-        item {
-            InfoCard(title = "Erfassung") {
-                InfoRow(
-                    "Angelegt am",
-                    if (spool.createdAt.isBlank()) "Nicht erfasst" else {
-                        formatIsoDate(spool.createdAt)
-                    },
-                )
-            }
-        }
-
         if (!readOnly || spool.lastDried.isNotBlank()) {
             item {
                 InfoCard(
@@ -752,6 +741,17 @@ private fun DetailContent(
                         )
                     }
                 }
+            }
+        }
+
+        item {
+            InfoCard(title = "Erfassung") {
+                InfoRow(
+                    "Angelegt am",
+                    if (spool.createdAt.isBlank()) "Nicht erfasst" else {
+                        formatIsoDate(spool.createdAt)
+                    },
+                )
             }
         }
 

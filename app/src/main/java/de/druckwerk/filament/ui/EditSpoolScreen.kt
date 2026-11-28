@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,11 +27,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,8 +44,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -51,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -61,8 +69,12 @@ import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.normalizeDateInput
+import de.druckwerk.filament.data.parseIsoDate
 import de.druckwerk.filament.scan.SpoolIdParser
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -808,7 +820,7 @@ fun EditSpoolScreen(
             }
 
             item {
-                Section("Drucker & Trocknung") {
+                Section("Drucker") {
                     SuggestField(
                         value = form.printer,
                         onValueChange = { form.printer = it },
@@ -825,22 +837,27 @@ fun EditSpoolScreen(
                         modifier = Modifier.fillMaxWidth(),
                         helper = "z. B. AMS 1 oder Fach 2",
                     )
-                    FormField(
+                }
+            }
+
+            item {
+                Section("Trocknung") {
+                    DateField(
                         label = "Getrocknet am",
                         value = form.lastDried,
                         onValueChange = { form.lastDried = it },
-                        helper = "Datum der letzten Trocknung, z. B. 28.11.2026",
+                        helper = "Datum der letzten Trocknung",
                     )
                 }
             }
 
             item {
                 Section("Erfassung") {
-                    FormField(
+                    DateField(
                         label = "Angelegt am",
                         value = form.createdAt,
                         onValueChange = { form.createdAt = it },
-                        helper = "Datum, an dem die Spule angelegt wurde, z. B. 28.11.2026",
+                        helper = "Datum, an dem die Spule angelegt wurde",
                     )
                 }
             }
@@ -974,6 +991,132 @@ private fun FormField(
         supportingText = helper?.let { { Text(it) } },
         trailingIcon = trailingIcon,
     )
+}
+
+/**
+ * Datumsfeld mit Kalender-Auswahl. Die Tastatur bleibt geschlossen; der Wert
+ * wird als ISO-Datum gespeichert und in deutscher Schreibweise angezeigt.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    helper: String? = null,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+    val parsed = parseIsoDate(value)
+    val display = parsed?.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) ?: value
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = display,
+            onValueChange = {},
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(label) },
+            readOnly = true,
+            singleLine = true,
+            supportingText = helper?.let { { Text(it) } },
+            trailingIcon = {
+                Icon(
+                    Icons.Default.CalendarMonth,
+                    contentDescription = "Datum auswählen",
+                )
+            },
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .semantics { contentDescription = "$label: $display" }
+                .clickable { showPicker = true },
+        )
+    }
+
+    if (showPicker) {
+        val initial = parsed ?: LocalDate.now()
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = initial
+                .atStartOfDay(ZoneOffset.UTC)
+                .toInstant()
+                .toEpochMilli(),
+        )
+        Dialog(onDismissRequest = { showPicker = false }) {
+            GlassDialogSurface(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = "Datum wählen",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    DatePicker(
+                        state = state,
+                        showModeToggle = false,
+                        title = null,
+                        colors = DatePickerDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineContentColor = MaterialTheme.colorScheme.onSurface,
+                            weekdayContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            subheadContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            navigationContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            yearContentColor = MaterialTheme.colorScheme.onSurface,
+                            currentYearContentColor = MaterialTheme.colorScheme.primary,
+                            selectedYearContentColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedYearContainerColor = MaterialTheme.colorScheme.primary,
+                            dayContentColor = MaterialTheme.colorScheme.onSurface,
+                            selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+                            todayContentColor = MaterialTheme.colorScheme.primary,
+                            todayDateBorderColor = MaterialTheme.colorScheme.primary,
+                            dividerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f),
+                        ),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedButton(
+                            onClick = { showPicker = false },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                state.selectedDateMillis?.let { millis ->
+                                    val date = Instant.ofEpochMilli(millis)
+                                        .atZone(ZoneOffset.UTC)
+                                        .toLocalDate()
+                                    onValueChange(date.toString())
+                                }
+                                showPicker = false
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Übernehmen")
+                        }
+                    }
+                    if (value.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                onValueChange("")
+                                showPicker = false
+                            },
+                        ) {
+                            Text("Datum löschen")
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Erlaubt nur Ziffern und ein Dezimaltrennzeichen (deutsch: Komma). */
