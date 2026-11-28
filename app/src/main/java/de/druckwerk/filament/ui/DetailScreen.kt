@@ -410,21 +410,28 @@ private fun DetailContent(
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        Column(horizontalAlignment = Alignment.End) {
-                            OutlinedIconButton(
-                                onClick = onShowSame,
-                                modifier = Modifier.size(34.dp),
-                                colors = actionColors,
-                                border = actionBorder,
-                            ) {
-                                Icon(
-                                    Icons.Default.Layers,
-                                    contentDescription = "Gleiche Spulen anzeigen " +
-                                        "(${sameSpools.size})",
-                                    modifier = Modifier.size(18.dp),
-                                )
+                        Column(
+                            modifier = Modifier.height(92.dp),
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            if (sameSpools.isNotEmpty()) {
+                                OutlinedIconButton(
+                                    onClick = onShowSame,
+                                    modifier = Modifier.size(34.dp),
+                                    colors = actionColors,
+                                    border = actionBorder,
+                                ) {
+                                    Icon(
+                                        Icons.Default.Layers,
+                                        contentDescription = "Gleiche Spulen anzeigen " +
+                                            "(${sameSpools.size})",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                Spacer(Modifier.height(34.dp))
                             }
-                            Spacer(Modifier.height(6.dp))
                             Text(
                                 text = formatGrams(spool.remaining),
                                 style = MaterialTheme.typography.displaySmall,
