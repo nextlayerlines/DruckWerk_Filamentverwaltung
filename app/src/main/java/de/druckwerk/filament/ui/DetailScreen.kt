@@ -202,7 +202,6 @@ fun DetailScreen(
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
                 onDryingClick = { onSaveDrying(today.toString()) },
-                onEdit = onEdit,
                 dryingIntervals = dryingIntervals,
                 today = today,
                 showDrying = showDrying,
@@ -365,7 +364,6 @@ private fun DetailContent(
     onNoteClick: () -> Unit,
     onPrinterClick: () -> Unit = {},
     onDryingClick: () -> Unit = {},
-    onEdit: () -> Unit,
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
@@ -631,25 +629,7 @@ private fun DetailContent(
 
         if (!readOnly || spool.lastDried.isNotBlank()) {
             item {
-                InfoCard(
-                    title = "Trocknung",
-                    action = {
-                        if (!readOnly) {
-                            OutlinedIconButton(
-                                onClick = onEdit,
-                                modifier = Modifier.size(34.dp),
-                                colors = actionColors,
-                                border = actionBorder,
-                            ) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = "Trocknung bearbeiten",
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    },
-                ) {
+                InfoCard(title = "Trocknung") {
                     InfoRow(
                         "Zuletzt getrocknet",
                         if (spool.lastDried.isBlank()) "Nicht erfasst" else {
