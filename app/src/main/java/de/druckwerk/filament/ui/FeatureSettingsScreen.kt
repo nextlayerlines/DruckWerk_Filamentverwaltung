@@ -40,6 +40,8 @@ fun FeatureSettingsScreen(
     showStats: Boolean,
     groupSameSpoolsWrite: Boolean,
     groupSameSpoolsReadOnly: Boolean,
+    showMultiSelect: Boolean,
+    showDataQuality: Boolean,
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onDetailSwipeChange: (Boolean) -> Unit,
@@ -47,6 +49,8 @@ fun FeatureSettingsScreen(
     onShowStatsChange: (Boolean) -> Unit,
     onGroupSameSpoolsWriteChange: (Boolean) -> Unit,
     onGroupSameSpoolsReadOnlyChange: (Boolean) -> Unit,
+    onShowMultiSelectChange: (Boolean) -> Unit,
+    onShowDataQualityChange: (Boolean) -> Unit,
 ) {
     Scaffold(
         containerColor = Color.Transparent,
@@ -115,6 +119,31 @@ fun FeatureSettingsScreen(
                             "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
                         checked = groupSameSpoolsWrite,
                         onCheckedChange = onGroupSameSpoolsWriteChange,
+                    )
+                }
+            }
+
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Mehrfachauswahl",
+                        description = "Auswahl-Symbol in der Listenansicht anzeigen. Damit " +
+                            "lassen sich mehrere Spulen gemeinsam umlagern, trocknen, " +
+                            "teilen oder löschen.",
+                        checked = showMultiSelect,
+                        onCheckedChange = onShowMultiSelectChange,
+                    )
+                }
+            }
+
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Daten prüfen",
+                        description = "Einstieg unter Einstellungen anzeigen, der fehlende " +
+                            "oder unplausible Angaben der aktiven Tabelle auflistet.",
+                        checked = showDataQuality,
+                        onCheckedChange = onShowDataQualityChange,
                     )
                 }
             }

@@ -166,6 +166,7 @@ fun App(
                     onBulkDelete = { ids -> vm.deleteSpools(ids) },
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
+                    showMultiSelect = state.showMultiSelect,
                     showShoppingList = state.showShoppingList,
                     groupSameSpools = if (state.readOnly) {
                         state.groupSameSpoolsReadOnly
@@ -480,6 +481,8 @@ fun App(
                     showStats = state.showStats,
                     groupSameSpoolsWrite = state.groupSameSpoolsWrite,
                     groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
+                    showMultiSelect = state.showMultiSelect,
+                    showDataQuality = state.showDataQuality,
                     readOnly = state.readOnly,
                     onBack = { navController.popBackStack() },
                     onDetailSwipeChange = vm::setDetailSwipe,
@@ -487,6 +490,8 @@ fun App(
                     onShowStatsChange = vm::setShowStats,
                     onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
                     onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
+                    onShowMultiSelectChange = vm::setShowMultiSelect,
+                    onShowDataQualityChange = vm::setShowDataQuality,
                 )
             }
 
@@ -511,11 +516,15 @@ fun App(
             }
 
             composable("settings/data-quality") {
-                DataQualityScreen(
-                    spools = state.spools,
-                    onBack = { navController.popBackStack() },
-                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                )
+                if (state.readOnly || !state.showDataQuality) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    DataQualityScreen(
+                        spools = state.spools,
+                        onBack = { navController.popBackStack() },
+                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    )
+                }
             }
 
             composable("settings/backup") {

@@ -50,6 +50,10 @@ data class UiState(
     val groupSameSpoolsWrite: Boolean = true,
     /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
     val groupSameSpoolsReadOnly: Boolean = true,
+    /** Mehrfachauswahl in der Spulenliste anbieten. */
+    val showMultiSelect: Boolean = true,
+    /** Einstieg „Daten prüfen“ anbieten. */
+    val showDataQuality: Boolean = true,
     /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
     val dryingReminder: Boolean = true,
     /** Intervalle in Tagen je Materialfamilie. */
@@ -124,6 +128,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             showShoppingList = settings.showShoppingList,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
+            showMultiSelect = settings.showMultiSelect,
+            showDataQuality = settings.showDataQuality,
             dryingReminder = settings.dryingReminder,
             dryingIntervals = settings.dryingIntervals,
             spoolSort = settings.spoolSort,
@@ -153,6 +159,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showShoppingList = settings.showShoppingList,
         groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
         groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
+        showMultiSelect = settings.showMultiSelect,
+        showDataQuality = settings.showDataQuality,
         dryingReminder = settings.dryingReminder,
         dryingIntervals = settings.dryingIntervals,
         spoolSort = settings.spoolSort,
@@ -203,6 +211,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setGroupSameSpoolsReadOnly(enabled: Boolean) {
         settings.groupSameSpoolsReadOnly = enabled
         _state.update { it.copy(groupSameSpoolsReadOnly = enabled) }
+    }
+
+    /** Mehrfachauswahl in der Spulenliste ein- oder ausblenden. */
+    fun setShowMultiSelect(show: Boolean) {
+        settings.showMultiSelect = show
+        _state.update { it.copy(showMultiSelect = show) }
+    }
+
+    /** Einstieg „Daten prüfen“ ein- oder ausblenden. */
+    fun setShowDataQuality(show: Boolean) {
+        settings.showDataQuality = show
+        _state.update { it.copy(showDataQuality = show) }
     }
 
     /** Trocknungs-Erinnerung ein- oder ausschalten. */

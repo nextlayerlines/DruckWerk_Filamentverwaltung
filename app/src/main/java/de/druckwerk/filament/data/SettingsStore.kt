@@ -157,6 +157,20 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_GROUP_SAME_SPOOLS_READ_ONLY, value).apply()
         }
 
+    /** Mehrfachauswahl in der Spulenliste anbieten. */
+    var showMultiSelect: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_MULTI_SELECT, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_MULTI_SELECT, value).apply()
+        }
+
+    /** Einstieg „Daten prüfen“ in den Einstellungen anbieten. */
+    var showDataQuality: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_DATA_QUALITY, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_DATA_QUALITY, value).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
@@ -221,6 +235,8 @@ class SettingsStore(context: Context) {
             showShoppingList = showShoppingList,
             groupSameSpoolsWrite = groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
+            showMultiSelect = showMultiSelect,
+            showDataQuality = showDataQuality,
             spoolSort = spoolSort.storageValue,
             dryingReminder = dryingReminder,
             dryingIntervals = dryingIntervals,
@@ -251,6 +267,8 @@ class SettingsStore(context: Context) {
         showShoppingList = backup.showShoppingList
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
+        showMultiSelect = backup.showMultiSelect
+        showDataQuality = backup.showDataQuality
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         dryingReminder = backup.dryingReminder
         dryingIntervals = backup.dryingIntervals
@@ -366,6 +384,8 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
+        const val KEY_SHOW_MULTI_SELECT = "show_multi_select"
+        const val KEY_SHOW_DATA_QUALITY = "show_data_quality"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_DRYING_REMINDER = "drying_reminder"
         const val KEY_DRYING_INTERVALS = "drying_intervals"

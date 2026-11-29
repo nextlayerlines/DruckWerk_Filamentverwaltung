@@ -250,13 +250,15 @@ fun SettingsScreen(
                 )
             }
 
-            item {
-                SettingsEntry(
-                    icon = Icons.Default.CheckCircle,
-                    title = "Daten prüfen",
-                    subtitle = qualitySummary,
-                    onClick = onDataQuality,
-                )
+            if (!readOnly && state.showDataQuality) {
+                item {
+                    SettingsEntry(
+                        icon = Icons.Default.CheckCircle,
+                        title = "Daten prüfen",
+                        subtitle = qualitySummary,
+                        onClick = onDataQuality,
+                    )
+                }
             }
 
             if (!readOnly) {

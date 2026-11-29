@@ -110,6 +110,7 @@ fun InventoryScreen(
     onBulkDelete: (Set<String>) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
+    showMultiSelect: Boolean = true,
     showShoppingList: Boolean = true,
     groupSameSpools: Boolean = true,
 ) {
@@ -230,6 +231,9 @@ fun InventoryScreen(
 
     // Beim Tabellenwechsel und beim Filtern keine unsichtbaren Spulen behalten.
     LaunchedEffect(state.activeProfileId) { clearSelection() }
+    LaunchedEffect(showMultiSelect) {
+        if (!showMultiSelect) clearSelection()
+    }
     LaunchedEffect(filteredIds) {
         if (selectionMode) selectedIds = selectedIds.intersect(filteredIds)
     }
@@ -538,7 +542,7 @@ fun InventoryScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else {
-                        if (!colorBoard) {
+                        if (!colorBoard && showMultiSelect) {
                             OutlinedIconButton(
                                 onClick = {
                                     selectionMode = true

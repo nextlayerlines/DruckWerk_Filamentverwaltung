@@ -21,6 +21,8 @@ data class AppBackup(
     val showShoppingList: Boolean = true,
     val groupSameSpoolsWrite: Boolean = true,
     val groupSameSpoolsReadOnly: Boolean = true,
+    val showMultiSelect: Boolean = true,
+    val showDataQuality: Boolean = true,
     val spoolSort: String = SpoolSort.ID.storageValue,
     val dryingReminder: Boolean = true,
     val dryingIntervals: DryingIntervals = DryingIntervals(),
