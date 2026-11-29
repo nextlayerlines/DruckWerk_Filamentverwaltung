@@ -39,6 +39,7 @@ fun SameSpoolsDialog(
     spools: List<Spool>,
     onDismiss: () -> Unit,
     onOpen: (String) -> Unit,
+    readOnly: Boolean = false,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         GlassDialogSurface {
@@ -79,6 +80,7 @@ fun SameSpoolsDialog(
                         items(spools, key = { it.id }) { spool ->
                             SameSpoolRow(
                                 spool = spool,
+                                readOnly = readOnly,
                                 onClick = {
                                     onDismiss()
                                     onOpen(spool.id)
@@ -103,6 +105,7 @@ fun SameSpoolsDialog(
 @Composable
 private fun SameSpoolRow(
     spool: Spool,
+    readOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(14.dp)
@@ -130,13 +133,15 @@ private fun SameSpoolRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                text = spool.locationLine(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (!readOnly) {
+                Text(
+                    text = spool.locationLine(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(Modifier.width(10.dp))
         Text(

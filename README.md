@@ -507,8 +507,8 @@ Beim Anlegen einer Spule setzt die App **Angelegt am** automatisch auf heute;
 das Datum lässt sich im Formular ändern. Das Feld steht ganz unten. Ist bei
 einer vorhandenen Spule bereits ein Anlagedatum gespeichert, wird es beim
 Bearbeiten nur noch angezeigt und kann nicht mehr geändert werden. In den
-Details erscheint es in der Karte **Erfassung**. Bei älteren Spulen bleibt das
-Feld leer („Nicht erfasst“) und wird erst beim nächsten Bearbeiten gefüllt.
+Details steht es als zentrierte Zeile ganz unten („Angelegt am 29.10.2026“).
+Bei älteren Spulen ohne Datum entfällt die Zeile.
 
 ### Rückgängig beim Löschen
 

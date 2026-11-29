@@ -346,6 +346,7 @@ fun DetailScreen(
             spools = identicalSpools,
             onDismiss = { showSameDialog = false },
             onOpen = onNavigate,
+            readOnly = readOnly,
         )
     }
 }
@@ -725,13 +726,14 @@ private fun DetailContent(
             }
         }
 
-        item {
-            InfoCard(title = "Erfassung") {
-                InfoRow(
-                    "Angelegt am",
-                    if (spool.createdAt.isBlank()) "Nicht erfasst" else {
-                        formatIsoDate(spool.createdAt)
-                    },
+        if (spool.createdAt.isNotBlank()) {
+            item {
+                Text(
+                    text = "Angelegt am ${formatIsoDate(spool.createdAt)}",
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
         }

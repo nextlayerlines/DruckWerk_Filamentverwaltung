@@ -683,6 +683,7 @@ fun InventoryScreen(
                 sameGroup = null
                 onOpen(id)
             },
+            readOnly = readOnly,
         )
     }
 
