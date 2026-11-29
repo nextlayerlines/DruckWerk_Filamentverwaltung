@@ -108,6 +108,35 @@ class DataQualityTest {
     }
 
     @Test
+    fun `Gewicht deutlich ueber der vollen Spule wird erkannt`() {
+        val issues = dataIssues(listOf(complete.copy(measuredWeight = 1300))).single().issues
+        assertTrue(issues.contains(DataIssueType.OVER_FILL_WEIGHT))
+    }
+
+    @Test
+    fun `Gewicht innerhalb der Toleranz ist kein Hinweis`() {
+        val rows = dataIssues(listOf(complete.copy(measuredWeight = 1240)))
+        assertTrue(rows.isEmpty())
+    }
+
+    @Test
+    fun `leeres Fuellgewicht rechnet mit 1000 g`() {
+        val issues = dataIssues(
+            listOf(complete.copy(fillWeight = null, measuredWeight = 1300)),
+        ).single().issues
+        assertTrue(issues.contains(DataIssueType.OVER_FILL_WEIGHT))
+    }
+
+    @Test
+    fun `Refill ohne Leerspule wird ebenfalls geprueft`() {
+        val issues = dataIssues(
+            listOf(complete.copy(spoolWeight = null, measuredWeight = 1200)),
+        ).single().issues
+        assertTrue(issues.contains(DataIssueType.OVER_FILL_WEIGHT))
+        assertTrue(issues.contains(DataIssueType.MISSING_SPOOL_WEIGHT))
+    }
+
+    @Test
     fun `Zusammenfassung nennt Anzahl und Hinweise`() {
         assertEquals("Keine Auffälligkeiten", dataQualitySummary(emptyList()))
         assertEquals(

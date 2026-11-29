@@ -21,6 +21,7 @@ enum class DataIssueType(val label: String) {
     INVALID_CREATED("Anlagedatum ungültig"),
     INVALID_DRYING("Trocknungsdatum ungültig"),
     IMPLAUSIBLE_WEIGHT("Gewicht unplausibel"),
+    OVER_FILL_WEIGHT("Gewicht über Füllmenge"),
 }
 
 /** Alle Hinweise zu einer Spule. */
@@ -87,7 +88,19 @@ fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spo
         val empty = spool.spoolWeight
         val negativeRest = (spool.remaining ?: 0) < 0
         val belowEmpty = measured != null && empty != null && measured < empty
-        if (negativeRest || belowEmpty) add(DataIssueType.IMPLAUSIBLE_WEIGHT)
+        val tooHigh = measured != null && measured > 10_000
+        if (negativeRest || belowEmpty || tooHigh) add(DataIssueType.IMPLAUSIBLE_WEIGHT)
+
+        // Deutlich mehr als die volle Spule: Füllgewicht oder Messwert prüfen.
+        // Ohne Leerspule (Refill) zählt nur das Füllgewicht; fehlt auch das,
+        // gelten wie überall 1000 g.
+        val fill = spool.fillWeight?.takeIf { it > 0 } ?: ASSUMED_FILL_WEIGHT
+        val emptyForFill = spool.spoolWeight ?: 0
+        if (measured != null &&
+            measured > emptyForFill + fill + weightTolerance(fill)
+        ) {
+            add(DataIssueType.OVER_FILL_WEIGHT)
+        }
     }
     if (issues.isEmpty()) null else SpoolIssues(spool, issues)
 }.sortedWith(
