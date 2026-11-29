@@ -32,7 +32,6 @@ class DataQualityTest {
 
         assertTrue(issues.contains(DataIssueType.MISSING_PRICE))
         assertTrue(issues.contains(DataIssueType.MISSING_DENSITY))
-        assertTrue(issues.contains(DataIssueType.MISSING_FILL_WEIGHT))
         assertTrue(issues.contains(DataIssueType.MISSING_MATERIAL))
         assertTrue(issues.contains(DataIssueType.MISSING_MANUFACTURER))
         assertTrue(issues.contains(DataIssueType.MISSING_COLOR))
@@ -67,6 +66,18 @@ class DataQualityTest {
         assertTrue(issues.contains(DataIssueType.INVALID_CREATED))
         assertTrue(issues.contains(DataIssueType.INVALID_DRYING))
         assertTrue(issues.contains(DataIssueType.IMPLAUSIBLE_WEIGHT))
+    }
+
+    @Test
+    fun `leeres Fuellgewicht ist kein Hinweis`() {
+        val issues = dataIssues(listOf(complete.copy(fillWeight = null))).singleOrNull()?.issues
+        assertTrue(issues == null || DataIssueType.INVALID_FILL_WEIGHT !in issues)
+    }
+
+    @Test
+    fun `unplausibles Fuellgewicht wird erkannt`() {
+        val issues = dataIssues(listOf(complete.copy(fillWeight = 0))).single().issues
+        assertTrue(issues.contains(DataIssueType.INVALID_FILL_WEIGHT))
     }
 
     @Test

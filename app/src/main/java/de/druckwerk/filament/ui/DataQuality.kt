@@ -9,7 +9,7 @@ enum class DataIssueType(val label: String) {
     INVALID_PRICE("Preis unlesbar"),
     SUSPICIOUS_PRICE("Preis auffällig"),
     MISSING_DENSITY("Keine Dichte"),
-    MISSING_FILL_WEIGHT("Kein Füllgewicht"),
+    INVALID_FILL_WEIGHT("Füllgewicht unplausibel"),
     MISSING_MATERIAL("Kein Material"),
     MISSING_MANUFACTURER("Kein Hersteller"),
     MISSING_COLOR("Farbe unvollständig"),
@@ -54,8 +54,9 @@ fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spo
         }
 
         if (spool.density == null || spool.density <= 0.0) add(DataIssueType.MISSING_DENSITY)
-        if (spool.fillWeight == null || spool.fillWeight <= 0) {
-            add(DataIssueType.MISSING_FILL_WEIGHT)
+        // Ein leeres Füllgewicht ist kein Fehler: Die App rechnet dann mit 1000 g.
+        if (spool.fillWeight != null && spool.fillWeight <= 0) {
+            add(DataIssueType.INVALID_FILL_WEIGHT)
         }
         if (spool.spoolWeight == null) add(DataIssueType.MISSING_SPOOL_WEIGHT)
         if (spool.measuredWeight == null) add(DataIssueType.MISSING_MEASURED_WEIGHT)
