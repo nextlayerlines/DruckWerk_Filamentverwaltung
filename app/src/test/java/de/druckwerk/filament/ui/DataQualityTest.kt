@@ -15,6 +15,13 @@ class DataQualityTest {
         colorHex = "#000000",
         price = "19,99",
         density = 1.24,
+        nozzleMin = 210,
+        nozzleMax = 220,
+        bedMin = 55,
+        bedMax = 60,
+        printSpeedMin = 100,
+        printSpeedMax = 200,
+        firstLayerSpeed = 30,
         fillWeight = 1000,
         spoolWeight = 200,
         measuredWeight = 800,
@@ -37,6 +44,9 @@ class DataQualityTest {
         assertTrue(issues.contains(DataIssueType.MISSING_COLOR))
         assertTrue(issues.contains(DataIssueType.MISSING_SPOOL_WEIGHT))
         assertTrue(issues.contains(DataIssueType.MISSING_MEASURED_WEIGHT))
+        assertTrue(issues.contains(DataIssueType.MISSING_NOZZLE_TEMP))
+        assertTrue(issues.contains(DataIssueType.MISSING_BED_TEMP))
+        assertTrue(issues.contains(DataIssueType.MISSING_PRINT_SPEED))
         // Ein fehlendes Anlagedatum ist bei Altspulen erlaubt.
         assertTrue(!issues.contains(DataIssueType.INVALID_CREATED))
     }
@@ -78,6 +88,23 @@ class DataQualityTest {
     fun `unplausibles Fuellgewicht wird erkannt`() {
         val issues = dataIssues(listOf(complete.copy(fillWeight = 0))).single().issues
         assertTrue(issues.contains(DataIssueType.INVALID_FILL_WEIGHT))
+    }
+
+    @Test
+    fun `fehlende Temperaturen und Normaldruck-Geschwindigkeit werden erkannt`() {
+        val issues = dataIssues(
+            listOf(
+                complete.copy(
+                    nozzleMin = null,
+                    bedMax = null,
+                    printSpeedMax = null,
+                ),
+            ),
+        ).single().issues
+
+        assertTrue(issues.contains(DataIssueType.MISSING_NOZZLE_TEMP))
+        assertTrue(issues.contains(DataIssueType.MISSING_BED_TEMP))
+        assertTrue(issues.contains(DataIssueType.MISSING_PRINT_SPEED))
     }
 
     @Test

@@ -10,6 +10,9 @@ enum class DataIssueType(val label: String) {
     SUSPICIOUS_PRICE("Preis auffällig"),
     MISSING_DENSITY("Keine Dichte"),
     INVALID_FILL_WEIGHT("Füllgewicht unplausibel"),
+    MISSING_NOZZLE_TEMP("Keine Düsentemperatur"),
+    MISSING_BED_TEMP("Keine Betttemperatur"),
+    MISSING_PRINT_SPEED("Keine Normaldruck-Geschwindigkeit"),
     MISSING_MATERIAL("Kein Material"),
     MISSING_MANUFACTURER("Kein Hersteller"),
     MISSING_COLOR("Farbe unvollständig"),
@@ -60,6 +63,18 @@ fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spo
         }
         if (spool.spoolWeight == null) add(DataIssueType.MISSING_SPOOL_WEIGHT)
         if (spool.measuredWeight == null) add(DataIssueType.MISSING_MEASURED_WEIGHT)
+
+        if (spool.nozzleMin == null || spool.nozzleMax == null) {
+            add(DataIssueType.MISSING_NOZZLE_TEMP)
+        }
+        if (spool.bedMin == null || spool.bedMax == null) {
+            add(DataIssueType.MISSING_BED_TEMP)
+        }
+        if (spool.printSpeedMin == null || spool.printSpeedMax == null ||
+            spool.firstLayerSpeed == null
+        ) {
+            add(DataIssueType.MISSING_PRINT_SPEED)
+        }
 
         if (spool.createdAt.isNotBlank() && normalizeDateInput(spool.createdAt) == null) {
             add(DataIssueType.INVALID_CREATED)
