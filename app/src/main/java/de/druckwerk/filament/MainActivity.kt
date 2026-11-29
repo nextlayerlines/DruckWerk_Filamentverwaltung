@@ -1,6 +1,8 @@
 package de.druckwerk.filament
 
 import android.content.Intent
+import android.nfc.NdefMessage
+import android.nfc.NfcAdapter
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import de.druckwerk.filament.data.SettingsStore
+import de.druckwerk.filament.nfc.NfcSpoolIo
 import de.druckwerk.filament.ui.App
 import de.druckwerk.filament.ui.theme.DruckWerkTheme
 
@@ -22,13 +25,18 @@ class MainActivity : ComponentActivity() {
 
     /** Aktion, mit der die App gestartet wurde – bestimmt das Startziel. */
     private var initialAction: String? = null
+    /** NFC-Spool-ID, mit der die App gestartet wurde. */
+    private var initialNfcId: String? = null
     /** Aktion, die eintrifft, während die App schon läuft. */
     private var pendingAction by mutableStateOf<String?>(null)
+    /** NFC-Spool-ID, die eintrifft, während die App schon läuft. */
+    private var pendingNfcId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         initialAction = shortcutAction(intent)
+        initialNfcId = nfcSpoolId(intent)
         setContent {
             val context = LocalContext.current
             val settings = remember { SettingsStore(context) }
@@ -53,6 +61,9 @@ class MainActivity : ComponentActivity() {
                     initialAction = initialAction,
                     pendingAction = pendingAction,
                     onActionHandled = { pendingAction = null },
+                    initialNfcId = initialNfcId,
+                    pendingNfcId = pendingNfcId,
+                    onNfcHandled = { pendingNfcId = null },
                 )
             }
         }
@@ -62,11 +73,21 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingAction = shortcutAction(intent)
+        pendingNfcId = nfcSpoolId(intent)
     }
 
     private fun shortcutAction(intent: Intent?): String? = when (intent?.action) {
         ACTION_NEW_SPOOL -> ACTION_NEW_SPOOL
         ACTION_SCAN -> ACTION_SCAN
         else -> null
+    }
+
+    @Suppress("DEPRECATION")
+    private fun nfcSpoolId(intent: Intent?): String? {
+        if (intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return null
+        val messages = intent.getParcelableArrayExtra(NfcAdapter.EXTRA_NDEF_MESSAGES)
+            ?: return null
+        val message = messages.firstOrNull() as? NdefMessage ?: return null
+        return NfcSpoolIo.spoolIdFrom(message)
     }
 }

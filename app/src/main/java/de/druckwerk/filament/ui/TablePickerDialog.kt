@@ -39,6 +39,7 @@ fun TablePickerDialog(
     enabled: Boolean = true,
     isProfileEnabled: (TableProfile) -> Boolean = { it.endpoint.isNotBlank() },
     showUnconfiguredHint: Boolean = false,
+    subtitle: String? = null,
     onManageTables: (() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -61,6 +62,15 @@ fun TablePickerDialog(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
+                if (subtitle != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Spacer(Modifier.height(12.dp))
                 profiles.forEach { profile ->
                     val selectable = enabled && isProfileEnabled(profile)

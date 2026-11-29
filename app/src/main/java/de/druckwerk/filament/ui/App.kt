@@ -19,7 +19,10 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,6 +42,22 @@ import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+/** Ziel einer App-Verknüpfung oder eines NFC-Tags. */
+private enum class LaunchKind { NEW_SPOOL, SCAN, WEIGH }
+
+private data class LaunchRequest(
+    val kind: LaunchKind,
+    val spoolId: String = "",
+) {
+    val subtitle: String
+        get() = when (kind) {
+            LaunchKind.NEW_SPOOL -> "In welcher Tabelle soll die neue Spule angelegt werden?"
+            LaunchKind.SCAN -> "In welcher Tabelle soll die gescannte Spule landen?"
+            LaunchKind.WEIGH -> "In welcher Tabelle soll $spoolId gewogen werden?"
+        }
+}
 
 @Composable
 fun App(
@@ -50,23 +69,70 @@ fun App(
     initialAction: String? = null,
     pendingAction: String? = null,
     onActionHandled: () -> Unit = {},
+    initialNfcId: String? = null,
+    pendingNfcId: String? = null,
+    onNfcHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
 
-    // App-Verknüpfungen (langes Drücken aufs App-Icon): Die Aktion beim
-    // Kaltstart ist das Startziel, damit die Übersicht nicht kurz aufblitzt.
+    val hasInitialLaunch = initialAction != null || initialNfcId != null
+    // Nur schreibbare, eingerichtete Tabellen kommen für Anlegen, Scannen und
+    // Wiegen infrage. Bei mehreren fragt die App nach der Zieltabelle.
+    val writableProfiles = state.profiles.filter { !it.readOnly && it.ready }
+
+    // App-Verknüpfungen und NFC: Bei genau einer aktiven schreibbaren Tabelle
+    // direkt zum Ziel starten, sonst die Übersicht zeigen und dort fragen.
     val startDestination = remember {
+        val writable = state.profiles.filter { !it.readOnly && it.ready }
+        val only = writable.singleOrNull()
+        val activeIsOnly = only != null && only.id == state.activeProfileId
         when {
-            state.readOnly -> "inventory"
+            !hasInitialLaunch -> "inventory"
+            !activeIsOnly -> "inventory"
+            initialNfcId != null -> "detail/${Uri.encode(initialNfcId)}?weigh=true"
             initialAction == ACTION_NEW_SPOOL -> "create"
             initialAction == ACTION_SCAN -> "scan"
             else -> "inventory"
         }
     }
-    val startedInAction = startDestination != "inventory"
+    val startedInAction = hasInitialLaunch
+
+    var tableRequest by remember { mutableStateOf<LaunchRequest?>(null) }
+
+    fun navigateTo(request: LaunchRequest) {
+        when (request.kind) {
+            LaunchKind.NEW_SPOOL -> navController.navigate("create") {
+                launchSingleTop = true
+            }
+            LaunchKind.SCAN -> navController.navigate("scan") {
+                launchSingleTop = true
+            }
+            LaunchKind.WEIGH -> navController.navigate(
+                "detail/${Uri.encode(request.spoolId)}?weigh=true",
+            ) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    fun startLaunch(request: LaunchRequest) {
+        val writable = state.profiles.filter { !it.readOnly && it.ready }
+        when {
+            writable.isEmpty() -> scope.launch {
+                snackbar.showSnackbar("Keine schreibbare Tabelle eingerichtet.")
+            }
+            writable.size == 1 -> {
+                val target = writable.first()
+                if (target.id != state.activeProfileId) vm.selectProfile(target.id)
+                navigateTo(request)
+            }
+            else -> tableRequest = request
+        }
+    }
 
     // Zurück zur Übersicht; legt sie an, wenn sie (Shortcut-Start) fehlt.
     fun backToOverview() {
@@ -78,19 +144,31 @@ fun App(
         }
     }
 
+    // Aktion beim Kaltstart, sofern nicht schon direkt zum Ziel gestartet.
+    LaunchedEffect(Unit) {
+        if (startDestination != "inventory") return@LaunchedEffect
+        val request = when {
+            initialNfcId != null -> LaunchRequest(LaunchKind.WEIGH, initialNfcId)
+            initialAction == ACTION_NEW_SPOOL -> LaunchRequest(LaunchKind.NEW_SPOOL)
+            initialAction == ACTION_SCAN -> LaunchRequest(LaunchKind.SCAN)
+            else -> null
+        } ?: return@LaunchedEffect
+        startLaunch(request)
+    }
+
     // Aktionen, die eintreffen, während die App bereits läuft.
-    LaunchedEffect(pendingAction) {
-        val route = when (pendingAction) {
-            ACTION_NEW_SPOOL -> "create"
-            ACTION_SCAN -> "scan"
-            else -> return@LaunchedEffect
-        }
-        if (state.readOnly) {
-            snackbar.showSnackbar("Diese Tabelle ist nur lesbar.")
-            onActionHandled()
+    LaunchedEffect(pendingAction, pendingNfcId) {
+        if (pendingNfcId != null) {
+            startLaunch(LaunchRequest(LaunchKind.WEIGH, pendingNfcId))
+            onNfcHandled()
             return@LaunchedEffect
         }
-        navController.navigate(route) { launchSingleTop = true }
+        val request = when (pendingAction) {
+            ACTION_NEW_SPOOL -> LaunchRequest(LaunchKind.NEW_SPOOL)
+            ACTION_SCAN -> LaunchRequest(LaunchKind.SCAN)
+            else -> null
+        } ?: return@LaunchedEffect
+        startLaunch(request)
         onActionHandled()
     }
 
@@ -546,6 +624,21 @@ fun App(
                     onMessage = vm::showMessage,
                 )
             }
+        }
+
+        tableRequest?.let { request ->
+            TablePickerDialog(
+                profiles = writableProfiles,
+                activeProfileId = "",
+                subtitle = request.subtitle,
+                onDismiss = { tableRequest = null },
+                onSelect = { id ->
+                    tableRequest = null
+                    vm.selectProfile(id)
+                    navigateTo(request)
+                },
+                isProfileEnabled = { true },
+            )
         }
 
         SnackbarHost(

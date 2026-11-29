@@ -23,6 +23,13 @@ object NfcSpoolTag {
     /** MIME-Typ des NDEF-Textrecords. */
     const val MIME_TYPE = "text/plain"
 
+    /**
+     * Eigener MIME-Typ für den Start der App. Er steht als erster Record auf
+     * dem Tag, damit Android nur DruckWerk-Tags die App öffnen lässt; der
+     * Textrecord bleibt als zweiter Record für andere Apps erhalten.
+     */
+    const val LAUNCH_MIME_TYPE = "application/vnd.druckwerk.spool"
+
     /** Sprachcode im NDEF-Textrecord (deutsch). */
     const val LANGUAGE = "de"
 

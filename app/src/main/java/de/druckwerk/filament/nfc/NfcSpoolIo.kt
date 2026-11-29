@@ -23,26 +23,40 @@ sealed interface NfcWriteResult {
  */
 object NfcSpoolIo {
 
-    /** NDEF-Nachricht mit einem Textrecord `DruckWerk(ID…)`. */
+    /**
+     * NDEF-Nachricht mit zwei Records: zuerst der eigene MIME-Record für den
+     * App-Start, danach der Textrecord `DruckWerk(ID…)` für andere Apps.
+     */
     fun message(id: String): NdefMessage {
-        val text = NfcSpoolTag.payload(id).toByteArray(Charsets.UTF_8)
+        val normalized = id.trim().uppercase()
+        val text = NfcSpoolTag.payload(normalized).toByteArray(Charsets.UTF_8)
         val language = NfcSpoolTag.LANGUAGE.toByteArray(Charsets.US_ASCII)
         // Statusbyte: UTF-8 (Bit 7 = 0), untere 6 Bit = Länge des Sprachcodes.
-        val payload = ByteArray(1 + language.size + text.size)
-        payload[0] = language.size.toByte()
-        language.copyInto(payload, 1)
-        text.copyInto(payload, 1 + language.size)
+        val textPayload = ByteArray(1 + language.size + text.size)
+        textPayload[0] = language.size.toByte()
+        language.copyInto(textPayload, 1)
+        text.copyInto(textPayload, 1 + language.size)
         return NdefMessage(
             arrayOf(
+                NdefRecord(
+                    NdefRecord.TNF_MIME_MEDIA,
+                    NfcSpoolTag.LAUNCH_MIME_TYPE.toByteArray(Charsets.US_ASCII),
+                    ByteArray(0),
+                    normalized.toByteArray(Charsets.UTF_8),
+                ),
                 NdefRecord(
                     NdefRecord.TNF_WELL_KNOWN,
                     NdefRecord.RTD_TEXT,
                     ByteArray(0),
-                    payload,
+                    textPayload,
                 ),
             ),
         )
     }
+
+    /** Spool-ID aus einer NDEF-Nachricht (z. B. aus dem Start-Intent). */
+    fun spoolIdFrom(message: NdefMessage?): String? =
+        message?.records?.firstNotNullOfOrNull(::recordId)
 
     /** Spool-ID aus einem aufgelegten Tag oder null, wenn keine App-ID darauf steht. */
     fun readSpoolId(tag: Tag): String? {
@@ -50,8 +64,7 @@ object NfcSpoolIo {
         return try {
             ndef.connect()
             val message = ndef.ndefMessage ?: ndef.cachedNdefMessage ?: return null
-            message.records.firstNotNullOfOrNull(::recordText)
-                ?.let(NfcSpoolTag::parse)
+            spoolIdFrom(message)
         } catch (e: Exception) {
             null
         } finally {
@@ -94,6 +107,18 @@ object NfcSpoolIo {
         }
 
         return NfcWriteResult.Failure("Dieser Tag unterstützt keine NDEF-Daten.")
+    }
+
+    /** Spool-ID aus einem Record: eigener Start-MIME-Record oder Textrecord. */
+    private fun recordId(record: NdefRecord): String? {
+        val launch = record.tnf == NdefRecord.TNF_MIME_MEDIA &&
+            record.type.toString(Charsets.US_ASCII)
+                .equals(NfcSpoolTag.LAUNCH_MIME_TYPE, true)
+        if (launch) {
+            val text = runCatching { record.payload.toString(Charsets.UTF_8) }.getOrNull()
+            return NfcSpoolTag.parse(text)
+        }
+        return recordText(record)?.let(NfcSpoolTag::parse)
     }
 
     /** Text eines NDEF-Records, egal ob als RTD-Text oder als text/plain. */

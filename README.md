@@ -51,20 +51,29 @@ Bildschirm wirkt.
 
 ### NFC-Tags
 
-Ein Tag trägt einen NDEF-Textrecord (`text/plain`) mit dem Klartext
-`DruckWerk(ID0041)`. Die App entfernt das Präfix `DruckWerk(` und die
-schließende Klammer beim Lesen (unabhängig von Groß-/Kleinschreibung),
-akzeptiert weiterhin das frühere Format `DruckWerk - ID0041` und als Fallback
-auch eine nackte ID (`ID0041` oder `0041`). Geschrieben wird in der
-Detailansicht über das NFC-Symbol oben in der Kopfzeile neben dem Stift; der
-Tag bleibt danach beschreibbar und kann jederzeit neu beschrieben werden. Das
-Symbol erscheint nur, wenn NFC unter **Einstellungen → Funktionen** aktiv ist.
-Geeignet sind handelsübliche NTAG213/215/216-Sticker. Das Lesen funktioniert
-offline – die Spulendaten kommen weiterhin aus dem Sheet; solange der
-Scan-Bildschirm offen ist, bleibt der NFC-Reader aktiv, damit Android die
-Systemmeldung „NFC-Tag gefunden“ nicht zusätzlich einblendet; beim
-Beschreiben bleibt der Reader ebenso aktiv, solange der Schreibdialog offen
-ist. Die Erfassungsart
+Ein Tag trägt zwei NDEF-Records: zuerst den eigenen MIME-Record
+`application/vnd.druckwerk.spool`, danach einen Textrecord (`text/plain`) mit
+dem Klartext `DruckWerk(ID0041)`. Der Textrecord bleibt für andere Apps
+lesbar; über den MIME-Record startet Android die App, sobald der Tag aufgelegt
+wird, und öffnet direkt den Wiegen-Dialog der Spule. Die App entfernt das
+Präfix `DruckWerk(` und die schließende Klammer beim Lesen (unabhängig von
+Groß-/Kleinschreibung), akzeptiert weiterhin das frühere Format
+`DruckWerk - ID0041` und als Fallback auch eine nackte ID (`ID0041` oder
+`0041`). Geschrieben wird in der Detailansicht über das NFC-Symbol oben in der
+Kopfzeile neben dem Stift; der Tag bleibt danach beschreibbar und kann
+jederzeit neu beschrieben werden. Das Symbol erscheint nur, wenn NFC unter
+**Einstellungen → Funktionen** aktiv ist.
+
+Sind **mehrere schreibbare Tabellen** eingerichtet, fragt die App nach dem
+Auflegen zuerst, in welcher Tabelle die Spule gewogen werden soll. Bei genau
+einer schreibbaren Tabelle geht es ohne Rückfrage direkt zum Wiegen-Dialog.
+Alte Tags mit nur einem Textrecord bleiben in der App lesbar, starten sie aber
+nicht automatisch – dafür den Tag einmal neu beschreiben. Geeignet sind
+handelsübliche NTAG213/215/216-Sticker. Das Lesen funktioniert offline – die
+Spulendaten kommen weiterhin aus dem Sheet; solange der Scan-Bildschirm offen
+ist, bleibt der NFC-Reader aktiv, damit Android die Systemmeldung „NFC-Tag
+gefunden“ nicht zusätzlich einblendet; beim Beschreiben bleibt der Reader
+ebenso aktiv, solange der Schreibdialog offen ist. Die Erfassungsart
 **Kamera / NFC / Beides** liegt unter **Einstellungen → Funktionen** und
 erscheint nur in schreibbaren Tabellen; ohne NFC-Hardware bleibt die App
 installierbar und nutzbar.
@@ -688,11 +697,14 @@ Langes Drücken auf das App-Icon zeigt zwei Schnellaktionen:
 Die Verknüpfungen liegen statisch in `app/src/main/res/xml/shortcuts.xml` und
 sind über `android.app.shortcuts` im Manifest registriert. Sie starten
 `MainActivity` mit den Aktionen `de.druckwerk.filament.action.NEW_SPOOL` bzw.
-`de.druckwerk.filament.action.SCAN`. Die Aktion ist beim Kaltstart direkt das
-Startziel: Die App öffnet also sofort das Anlege-Formular bzw. die Scan-Ansicht,
-ohne vorher die Übersicht (und ohne Logo-Ladebildschirm) zu zeigen. Zurück führt
-von dort zur Übersicht. Trifft eine Aktion ein, während die App bereits läuft,
-wird sie zusätzlich navigiert.
+`de.druckwerk.filament.action.SCAN`. Ist genau **eine schreibbare Tabelle**
+eingerichtet, ist die Aktion beim Kaltstart direkt das Startziel: Die App
+öffnet sofort das Anlege-Formular bzw. die Scan-Ansicht, ohne vorher die
+Übersicht (und ohne Logo-Ladebildschirm) zu zeigen. Bei **mehreren schreibbaren
+Tabellen** erscheint zuerst die Übersicht mit der Frage, in welche Tabelle die
+neue bzw. gescannte Spule gehört – dieselbe Auswahl kommt auch beim Start über
+einen NFC-Tag. Zurück führt von dort zur Übersicht. Trifft eine Aktion ein,
+während die App bereits läuft, wird sie ebenso behandelt.
 
 ---
 
