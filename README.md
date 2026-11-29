@@ -33,7 +33,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt. Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
-| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides** sowie das Zusammenfassen gleicher Spulen – getrennt für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
+| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -62,7 +62,9 @@ Symbol erscheint nur, wenn NFC unter **Einstellungen → Funktionen** aktiv ist.
 Geeignet sind handelsübliche NTAG213/215/216-Sticker. Das Lesen funktioniert
 offline – die Spulendaten kommen weiterhin aus dem Sheet; solange der
 Scan-Bildschirm offen ist, bleibt der NFC-Reader aktiv, damit Android die
-Systemmeldung „NFC-Tag gefunden“ nicht zusätzlich einblendet. Die Erfassungsart
+Systemmeldung „NFC-Tag gefunden“ nicht zusätzlich einblendet; beim
+Beschreiben bleibt der Reader ebenso aktiv, solange der Schreibdialog offen
+ist. Die Erfassungsart
 **Kamera / NFC / Beides** liegt unter **Einstellungen → Funktionen** und
 erscheint nur in schreibbaren Tabellen; ohne NFC-Hardware bleibt die App
 installierbar und nutzbar.
@@ -398,7 +400,8 @@ Die Einstellungen sind in eine Übersicht mit vier Unterseiten gegliedert:
   (System/Hell/Dunkel), Startansicht (Liste/Farbkarten), Kartengröße für den
   Doppel-Tipp, Sortierung der Liste und Fast-leer-Schwelle.
 - **Funktionen** – Wischen in Details, Einkaufsliste, Statistik sowie das
-  Zusammenfassen gleicher Spulen (getrennt für schreibbare und Nur-Lese-Tabellen).
+  Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare
+  und Nur-Lese-Tabellen.
 - **Sicherung** – alle Tabellen und Einstellungen als JSON-Datei speichern
   oder wieder einlesen.
 
@@ -612,13 +615,11 @@ auf die Summe der Füllgewichte. Ein Tipp auf eine Gruppe öffnet die Auswahl
 aller gleichen Spulen; ein langer Druck zum Wiegen ist nur bei einzelnen
 Spulen möglich.
 
-Unter **Einstellungen → Funktionen** lässt sich das Zusammenfassen getrennt
-abschalten:
+Unter **Einstellungen → Funktionen** lässt sich das Zusammenfassen in der
+Karte **Gleiche Spulen** mit zwei Schaltern getrennt abschalten:
 
-- **Gleiche Spulen in schreibbaren Tabellen** – eigene Tabellen mit
-  Apps-Script-Web-App.
-- **Gleiche Spulen in Nur-Lese-Tabellen** – freigegebene Google-Sheets ohne
-  Schreibzugriff.
+- **Schreibbare Tabellen** – eigene Tabellen mit Apps-Script-Web-App.
+- **Nur-Lese-Tabellen** – freigegebene Google-Sheets ohne Schreibzugriff.
 
 Spulen ohne Material, Hersteller und Farbe bleiben immer einzeln.
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +38,7 @@ import de.druckwerk.filament.data.ScanMode
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
  * Statistik und das Zusammenfassen gleicher Spulen).
- */
-@OptIn(ExperimentalMaterial3Api::class)
+ */@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureSettingsScreen(
     detailSwipe: Boolean,
@@ -121,14 +121,29 @@ fun FeatureSettingsScreen(
                 }
             }
 
-            if (!readOnly) {
-                item {
-                    FeatureToggleCard(
-                        title = "Gleiche Spulen in schreibbaren Tabellen",
-                        description = "Spulen mit gleichem Material, Hersteller und Farbe " +
-                            "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
-                        checked = groupSameSpoolsWrite,
-                        onCheckedChange = onGroupSameSpoolsWriteChange,
+            item {
+                FeatureToggleGroup(
+                    title = "Gleiche Spulen",
+                    description = "Spulen mit gleichem Material, Hersteller und Farbe " +
+                        "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
+                ) {
+                    if (!readOnly) {
+                        FeatureToggleRow(
+                            title = "Schreibbare Tabellen",
+                            description = "Eigene Tabellen mit Schreibzugriff.",
+                            checked = groupSameSpoolsWrite,
+                            onCheckedChange = onGroupSameSpoolsWriteChange,
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 4.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                        )
+                    }
+                    FeatureToggleRow(
+                        title = "Nur-Lese-Tabellen",
+                        description = "Freigegebene Google-Sheets ohne Schreibzugriff.",
+                        checked = groupSameSpoolsReadOnly,
+                        onCheckedChange = onGroupSameSpoolsReadOnlyChange,
                     )
                 }
             }
@@ -186,16 +201,6 @@ fun FeatureSettingsScreen(
                 }
             }
 
-            item {
-                FeatureToggleCard(
-                    title = "Gleiche Spulen in Nur-Lese-Tabellen",
-                    description = "Gleiches Verhalten für freigegebene Google-Sheets " +
-                        "ohne Schreibzugriff – getrennt von den eigenen Tabellen.",
-                    checked = groupSameSpoolsReadOnly,
-                    onCheckedChange = onGroupSameSpoolsReadOnlyChange,
-                )
-            }
-
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -242,6 +247,68 @@ private fun ScanMode.label(): String = when (this) {
     ScanMode.CAMERA -> "Kamera"
     ScanMode.NFC -> "NFC"
     ScanMode.BOTH -> "Beides"
+}
+
+@Composable
+private fun FeatureToggleGroup(
+    title: String,
+    description: String,
+    content: @Composable () -> Unit,
+) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(8.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun FeatureToggleRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+        )
+    }
 }
 
 @Composable

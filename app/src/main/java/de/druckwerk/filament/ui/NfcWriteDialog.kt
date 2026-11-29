@@ -58,9 +58,11 @@ fun NfcWriteDialog(
     val claimed = remember(spoolId) { AtomicBoolean(false) }
     val handler = remember { Handler(Looper.getMainLooper()) }
 
-    // Während des Schreibens bleibt der Reader aktiv, damit die Verbindung
-    // zum aufgelegten Tag nicht abreißt; [claimed] verhindert Doppelarbeit.
-    NfcTagListener(enabled = state is WriteState.Waiting || state is WriteState.Writing) { tag ->
+    // Solange der Dialog offen ist, bleibt der Reader aktiv – auch nach dem
+    // Schreiben. So blendet Android die Systemmeldung „NFC-Tag erkannt“ nicht
+    // ein, solange der Tag noch am Gerät liegt; [claimed] verhindert, dass
+    // derselbe Tag mehrfach verarbeitet wird.
+    NfcTagListener(enabled = true) { tag ->
         if (!claimed.compareAndSet(false, true)) return@NfcTagListener
         handler.post { state = WriteState.Writing }
         val result = runCatching { NfcSpoolIo.writeSpoolId(tag, spoolId) }
