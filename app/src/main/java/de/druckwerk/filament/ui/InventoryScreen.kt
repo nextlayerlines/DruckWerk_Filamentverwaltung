@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -77,12 +76,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.DryingIntervals
@@ -436,7 +438,7 @@ fun InventoryScreen(
                                     label = { Text("Trocknen ($dryingDueCount)") },
                                     leadingIcon = {
                                         Icon(
-                                            Icons.Default.WaterDrop,
+                                            ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
                                             contentDescription = null,
                                             modifier = Modifier.size(16.dp),
                                         )
@@ -615,7 +617,7 @@ fun InventoryScreen(
                             enabled = selectedIds.isNotEmpty(),
                         ) {
                             Icon(
-                                Icons.Default.WaterDrop,
+                                ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -1062,7 +1064,7 @@ private fun SpoolCard(
             if (due) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Default.WaterDrop,
+                        ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(14.dp),

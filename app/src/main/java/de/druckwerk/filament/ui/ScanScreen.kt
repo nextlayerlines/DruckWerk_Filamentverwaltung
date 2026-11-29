@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
-import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -78,6 +77,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +86,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.druckwerk.filament.R
 import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
@@ -147,9 +148,11 @@ fun ScanScreen(
         }
     }
 
-    // NFC-Tags lesen, solange kein Treffer angezeigt wird. Bei „Weiter scannen“
-    // wird der Reader über [paused] wieder aktiv.
-    NfcTagReader(enabled = nfcEnabled && !paused) { id ->
+    // NFC-Tags lesen, solange der Scan-Bildschirm sichtbar ist. Der Reader
+    // bleibt auch bei angezeigtem Treffer aktiv, damit das System den Tag
+    // nicht zusätzlich meldet („NFC-Tag gefunden“); neue Tags werden über
+    // [paused] ignoriert.
+    NfcTagReader(enabled = nfcEnabled) { id ->
         if (!paused) {
             detected = id
             paused = true
@@ -569,7 +572,7 @@ private fun NfcBackdrop(nfcReady: Boolean, nfcOff: Boolean) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = Icons.Default.Nfc,
+            painter = painterResource(R.drawable.ic_nfc),
             contentDescription = null,
             tint = Color.White,
             modifier = Modifier.size(72.dp),

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -84,6 +83,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -264,7 +264,7 @@ fun SettingsScreen(
             if (!readOnly) {
                 item {
                     SettingsEntry(
-                        icon = Icons.Default.WaterDrop,
+                        icon = ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
                         title = "Trocknung",
                         subtitle = dryingSummary,
                         onClick = onDrying,

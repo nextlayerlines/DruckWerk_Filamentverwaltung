@@ -35,11 +35,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,8 +66,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -78,6 +79,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import de.druckwerk.filament.R
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingStatusLabel
@@ -127,6 +129,7 @@ fun DetailScreen(
     var showPrinterDialog by remember { mutableStateOf(false) }
     var showSameDialog by remember { mutableStateOf(false) }
     var showNfcDialog by remember { mutableStateOf(false) }
+    var showDryingDialog by remember { mutableStateOf(false) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
@@ -206,7 +209,7 @@ fun DetailScreen(
                 onLocationClick = { showLocationDialog = true },
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
-                onDryingClick = { onSaveDrying(today.toString()) },
+                onDryingClick = { showDryingDialog = true },
                 onNfcClick = { showNfcDialog = true },
                 dryingIntervals = dryingIntervals,
                 today = today,
@@ -360,6 +363,58 @@ fun DetailScreen(
             spoolId = spool.id,
             onDismiss = { showNfcDialog = false },
         )
+    }
+
+    if (spool != null && showDryingDialog) {
+        Dialog(onDismissRequest = { showDryingDialog = false }) {
+            GlassDialogSurface {
+                Column(
+                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Trocknung eintragen?",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Für ${spool.id} wird das heutige Datum " +
+                            "(${formatIsoDate(today.toString())}) als letzte Trocknung " +
+                            "gespeichert.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { showDryingDialog = false },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Abbrechen")
+                        }
+                        Button(
+                            onClick = {
+                                showDryingDialog = false
+                                onSaveDrying(today.toString())
+                            },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("Eintragen")
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -630,7 +685,7 @@ private fun DetailContent(
                             border = actionBorder,
                         ) {
                             Icon(
-                                Icons.Default.Nfc,
+                                painter = painterResource(R.drawable.ic_nfc),
                                 contentDescription = "NFC-Tag beschreiben",
                                 modifier = Modifier.size(18.dp),
                             )
@@ -639,27 +694,14 @@ private fun DetailContent(
                 ) {
                     InfoRow("Tag-Inhalt", NfcSpoolTag.payload(spool.id))
                     InfoRow("Status", if (nfcOff) "NFC ausgeschaltet" else "Beschreibbar")
-                    Spacer(Modifier.height(10.dp))
                     if (nfcOff) {
+                        Spacer(Modifier.height(10.dp))
                         Text(
                             text = "Bitte NFC in den Android-Einstellungen einschalten, " +
                                 "um einen Tag zu beschreiben.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        OutlinedButton(
-                            onClick = onNfcClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                Icons.Default.Nfc,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Tag beschreiben")
-                        }
                     }
                 }
             }
@@ -694,7 +736,25 @@ private fun DetailContent(
 
         if (!readOnly || spool.lastDried.isNotBlank()) {
             item {
-                InfoCard(title = "Trocknung") {
+                InfoCard(
+                    title = "Trocknung",
+                    action = {
+                        if (!readOnly) {
+                            OutlinedIconButton(
+                                onClick = onDryingClick,
+                                modifier = Modifier.size(34.dp),
+                                colors = actionColors,
+                                border = actionBorder,
+                            ) {
+                                Icon(
+                                    ImageVector.vectorResource(R.drawable.ic_tumble_dryer),
+                                    contentDescription = "Heute getrocknet",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    },
+                ) {
                     InfoRow(
                         "Zuletzt getrocknet",
                         if (spool.lastDried.isBlank()) "Nicht erfasst" else {
@@ -713,21 +773,6 @@ private fun DetailContent(
                         "Intervall",
                         "${dryingIntervals.daysFor(spool.material)} Tage",
                     )
-                    if (!readOnly) {
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onDryingClick,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                Icons.Default.WaterDrop,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("Heute getrocknet")
-                        }
-                    }
                 }
             }
         }

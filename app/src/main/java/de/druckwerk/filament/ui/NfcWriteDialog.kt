@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,10 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import de.druckwerk.filament.R
 import de.druckwerk.filament.nfc.NfcSpoolIo
 import de.druckwerk.filament.nfc.NfcSpoolTag
 import de.druckwerk.filament.nfc.NfcWriteResult
@@ -88,7 +89,7 @@ fun NfcWriteDialog(
                 when (val current = state) {
                     WriteState.Waiting -> {
                         Icon(
-                            Icons.Default.Nfc,
+                            painter = painterResource(R.drawable.ic_nfc),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(48.dp),
