@@ -89,6 +89,17 @@ class SpoolPagingTest {
     }
 
     @Test
+    fun `Materialgruppe folgt der Farbkachel-Reihenfolge`() {
+        val list = listOf(
+            Spool(id = "ID0001", material = "PLA", color = "Blau", colorHex = "#0000FF"),
+            Spool(id = "ID0002", material = "PLA", color = "Rot", colorHex = "#FF0000"),
+            Spool(id = "ID0003", material = "PLA", color = "Grün", colorHex = "#00FF00"),
+        )
+        val group = materialGroupSpools(list, "ID0002")
+        assertEquals(listOf("ID0002", "ID0003", "ID0001"), group.map { it.id })
+    }
+
+    @Test
     fun `unbekannte ID hat keine Materialgruppe`() {
         val group = materialGroupSpools(spools, "ID9999")
         assertEquals(emptyList<Spool>(), group)

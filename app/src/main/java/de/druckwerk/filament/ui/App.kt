@@ -225,6 +225,11 @@ fun App(
                     openWeightOnStart = weigh,
                     spools = state.spools,
                     detailSwipe = state.detailSwipe,
+                    groupSameSpools = if (state.readOnly) {
+                        state.groupSameSpoolsReadOnly
+                    } else {
+                        state.groupSameSpoolsWrite
+                    },
                     readOnly = state.readOnly,
                     onBack = {
                         // Zurück zur vorherigen Ansicht (Übersicht oder

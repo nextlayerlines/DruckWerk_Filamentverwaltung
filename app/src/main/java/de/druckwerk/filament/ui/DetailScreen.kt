@@ -90,6 +90,7 @@ fun DetailScreen(
     openWeightOnStart: Boolean = false,
     spools: List<Spool> = emptyList(),
     detailSwipe: Boolean = true,
+    groupSameSpools: Boolean = true,
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
@@ -129,12 +130,12 @@ fun DetailScreen(
     val identicalSpools = remember(spool, spools) {
         spool?.let { sameSpools(it, spools) }.orEmpty()
     }
-    val paging = remember(spools, spool?.id, detailSwipe) {
+    val paging = remember(spools, spool?.id, detailSwipe, groupSameSpools) {
         if (!detailSwipe) {
             SpoolPaging(previous = null, next = null, position = 0, total = 0)
         } else {
             val id = spool?.id.orEmpty()
-            pagingFor(materialGroupSpools(spools, id), id)
+            pagingFor(materialGroupSpools(spools, id, groupSameSpools), id)
         }
     }
 

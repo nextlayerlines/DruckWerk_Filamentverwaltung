@@ -113,6 +113,7 @@ fun EditSpoolScreen(
     var lastSuggestion by remember { mutableStateOf<String?>(null) }
     var lastDensitySuggestion by remember { mutableStateOf<String?>(null) }
     var lastSpeedSuggestions by remember { mutableStateOf(SpeedSuggestions()) }
+    var lastTemperatureSuggestions by remember { mutableStateOf(TemperatureSuggestions()) }
     val densityProvided = isNew && copyFrom?.density != null
     val knownMaterials = remember(spools) { knownValues(spools) { it.material } }
     val knownManufacturers = remember(spools) { manufacturerSuggestions(spools) }
@@ -218,6 +219,51 @@ fun EditSpoolScreen(
                 form.ironingSpeed = it
             }
             lastSpeedSuggestions = suggested ?: SpeedSuggestions()
+        }
+    }
+
+    // Beim Anlegen: Temperaturen von vorhandenen Spulen mit gleichem Hersteller
+    // und gleichem Material übernehmen. Felder werden nur gefüllt, solange sie
+    // leer sind oder noch den letzten Vorschlag enthalten.
+    if (isNew) {
+        LaunchedEffect(form.manufacturer, form.material, spools) {
+            val previous = lastTemperatureSuggestions
+            val suggested = suggestTemperatures(
+                spools = spools,
+                manufacturer = form.manufacturer,
+                material = form.material,
+            )
+
+            fun apply(
+                current: String,
+                old: Int?,
+                new: Int?,
+                set: (String) -> Unit,
+            ) {
+                if (current.isBlank() || current == old?.toString()) {
+                    set(new?.toString().orEmpty())
+                }
+            }
+
+            apply(form.nozzleMin, previous.nozzleMin, suggested?.nozzleMin) {
+                form.nozzleMin = it
+            }
+            apply(form.nozzleMax, previous.nozzleMax, suggested?.nozzleMax) {
+                form.nozzleMax = it
+            }
+            apply(form.nozzleFastMin, previous.nozzleFastMin, suggested?.nozzleFastMin) {
+                form.nozzleFastMin = it
+            }
+            apply(form.nozzleFastMax, previous.nozzleFastMax, suggested?.nozzleFastMax) {
+                form.nozzleFastMax = it
+            }
+            apply(form.bedMin, previous.bedMin, suggested?.bedMin) {
+                form.bedMin = it
+            }
+            apply(form.bedMax, previous.bedMax, suggested?.bedMax) {
+                form.bedMax = it
+            }
+            lastTemperatureSuggestions = suggested ?: TemperatureSuggestions()
         }
     }
 
@@ -853,17 +899,6 @@ fun EditSpoolScreen(
             }
 
             item {
-                Section("Erfassung") {
-                    DateField(
-                        label = "Angelegt am",
-                        value = form.createdAt,
-                        onValueChange = { form.createdAt = it },
-                        helper = "Datum, an dem die Spule angelegt wurde",
-                    )
-                }
-            }
-
-            item {
                 Section("Bezug") {
                     FormField(
                         label = "Preis (€)",
@@ -888,6 +923,23 @@ fun EditSpoolScreen(
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Notizen") },
                         minLines = 3,
+                    )
+                }
+            }
+
+            item {
+                Section("Erfassung") {
+                    val editable = isNew || form.createdAt.isBlank()
+                    DateField(
+                        label = "Angelegt am",
+                        value = form.createdAt,
+                        onValueChange = { form.createdAt = it },
+                        helper = if (editable) {
+                            "Datum, an dem die Spule angelegt wurde"
+                        } else {
+                            "Vorhandenes Anlagedatum – nicht mehr änderbar"
+                        },
+                        enabled = editable,
                     )
                 }
             }
@@ -1006,6 +1058,7 @@ private fun DateField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     helper: String? = null,
+    enabled: Boolean = true,
 ) {
     var showPicker by remember { mutableStateOf(false) }
     val parsed = parseIsoDate(value)
@@ -1018,6 +1071,7 @@ private fun DateField(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(label) },
             readOnly = true,
+            enabled = enabled,
             singleLine = true,
             supportingText = helper?.let { { Text(it) } },
             trailingIcon = {
@@ -1031,7 +1085,7 @@ private fun DateField(
             modifier = Modifier
                 .matchParentSize()
                 .semantics { contentDescription = "$label: $display" }
-                .clickable { showPicker = true },
+                .clickable(enabled = enabled) { showPicker = true },
         )
     }
 
@@ -1297,6 +1351,65 @@ internal fun suggestSpeeds(
         printSpeedFastMin = mode { it.printSpeedFastMin },
         printSpeedFastMax = mode { it.printSpeedFastMax },
         ironingSpeed = mode { it.ironingSpeed },
+    )
+    return suggested.takeUnless { it.isEmpty }
+}
+
+/** Temperaturvorschläge in °C, abgeleitet aus vorhandenen Spulen. */
+internal data class TemperatureSuggestions(
+    val nozzleMin: Int? = null,
+    val nozzleMax: Int? = null,
+    val nozzleFastMin: Int? = null,
+    val nozzleFastMax: Int? = null,
+    val bedMin: Int? = null,
+    val bedMax: Int? = null,
+) {
+    val isEmpty: Boolean
+        get() = nozzleMin == null &&
+            nozzleMax == null &&
+            nozzleFastMin == null &&
+            nozzleFastMax == null &&
+            bedMin == null &&
+            bedMax == null
+}
+
+/**
+ * Schlägt die Temperaturen anhand vorhandener Spulen mit gleichem Hersteller
+ * und gleichem Material vor. Je Feld gewinnt der häufigste Wert (bei
+ * Gleichstand der größere). Gibt es keine passende Spule, ist das Ergebnis
+ * `null`.
+ */
+internal fun suggestTemperatures(
+    spools: List<Spool>,
+    manufacturer: String,
+    material: String,
+): TemperatureSuggestions? {
+    val maker = manufacturer.trim().lowercase()
+    val filament = material.trim().lowercase()
+    if (maker.isBlank() || filament.isBlank()) return null
+
+    val matching = spools.filter { spool ->
+        spool.manufacturer.trim().lowercase() == maker &&
+            spool.material.trim().lowercase() == filament
+    }
+    if (matching.isEmpty()) return null
+
+    fun mode(selector: (Spool) -> Int?): Int? =
+        matching
+            .mapNotNull(selector)
+            .filter { it > 0 }
+            .groupingBy { it }
+            .eachCount()
+            .maxWithOrNull(compareBy<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
+            ?.key
+
+    val suggested = TemperatureSuggestions(
+        nozzleMin = mode { it.nozzleMin },
+        nozzleMax = mode { it.nozzleMax },
+        nozzleFastMin = mode { it.nozzleFastMin },
+        nozzleFastMax = mode { it.nozzleFastMax },
+        bedMin = mode { it.bedMin },
+        bedMax = mode { it.bedMax },
     )
     return suggested.takeUnless { it.isEmpty }
 }

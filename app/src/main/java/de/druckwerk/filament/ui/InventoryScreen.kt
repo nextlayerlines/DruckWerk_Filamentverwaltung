@@ -425,12 +425,7 @@ fun InventoryScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (grouped.size != filtered.size) {
-                        "${filtered.size} Spulen in ${grouped.size} Gruppen · " +
-                            "${formatGrams(totalRemaining)} Rest"
-                    } else {
-                        "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest"
-                    },
+                    text = "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -655,6 +650,7 @@ fun InventoryScreen(
                                 today = today,
                                 dryingIntervals = dryingIntervals,
                                 showDrying = state.dryingReminder,
+                                showLocation = !readOnly,
                             )
                         }
                     }
@@ -747,6 +743,7 @@ private fun SpoolCard(
     today: LocalDate = LocalDate.now(),
     dryingIntervals: DryingIntervals = DryingIntervals(),
     showDrying: Boolean = true,
+    showLocation: Boolean = true,
 ) {
     val spool = group.lead
     Row(
@@ -783,13 +780,15 @@ private fun SpoolCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = group.locationLabel,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showLocation) {
+                Text(
+                    text = group.locationLabel,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val printerLine = group.printerLabel
             if (printerLine.isNotBlank()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

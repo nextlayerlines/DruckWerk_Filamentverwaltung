@@ -25,7 +25,7 @@ möglich.
 | Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu, die **Trocknung**-Karte zeigt „zuletzt getrocknet“, Status und Intervall und setzt per Knopf „Heute getrocknet“; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Farbpicker für Farbe HEX** |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot und Trocknungsdatum werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
@@ -504,9 +504,11 @@ darauf hin, dass die Spule aktuell in einem Drucker steckt.
 ### Anlage-Datum
 
 Beim Anlegen einer Spule setzt die App **Angelegt am** automatisch auf heute;
-das Datum lässt sich im Formular ändern. In den Details erscheint es in der
-Karte **Erfassung**. Bei älteren Spulen bleibt das Feld leer („Nicht erfasst“)
-und wird erst beim nächsten Bearbeiten gefüllt.
+das Datum lässt sich im Formular ändern. Das Feld steht ganz unten. Ist bei
+einer vorhandenen Spule bereits ein Anlagedatum gespeichert, wird es beim
+Bearbeiten nur noch angezeigt und kann nicht mehr geändert werden. In den
+Details erscheint es in der Karte **Erfassung**. Bei älteren Spulen bleibt das
+Feld leer („Nicht erfasst“) und wird erst beim nächsten Bearbeiten gefüllt.
 
 ### Rückgängig beim Löschen
 
@@ -536,9 +538,11 @@ Die Auswahl wird gespeichert und gilt sofort.
 
 In den Spulendetails wechselt **Wischen nach links/rechts** zur nächsten bzw.
 vorherigen Spule – aber nur innerhalb derselben **Materialgruppe** (z. B.
-„PETG Matt HS“). Am Anfang und Ende der Gruppe passiert nichts. Die Position
-unter dem Kopf (z. B. „4 von 15“) bezieht sich ebenfalls nur auf diese Gruppe;
-Spulen ohne Material bilden gemeinsam die Gruppe „Ohne Material“.
+„PETG Matt HS“). Die Reihenfolge entspricht der Farbkachel-Übersicht: erst nach
+Farbton, dann nach Farbname und ID. Am Anfang und Ende der Gruppe passiert
+nichts. Die Position unter dem Kopf (z. B. „4 von 15“) bezieht sich ebenfalls
+nur auf diese Gruppe; Spulen ohne Material bilden gemeinsam die Gruppe „Ohne
+Material“.
 
 Unter **Einstellungen → Funktionen → Wischen in Details** lässt sich die
 Geste mit einem Schalter komplett deaktivieren. Dann verschwindet auch die
