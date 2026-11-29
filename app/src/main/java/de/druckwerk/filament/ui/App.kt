@@ -290,6 +290,7 @@ fun App(
                     },
                     dryingIntervals = state.dryingIntervals,
                     showDrying = state.dryingReminder,
+                    scanMode = state.scanMode,
                     onCopy = { copyId ->
                         navController.navigate(
                             "create?scanned=${Uri.encode(copyId)}" +

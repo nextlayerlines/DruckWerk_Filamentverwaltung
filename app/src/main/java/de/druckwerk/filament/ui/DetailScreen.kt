@@ -81,10 +81,10 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.data.DryingIntervals
+import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingStatusLabel
 import de.druckwerk.filament.data.formatIsoDate
-import de.druckwerk.filament.nfc.NfcSpoolTag
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +114,7 @@ fun DetailScreen(
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
+    scanMode: ScanMode = ScanMode.BOTH,
     onCopy: (String) -> Unit = {},
     onNavigate: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -146,6 +147,9 @@ fun DetailScreen(
         }
     }
 
+    val context = LocalContext.current
+    val nfcReady = remember(context) { nfcSupported(context) }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -162,6 +166,14 @@ fun DetailScreen(
                 },
                 actions = {
                     if (spool != null && !readOnly) {
+                        if (scanMode.usesNfc && nfcReady) {
+                            IconButton(onClick = { showNfcDialog = true }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_nfc),
+                                    contentDescription = "NFC-Tag beschreiben",
+                                )
+                            }
+                        }
                         IconButton(onClick = onEdit) {
                             Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
                         }
@@ -210,7 +222,6 @@ fun DetailScreen(
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
                 onDryingClick = { showDryingDialog = true },
-                onNfcClick = { showNfcDialog = true },
                 dryingIntervals = dryingIntervals,
                 today = today,
                 showDrying = showDrying,
@@ -433,15 +444,11 @@ private fun DetailContent(
     onNoteClick: () -> Unit,
     onPrinterClick: () -> Unit = {},
     onDryingClick: () -> Unit = {},
-    onNfcClick: () -> Unit = {},
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val nfcReady = remember(context) { nfcSupported(context) }
-    val nfcOff = remember(context) { nfcTurnedOff(context) }
     val actionColors = IconButtonDefaults.outlinedIconButtonColors(
         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -671,40 +678,6 @@ private fun DetailContent(
                     "Fach" to spool.compartment.ifBlank { "–" },
                 ),
             )
-        }
-
-        if (!readOnly && nfcReady) {
-            item {
-                InfoCard(
-                    title = "NFC-Tag",
-                    action = {
-                        OutlinedIconButton(
-                            onClick = onNfcClick,
-                            modifier = Modifier.size(34.dp),
-                            colors = actionColors,
-                            border = actionBorder,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_nfc),
-                                contentDescription = "NFC-Tag beschreiben",
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    },
-                ) {
-                    InfoRow("Tag-Inhalt", NfcSpoolTag.payload(spool.id))
-                    InfoRow("Status", if (nfcOff) "NFC ausgeschaltet" else "Beschreibbar")
-                    if (nfcOff) {
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "Bitte NFC in den Android-Einstellungen einschalten, " +
-                                "um einen Tag zu beschreiben.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
         }
 
         item {

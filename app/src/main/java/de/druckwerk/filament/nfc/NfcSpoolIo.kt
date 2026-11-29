@@ -8,7 +8,7 @@ import android.nfc.tech.NdefFormatable
 
 /** Ergebnis eines Schreibversuchs auf einen NFC-Tag. */
 sealed interface NfcWriteResult {
-    /** Tag enthält jetzt `DruckWerk - ID…` und bleibt beschreibbar. */
+    /** Tag enthält jetzt `DruckWerk(ID…)` und bleibt beschreibbar. */
     data object Success : NfcWriteResult
 
     /** Schreiben nicht möglich; [message] ist für die Anzeige gedacht. */
@@ -23,7 +23,7 @@ sealed interface NfcWriteResult {
  */
 object NfcSpoolIo {
 
-    /** NDEF-Nachricht mit einem Textrecord `DruckWerk - ID…`. */
+    /** NDEF-Nachricht mit einem Textrecord `DruckWerk(ID…)`. */
     fun message(id: String): NdefMessage {
         val text = NfcSpoolTag.payload(id).toByteArray(Charsets.UTF_8)
         val language = NfcSpoolTag.LANGUAGE.toByteArray(Charsets.US_ASCII)

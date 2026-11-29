@@ -45,7 +45,7 @@ private sealed interface WriteState {
 }
 
 /**
- * Dialog zum Beschreiben eines NFC-Tags mit `DruckWerk - ID…`.
+ * Dialog zum Beschreiben eines NFC-Tags mit `DruckWerk(ID…)`.
  *
  * Der Tag wird nur beschrieben, nie auf „nur lesbar“ gesetzt.
  */

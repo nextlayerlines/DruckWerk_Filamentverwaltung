@@ -24,7 +24,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
 | Daten prüfen | Unter **Einstellungen → Daten prüfen** findet die App fehlende oder unplausible Angaben der aktiven Tabelle: fehlender, unlesbarer oder auffälliger Preis, fehlende Dichte, Düsen- oder Betttemperaturen, Normaldruck-Geschwindigkeiten, Material, Hersteller, Farbe, Leergewicht oder Messwert, ungültige Anlage-/Trocknungsdaten sowie unplausible Füll- und Messgewichte – auch ein Messwert deutlich über der vollen Spule (Leergewicht + Füllgewicht, Toleranz wie beim Wiegen). Ein leeres Füllgewicht gilt nicht als Fehler, weil die App dann mit 1000 g rechnet. Die Zusammenfassung nennt Anzahl der Spulen und Hinweise, Filter-Chips grenzen nach Hinweisart ein, ein Tipp öffnet die betroffene Spule. Es wird nichts automatisch geändert. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht sichtbar |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu, die **Trocknung**-Karte zeigt „zuletzt getrocknet“, Status und Intervall und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol in der Ecke der **NFC-Tag**-Karte einen aufgelegten Tag mit `DruckWerk - ID…` (der Tag bleibt beschreibbar) |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu, die **Trocknung**-Karte zeigt „zuletzt getrocknet“, Status und Intervall und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker für Farbe HEX** |
@@ -52,18 +52,20 @@ Bildschirm wirkt.
 ### NFC-Tags
 
 Ein Tag trägt einen NDEF-Textrecord (`text/plain`) mit dem Klartext
-`DruckWerk - ID0041`. Die App entfernt das Präfix `DruckWerk - ` beim Lesen
-(unabhängig von Groß-/Kleinschreibung) und akzeptiert als Fallback auch eine
-nackte ID (`ID0041` oder `0041`). Geschrieben wird in der Detailansicht über
-das NFC-Symbol in der Ecke der **NFC-Tag**-Karte; der Tag bleibt danach
-beschreibbar und kann jederzeit neu beschrieben werden. Geeignet sind
-handelsübliche NTAG213/215/216-Sticker. Das Lesen funktioniert offline – die
-Spulendaten kommen weiterhin aus dem Sheet; solange der Scan-Bildschirm offen
-ist, bleibt der NFC-Reader aktiv, damit Android die Systemmeldung „NFC-Tag
-gefunden“ nicht zusätzlich einblendet. Die Erfassungsart **Kamera / NFC /
-Beides** liegt unter **Einstellungen → Funktionen** und erscheint nur in
-schreibbaren Tabellen; ohne NFC-Hardware bleibt die App installierbar und
-nutzbar.
+`DruckWerk(ID0041)`. Die App entfernt das Präfix `DruckWerk(` und die
+schließende Klammer beim Lesen (unabhängig von Groß-/Kleinschreibung),
+akzeptiert weiterhin das frühere Format `DruckWerk - ID0041` und als Fallback
+auch eine nackte ID (`ID0041` oder `0041`). Geschrieben wird in der
+Detailansicht über das NFC-Symbol oben in der Kopfzeile neben dem Stift; der
+Tag bleibt danach beschreibbar und kann jederzeit neu beschrieben werden. Das
+Symbol erscheint nur, wenn NFC unter **Einstellungen → Funktionen** aktiv ist.
+Geeignet sind handelsübliche NTAG213/215/216-Sticker. Das Lesen funktioniert
+offline – die Spulendaten kommen weiterhin aus dem Sheet; solange der
+Scan-Bildschirm offen ist, bleibt der NFC-Reader aktiv, damit Android die
+Systemmeldung „NFC-Tag gefunden“ nicht zusätzlich einblendet. Die Erfassungsart
+**Kamera / NFC / Beides** liegt unter **Einstellungen → Funktionen** und
+erscheint nur in schreibbaren Tabellen; ohne NFC-Hardware bleibt die App
+installierbar und nutzbar.
 
 Beim Anlegen schlägt das Materialfeld die **bereits vorhandenen Materialien**
 als Auswahl vor. Wird eine bekannte Schreibweise eingegeben (z. B. `pla`),
