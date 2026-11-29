@@ -101,7 +101,10 @@ fun EditSpoolScreen(
         SpoolForm(existing ?: copyFrom, initialId).also { form ->
             if (copyFrom != null) {
                 form.id = initialId
-                // Eine Kopie ist eine neue Spule: Anlage-Datum auf heute setzen.
+            }
+            if (existing == null) {
+                // Neue Spule und Kopie: Das Anlagedatum ist immer heute und
+                // wird nie aus der Vorlage übernommen.
                 form.createdAt = LocalDate.now().toString()
             }
         }
@@ -928,20 +931,24 @@ fun EditSpoolScreen(
                 }
             }
 
-            item {
-                Section("Erfassung") {
-                    val editable = isNew || form.createdAt.isBlank()
-                    DateField(
-                        label = "Angelegt am",
-                        value = form.createdAt,
-                        onValueChange = { form.createdAt = it },
-                        helper = if (editable) {
-                            "Datum, an dem die Spule angelegt wurde"
-                        } else {
-                            "Vorhandenes Anlagedatum – nicht mehr änderbar"
-                        },
-                        enabled = editable,
-                    )
+            // Beim Anlegen (auch beim Kopieren) wird das Datum automatisch
+            // gesetzt; eine Abfrage im Dialog ist daher nicht nötig.
+            if (!isNew) {
+                item {
+                    Section("Erfassung") {
+                        val editable = form.createdAt.isBlank()
+                        DateField(
+                            label = "Angelegt am",
+                            value = form.createdAt,
+                            onValueChange = { form.createdAt = it },
+                            helper = if (editable) {
+                                "Datum, an dem die Spule angelegt wurde"
+                            } else {
+                                "Vorhandenes Anlagedatum – nicht mehr änderbar"
+                            },
+                            enabled = editable,
+                        )
+                    }
                 }
             }
 

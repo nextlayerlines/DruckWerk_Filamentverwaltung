@@ -28,7 +28,7 @@ möglich.
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker für Farbe HEX** |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot und Trocknungsdatum werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
-| Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
+| Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt |
 | Einstellungen | Fünf Bereiche – **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik sowie das Zusammenfassen gleicher Spulen – getrennt für schreibbare und Nur-Lese-Tabellen), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
@@ -510,11 +510,13 @@ darauf hin, dass die Spule aktuell in einem Drucker steckt.
 ### Anlage-Datum
 
 Beim Anlegen einer Spule setzt die App **Angelegt am** automatisch auf heute;
-das Datum lässt sich im Formular ändern. Das Feld steht ganz unten. Ist bei
-einer vorhandenen Spule bereits ein Anlagedatum gespeichert, wird es beim
-Bearbeiten nur noch angezeigt und kann nicht mehr geändert werden. In den
-Details steht es als zentrierte Zeile ganz unten („Angelegt am 29.10.2026“).
-Bei älteren Spulen ohne Datum entfällt die Zeile.
+im Dialog „Neue Spule“ gibt es dafür kein Eingabefeld. Wird eine Spule
+kopiert, übernimmt die Kopie das Anlagedatum der Vorlage nicht, sondern erhält
+ebenfalls das heutige Datum. Ist bei einer vorhandenen Spule bereits ein
+Anlagedatum gespeichert, wird es beim Bearbeiten nur noch angezeigt und kann
+nicht mehr geändert werden. In den Details steht es als zentrierte Zeile ganz
+unten („Angelegt am 29.10.2026“). Bei älteren Spulen ohne Datum entfällt die
+Zeile.
 
 ### Rückgängig beim Löschen
 
