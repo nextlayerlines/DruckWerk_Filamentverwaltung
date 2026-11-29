@@ -40,6 +40,7 @@ fun FeatureSettingsScreen(
     showStats: Boolean,
     groupSameSpoolsWrite: Boolean,
     groupSameSpoolsReadOnly: Boolean,
+    readOnly: Boolean = false,
     onBack: () -> Unit,
     onDetailSwipeChange: (Boolean) -> Unit,
     onShowShoppingListChange: (Boolean) -> Unit,
@@ -81,35 +82,41 @@ fun FeatureSettingsScreen(
                 )
             }
 
-            item {
-                FeatureToggleCard(
-                    title = "Einkaufsliste",
-                    description = "Warenkorb-Symbol, Einkaufsliste und „Einkaufsliste " +
-                        "teilen“ anzeigen. Ausgeblendet bleibt der gesamte Bestand " +
-                        "unverändert.",
-                    checked = showShoppingList,
-                    onCheckedChange = onShowShoppingListChange,
-                )
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Einkaufsliste",
+                        description = "Warenkorb-Symbol, Einkaufsliste und „Einkaufsliste " +
+                            "teilen“ anzeigen. Ausgeblendet bleibt der gesamte Bestand " +
+                            "unverändert.",
+                        checked = showShoppingList,
+                        onCheckedChange = onShowShoppingListChange,
+                    )
+                }
             }
 
-            item {
-                FeatureToggleCard(
-                    title = "Statistik",
-                    description = "Aufklappbare Statistik-Karte über der Spulenliste " +
-                        "anzeigen. In den Farbkarten ist sie ohnehin ausgeblendet.",
-                    checked = showStats,
-                    onCheckedChange = onShowStatsChange,
-                )
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Statistik",
+                        description = "Aufklappbare Statistik-Karte über der Spulenliste " +
+                            "anzeigen. In den Farbkarten ist sie ohnehin ausgeblendet.",
+                        checked = showStats,
+                        onCheckedChange = onShowStatsChange,
+                    )
+                }
             }
 
-            item {
-                FeatureToggleCard(
-                    title = "Gleiche Spulen in schreibbaren Tabellen",
-                    description = "Spulen mit gleichem Material, Hersteller und Farbe " +
-                        "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
-                    checked = groupSameSpoolsWrite,
-                    onCheckedChange = onGroupSameSpoolsWriteChange,
-                )
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Gleiche Spulen in schreibbaren Tabellen",
+                        description = "Spulen mit gleichem Material, Hersteller und Farbe " +
+                            "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
+                        checked = groupSameSpoolsWrite,
+                        onCheckedChange = onGroupSameSpoolsWriteChange,
+                    )
+                }
             }
 
             item {

@@ -149,13 +149,13 @@ fun SettingsScreen(
         append(" · Start: ")
         append(if (startView == StartView.GRID) "Farbkarten" else "Liste")
     }
+    val readOnly = state.readOnly
     val featuresSummary = buildList {
         if (state.detailSwipe) add("Wischen")
-        if (state.showShoppingList) add("Einkaufsliste")
-        if (state.showStats) add("Statistik")
-        if (state.groupSameSpoolsWrite || state.groupSameSpoolsReadOnly) {
-            add("Gleiche Spulen")
-        }
+        if (!readOnly && state.showShoppingList) add("Einkaufsliste")
+        if (!readOnly && state.showStats) add("Statistik")
+        if (state.groupSameSpoolsReadOnly) add("Gleiche Spulen")
+        if (!readOnly && state.groupSameSpoolsWrite) add("Gleiche Spulen (schreibbar)")
     }.joinToString(" · ").ifBlank { "Alle Funktionen aus" }
     val dryingSummary = buildString {
         append(if (state.dryingReminder) "Erinnerung an" else "Erinnerung aus")
@@ -218,13 +218,15 @@ fun SettingsScreen(
                 )
             }
 
-            item {
-                SettingsEntry(
-                    icon = Icons.Default.Inventory2,
-                    title = "Inventur",
-                    subtitle = "Scan, wiegen, speichern – eine Spule nach der anderen",
-                    onClick = onInventory,
-                )
+            if (!readOnly) {
+                item {
+                    SettingsEntry(
+                        icon = Icons.Default.Inventory2,
+                        title = "Inventur",
+                        subtitle = "Scan, wiegen, speichern – eine Spule nach der anderen",
+                        onClick = onInventory,
+                    )
+                }
             }
 
             item {
@@ -245,22 +247,26 @@ fun SettingsScreen(
                 )
             }
 
-            item {
-                SettingsEntry(
-                    icon = Icons.Default.WaterDrop,
-                    title = "Trocknung",
-                    subtitle = dryingSummary,
-                    onClick = onDrying,
-                )
+            if (!readOnly) {
+                item {
+                    SettingsEntry(
+                        icon = Icons.Default.WaterDrop,
+                        title = "Trocknung",
+                        subtitle = dryingSummary,
+                        onClick = onDrying,
+                    )
+                }
             }
 
-            item {
-                SettingsEntry(
-                    icon = Icons.Default.Print,
-                    title = "Was ist eingelegt?",
-                    subtitle = printerSummary,
-                    onClick = onPrinters,
-                )
+            if (!readOnly) {
+                item {
+                    SettingsEntry(
+                        icon = Icons.Default.Print,
+                        title = "Was ist eingelegt?",
+                        subtitle = printerSummary,
+                        onClick = onPrinters,
+                    )
+                }
             }
 
             item {
@@ -1382,6 +1388,7 @@ fun AppearanceSettingsScreen(
     cardResetColumns: Int,
     spoolSort: SpoolSort,
     lowStockPercent: Int,
+    readOnly: Boolean = false,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemeDesignChange: (ThemeDesign) -> Unit,
@@ -1571,32 +1578,34 @@ fun AppearanceSettingsScreen(
                 }
             }
 
-            item {
-                GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(0.dp),
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Fast leer",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Ab welchem Restanteil eine Spule als fast leer gilt. " +
-                                "Wirkt auf den Filter und die Einkaufsliste.",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(10, 20, 30).forEach { percent ->
-                                GlassFilterChip(
-                                    selected = lowStockPercent == percent,
-                                    onClick = { onLowStockPercentChange(percent) },
-                                    label = { Text("$percent %") },
-                                )
+            if (!readOnly) {
+                item {
+                    GlassCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(0.dp),
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = "Fast leer",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Ab welchem Restanteil eine Spule als fast leer gilt. " +
+                                    "Wirkt auf den Filter und die Einkaufsliste.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(10, 20, 30).forEach { percent ->
+                                    GlassFilterChip(
+                                        selected = lowStockPercent == percent,
+                                        onClick = { onLowStockPercentChange(percent) },
+                                        label = { Text("$percent %") },
+                                    )
+                                }
                             }
                         }
                     }

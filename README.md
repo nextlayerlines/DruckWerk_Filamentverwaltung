@@ -381,6 +381,11 @@ Die Einstellungen sind in eine Übersicht mit vier Unterseiten gegliedert:
 - **Sicherung** – alle Tabellen und Einstellungen als JSON-Datei speichern
   oder wieder einlesen.
 
+In **Nur-Lese-Tabellen** sind die Einstellungen auf die relevanten Bereiche
+reduziert: **Inventur**, **Trocknung** und **Was ist eingelegt?** entfallen,
+unter **Darstellung** die Fast-leer-Schwelle und unter **Funktionen**
+Einkaufsliste, Statistik sowie das Zusammenfassen in schreibbaren Tabellen.
+
 Die Übersicht zeigt jeweils eine kurze Zusammenfassung (z. B. aktive Tabelle,
 gewähltes Design und Startansicht).
 
