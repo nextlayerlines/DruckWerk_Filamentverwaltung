@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -85,6 +86,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 import de.druckwerk.filament.scan.SpoolScanAnalyzer
@@ -106,9 +108,15 @@ fun ScanScreen(
     onScanned: (String) -> Unit,
     onWeigh: (String) -> Unit,
     onCreateWithId: (String) -> Unit,
+    scanMode: ScanMode = ScanMode.BOTH,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+
+    val cameraEnabled = scanMode.usesCamera
+    val nfcEnabled = scanMode.usesNfc
+    val nfcReady = remember(context) { nfcSupported(context) }
+    val nfcOff = remember(context) { nfcTurnedOff(context) }
 
     var permissionGranted by remember {
         mutableStateOf(
@@ -120,8 +128,10 @@ fun ScanScreen(
         ActivityResultContracts.RequestPermission(),
     ) { granted -> permissionGranted = granted }
 
-    LaunchedEffect(Unit) {
-        if (!permissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+    LaunchedEffect(cameraEnabled, permissionGranted) {
+        if (cameraEnabled && !permissionGranted) {
+            permissionLauncher.launch(Manifest.permission.CAMERA)
+        }
     }
 
     var paused by remember { mutableStateOf(false) }
@@ -137,8 +147,18 @@ fun ScanScreen(
         }
     }
 
+    // NFC-Tags lesen, solange kein Treffer angezeigt wird. Bei „Weiter scannen“
+    // wird der Reader über [paused] wieder aktiv.
+    NfcTagReader(enabled = nfcEnabled && !paused) { id ->
+        if (!paused) {
+            detected = id
+            paused = true
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        if (permissionGranted) {
+        if (cameraEnabled && permissionGranted) {
             CameraPreview(
                 paused = paused,
                 knownIds = knownIds,
@@ -151,6 +171,11 @@ fun ScanScreen(
                 },
             )
             ScanOverlay()
+        } else if (!cameraEnabled) {
+            NfcBackdrop(
+                nfcReady = nfcReady,
+                nfcOff = nfcOff,
+            )
         } else {
             PermissionRequest(
                 onRequest = { permissionLauncher.launch(Manifest.permission.CAMERA) },
@@ -178,7 +203,7 @@ fun ScanScreen(
                 Icon(Icons.Default.Close, contentDescription = "Schließen", tint = Color.White)
             }
             Text(
-                text = "Spool-ID scannen",
+                text = if (cameraEnabled) "Spool-ID scannen" else "NFC-Tag scannen",
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -209,7 +234,10 @@ fun ScanScreen(
             } else {
                 HintCard(
                     onManual = { showManual = true },
-                    visible = permissionGranted,
+                    cameraVisible = cameraEnabled && permissionGranted,
+                    nfcEnabled = nfcEnabled,
+                    nfcReady = nfcReady,
+                    nfcOff = nfcOff,
                 )
             }
         }
@@ -458,7 +486,33 @@ internal fun ScanOverlay() {
 }
 
 @Composable
-private fun HintCard(onManual: () -> Unit, visible: Boolean) {
+private fun HintCard(
+    onManual: () -> Unit,
+    cameraVisible: Boolean,
+    nfcEnabled: Boolean,
+    nfcReady: Boolean,
+    nfcOff: Boolean,
+) {
+    val nfcStatus = when {
+        !nfcEnabled -> null
+        !nfcReady -> "Dieses Gerät hat kein NFC."
+        nfcOff -> "NFC ist ausgeschaltet – bitte in den Android-Einstellungen aktivieren."
+        else -> null
+    }
+    val nfcText = when {
+        !nfcEnabled -> null
+        nfcStatus != null -> nfcStatus
+        cameraVisible -> "Oder einen beschriebenen NFC-Tag auflegen."
+        else -> "Halte einen beschriebenen NFC-Tag an die NFC-Stelle des Geräts."
+    }
+    val title = when {
+        cameraVisible && nfcText != null -> "ID scannen oder NFC-Tag auflegen"
+        cameraVisible -> "ID in den Rahmen halten"
+        !nfcReady -> "Kein NFC verfügbar"
+        nfcOff -> "NFC ist ausgeschaltet"
+        nfcText != null -> "NFC-Tag auflegen"
+        else -> "Keine Erfassung aktiv"
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -466,28 +520,86 @@ private fun HintCard(onManual: () -> Unit, visible: Boolean) {
             .padding(16.dp),
     ) {
         Text(
-            text = if (visible) "ID in den Rahmen halten" else "Kamera nicht verfügbar",
+            text = title,
             color = Color.White,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = if (visible) {
-                "ID deutlich in den Rahmen schreiben, z. B. ID0001 – gedruckt " +
-                    "oder mit kräftigem Stift. Barcodes werden auch erkannt."
-            } else {
-                "Du kannst die ID auch manuell eingeben."
-            },
-            color = Color.White.copy(alpha = 0.78f),
-            style = MaterialTheme.typography.bodySmall,
-        )
+        if (cameraVisible) {
+            Text(
+                text = "ID deutlich in den Rahmen schreiben, z. B. ID0001 – gedruckt " +
+                    "oder mit kräftigem Stift. Barcodes werden auch erkannt.",
+                color = Color.White.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (cameraVisible && nfcText != null) Spacer(Modifier.height(6.dp))
+        if (nfcText != null) {
+            Text(
+                text = nfcText,
+                color = Color.White.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (!cameraVisible && nfcText == null) {
+            Text(
+                text = "Du kannst die ID auch manuell eingeben.",
+                color = Color.White.copy(alpha = 0.78f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         Spacer(Modifier.height(6.dp))
         TextButton(onClick = onManual) {
             Icon(Icons.Default.Keyboard, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text("Manuell eingeben", color = Color.White)
         }
+    }
+}
+
+/** Hintergrund, wenn nur NFC gelesen wird (keine Kamera). */
+@Composable
+private fun NfcBackdrop(nfcReady: Boolean, nfcOff: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Default.Nfc,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(72.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = when {
+                !nfcReady -> "Kein NFC verfügbar"
+                nfcOff -> "NFC ist ausgeschaltet"
+                else -> "NFC-Tag auflegen"
+            },
+            color = Color.White,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = when {
+                !nfcReady -> "Dieses Gerät hat keine NFC-Hardware. Du kannst die ID " +
+                    "manuell eingeben oder in den Einstellungen die Kamera wählen."
+                nfcOff -> "Bitte NFC in den Android-Einstellungen einschalten. " +
+                    "Danach den Tag an die Rückseite des Geräts halten."
+                else -> "Halte den Tag an die NFC-Stelle des Geräts. Die Spule " +
+                    "öffnet sich wie bei einem Scan."
+            },
+            color = Color.White.copy(alpha = 0.78f),
+            style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

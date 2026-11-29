@@ -171,6 +171,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_DATA_QUALITY, value).apply()
         }
 
+    /** Erfassung der Spool-ID: Kamera, NFC oder beides. */
+    var scanMode: ScanMode
+        get() = ScanMode.fromStorage(prefs.getString(KEY_SCAN_MODE, null))
+        set(value) {
+            prefs.edit().putString(KEY_SCAN_MODE, value.storageValue).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
@@ -237,6 +244,7 @@ class SettingsStore(context: Context) {
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             showMultiSelect = showMultiSelect,
             showDataQuality = showDataQuality,
+            scanMode = scanMode.storageValue,
             spoolSort = spoolSort.storageValue,
             dryingReminder = dryingReminder,
             dryingIntervals = dryingIntervals,
@@ -269,6 +277,7 @@ class SettingsStore(context: Context) {
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         showMultiSelect = backup.showMultiSelect
         showDataQuality = backup.showDataQuality
+        scanMode = ScanMode.fromStorage(backup.scanMode)
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         dryingReminder = backup.dryingReminder
         dryingIntervals = backup.dryingIntervals
@@ -386,6 +395,7 @@ class SettingsStore(context: Context) {
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SHOW_MULTI_SELECT = "show_multi_select"
         const val KEY_SHOW_DATA_QUALITY = "show_data_quality"
+        const val KEY_SCAN_MODE = "scan_mode"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_DRYING_REMINDER = "drying_reminder"
         const val KEY_DRYING_INTERVALS = "drying_intervals"

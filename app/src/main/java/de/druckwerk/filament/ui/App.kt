@@ -219,6 +219,7 @@ fun App(
                             popUpTo("scan") { inclusive = true }
                         }
                     },
+                    scanMode = state.scanMode,
                 )
             }
 
@@ -483,6 +484,7 @@ fun App(
                     groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
                     showMultiSelect = state.showMultiSelect,
                     showDataQuality = state.showDataQuality,
+                    scanMode = state.scanMode,
                     readOnly = state.readOnly,
                     onBack = { navController.popBackStack() },
                     onDetailSwipeChange = vm::setDetailSwipe,
@@ -492,6 +494,7 @@ fun App(
                     onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
                     onShowMultiSelectChange = vm::setShowMultiSelect,
                     onShowDataQualityChange = vm::setShowDataQuality,
+                    onScanModeChange = vm::setScanMode,
                 )
             }
 

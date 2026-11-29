@@ -8,6 +8,7 @@ import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
+import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
@@ -54,6 +55,8 @@ data class UiState(
     val showMultiSelect: Boolean = true,
     /** Einstieg „Daten prüfen“ anbieten. */
     val showDataQuality: Boolean = true,
+    /** Erfassung der Spool-ID: Kamera, NFC oder beides. */
+    val scanMode: ScanMode = ScanMode.BOTH,
     /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
     val dryingReminder: Boolean = true,
     /** Intervalle in Tagen je Materialfamilie. */
@@ -130,6 +133,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
             showMultiSelect = settings.showMultiSelect,
             showDataQuality = settings.showDataQuality,
+            scanMode = settings.scanMode,
             dryingReminder = settings.dryingReminder,
             dryingIntervals = settings.dryingIntervals,
             spoolSort = settings.spoolSort,
@@ -161,6 +165,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
         showMultiSelect = settings.showMultiSelect,
         showDataQuality = settings.showDataQuality,
+        scanMode = settings.scanMode,
         dryingReminder = settings.dryingReminder,
         dryingIntervals = settings.dryingIntervals,
         spoolSort = settings.spoolSort,
@@ -223,6 +228,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowDataQuality(show: Boolean) {
         settings.showDataQuality = show
         _state.update { it.copy(showDataQuality = show) }
+    }
+
+    /** Erfassungsart der Spool-ID ändern (Kamera, NFC oder beides). */
+    fun setScanMode(mode: ScanMode) {
+        settings.scanMode = mode
+        _state.update { it.copy(scanMode = mode) }
     }
 
     /** Trocknungs-Erinnerung ein- oder ausschalten. */

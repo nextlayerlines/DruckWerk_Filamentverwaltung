@@ -17,16 +17,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.ScanMode
 
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
@@ -42,6 +48,7 @@ fun FeatureSettingsScreen(
     groupSameSpoolsReadOnly: Boolean,
     showMultiSelect: Boolean,
     showDataQuality: Boolean,
+    scanMode: ScanMode = ScanMode.BOTH,
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onDetailSwipeChange: (Boolean) -> Unit,
@@ -51,7 +58,10 @@ fun FeatureSettingsScreen(
     onGroupSameSpoolsReadOnlyChange: (Boolean) -> Unit,
     onShowMultiSelectChange: (Boolean) -> Unit,
     onShowDataQualityChange: (Boolean) -> Unit,
+    onScanModeChange: (ScanMode) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val nfcReady = remember(context) { nfcSupported(context) }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -148,6 +158,34 @@ fun FeatureSettingsScreen(
                 }
             }
 
+            if (!readOnly) {
+                item {
+                    FeatureChoiceCard(
+                        title = "Spool-ID erfassen",
+                        description = "Kamera-Scanner, NFC-Tag oder beides. NFC-Tags werden " +
+                            "im Scan-Bildschirm gelesen und in den Spulendetails beschrieben.",
+                        note = if (nfcReady) null else {
+                            "Dieses Gerät hat kein NFC. Die Auswahl bleibt gespeichert, " +
+                                "wirkt sich hier aber nicht aus."
+                        },
+                    ) {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            ScanMode.entries.forEachIndexed { index, mode ->
+                                SegmentedButton(
+                                    selected = scanMode == mode,
+                                    onClick = { onScanModeChange(mode) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = ScanMode.entries.size,
+                                    ),
+                                    label = { Text(mode.label()) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 FeatureToggleCard(
                     title = "Gleiche Spulen in Nur-Lese-Tabellen",
@@ -161,6 +199,49 @@ fun FeatureSettingsScreen(
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
+}
+
+@Composable
+private fun FeatureChoiceCard(
+    title: String,
+    description: String,
+    note: String? = null,
+    content: @Composable () -> Unit,
+) {
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(12.dp))
+            content()
+            if (note != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun ScanMode.label(): String = when (this) {
+    ScanMode.CAMERA -> "Kamera"
+    ScanMode.NFC -> "NFC"
+    ScanMode.BOTH -> "Beides"
 }
 
 @Composable
