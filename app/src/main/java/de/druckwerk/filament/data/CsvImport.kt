@@ -493,17 +493,7 @@ object CsvImport {
             .replace("³", "3")
             .filter { it.isLetterOrDigit() }
 
-    private fun normalizePrice(raw: String): String {
-        val cleaned = raw.replace("€", "")
-            .replace("EUR", "", ignoreCase = true)
-            .replace(" ", "")
-            .trim()
-        return if (cleaned.contains('.') && !cleaned.contains(',')) {
-            cleaned.replace('.', ',')
-        } else {
-            cleaned
-        }
-    }
+    private fun normalizePrice(raw: String): String = normalizePriceText(raw)
 
     private fun detectDelimiter(text: String): Char {
         val sample = text.take(4000)

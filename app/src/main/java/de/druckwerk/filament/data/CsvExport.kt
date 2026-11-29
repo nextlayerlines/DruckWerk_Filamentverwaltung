@@ -83,7 +83,7 @@ object CsvExport {
                 spool.compartment,
                 spool.printer,
                 spool.printerSlot,
-                formatDecimal(spool.price),
+                normalizePriceText(spool.price),
                 spool.source,
                 spool.note,
                 spool.createdAt,

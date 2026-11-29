@@ -126,7 +126,7 @@ bleibt am besten leer (automatische Erkennung).
 | AA | `Fach` | `compartment` | |
 | AB | `Drucker` | `printer` | optional, z. B. `P1S` |
 | AC | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
-| AD | `Preis` | `price` | Text |
+| AD | `Preis` | `price` | Text, z. B. `7,04`; als Datum gespeicherte Werte werden zurückgelesen |
 | AE | `Bezugsquelle` | `source` | |
 | AF | `Notizen` | `note` | |
 | AG | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
@@ -251,6 +251,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.7.0 | Preisspalte wird als Text geführt; aus „7.04“ entstandene Datumswerte werden beim Vorbereiten wieder zu „7,04“ repariert |
 | 1.6.0 | Geschwindigkeiten wie Temperaturen: `normal MIN/MAX` und `schnell MIN/MAX` ersetzen die Einzelspalte `Geschwindigkeit normal`; alte Werte werden als MIN und MAX übernommen |
 | 1.5.1 | Fehler beim Vorbereiten behoben, wenn das Blatt für die 31. Spalte zu schmal war; abgebrochene Vorbereitung mit bloßem Titel wird neu aufgebaut |
 | 1.5.0 | Spaltenreihenfolge gestrafft: `Drucker`/`Slot` hinter `Fach`, neue Spalte `Angelegt am` vor `Getrocknet am`; Kopfzeilen und Breiten einheitlich |

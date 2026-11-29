@@ -70,6 +70,7 @@ import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.normalizeDateInput
+import de.druckwerk.filament.data.normalizePriceText
 import de.druckwerk.filament.data.parseIsoDate
 import de.druckwerk.filament.scan.SpoolIdParser
 import java.time.Instant
@@ -1440,7 +1441,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var location by mutableStateOf(existing?.location.orEmpty())
     var shelf by mutableStateOf(existing?.shelf.orEmpty())
     var compartment by mutableStateOf(existing?.compartment.orEmpty())
-    var price by mutableStateOf(existing?.price.orEmpty())
+    var price by mutableStateOf(normalizePriceText(existing?.price.orEmpty()))
     var source by mutableStateOf(existing?.source.orEmpty())
     var note by mutableStateOf(existing?.note.orEmpty())
     var printer by mutableStateOf(existing?.printer.orEmpty())

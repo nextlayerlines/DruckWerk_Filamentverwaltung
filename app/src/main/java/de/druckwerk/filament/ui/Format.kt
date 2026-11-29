@@ -2,6 +2,7 @@ package de.druckwerk.filament.ui
 
 import androidx.compose.ui.graphics.Color
 import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.dateLikePrice
 import java.util.Locale
 
 fun parseHexColor(hex: String): Color? {
@@ -120,10 +121,17 @@ fun formatPrice(raw: String): String {
 
 /**
  * Liest einen Preis als Zahl. Nimmt deutsche und englische Schreibweise,
- * Tausenderpunkte sowie ein angehängtes Eurozeichen entgegen.
+ * Tausenderpunkte sowie ein angehängtes Eurozeichen entgegen. Wurde ein Preis
+ * ohne Komma (z. B. „7.04“) von Google Sheets als Datum gespeichert, wird der
+ * Tag als Vorkomma- und der Monat als Nachkommateil gelesen (7. April → 7,04).
  */
 fun priceValue(raw: String): Double? {
-    val cleaned = raw.trim()
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return null
+
+    dateLikePrice(trimmed)?.let { return it.value }
+
+    val cleaned = trimmed
         .replace("€", "")
         .replace("EUR", "", ignoreCase = true)
         .replace(" ", "")

@@ -53,6 +53,24 @@ class CsvImportTest {
     }
 
     @Test
+    fun `repariert als Datum gespeicherte Preise`() {
+        val text = listOf(
+            "Spool ID #;Material;Hersteller;Farbe;Spule (g);Messwert (g);Preis",
+            "ID0010;PLA;Test;Schwarz;200;1000;07.04.2026",
+            "ID0011;PLA;Test;Weiß;200;1000;2026-11-12",
+            "ID0012;PLA;Test;Blau;200;1000;Tue Apr 07 2026 00:00:00 GMT+0200 (CEST)",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parse(text)
+
+        assertNull(result.error)
+        assertEquals(3, result.rows.size)
+        assertEquals("7,04", result.rows[0].fields["price"])
+        assertEquals("12,11", result.rows[1].fields["price"])
+        assertEquals("7,04", result.rows[2].fields["price"])
+    }
+
+    @Test
     fun `liest neue eindeutige Temperaturspalten`() {
         val text = listOf(
             "Spool ID #;Material;Hersteller;Farbe;Farbe HEX;Düse MIN (°C);Düse MAX (°C);" +

@@ -65,6 +65,18 @@ class FormatTest {
     }
 
     @Test
+    fun `als Datum gespeicherte Preise werden zurueckgelesen`() {
+        // „7.04“ wurde von Sheets als 7. April gespeichert.
+        assertEquals("7,04 €", formatPrice("Tue Apr 07 2026 00:00:00 GMT+0200 (CEST)"))
+        assertEquals("7,04 €", formatPrice("2026-04-07"))
+        assertEquals("7,04 €", formatPrice("07.04.2026"))
+        assertEquals("7,04 €", formatPrice("4/7/2026"))
+        // „12.11“ wurde zum 12. November.
+        assertEquals("12,11 €", formatPrice("2026-11-12"))
+        assertEquals("12,11 €", formatPrice("12.11.2026"))
+    }
+
+    @Test
     fun `Geschwindigkeit mit Einheit`() {
         assertEquals("50 mm/s", formatSpeed(50))
         assertEquals("–", formatSpeed(null))

@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.6.0';
+const BACKEND_VERSION = '1.7.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -268,13 +268,14 @@ function prepare_() {
   // Gibt es bereits ein Datenblatt, nur ergänzen und die Leseansicht anlegen.
   if (existing) {
     const migration = ensureFastColumns_(existing);
+    const priceFixed = normalizePriceColumn_(existing);
     const view = ensureViewSheet_(ss, existing);
     hideDataSheet_(existing);
     if (view.created) view.sheet.activate();
     return {
       ok: true,
       prepared: false,
-      migrated: migration.migrated,
+      migrated: migration.migrated || priceFixed,
       viewCreated: view.created,
       viewAdopted: viewAdopted,
       restMetersVariant: PropertiesService.getScriptProperties()
@@ -1121,7 +1122,7 @@ function rowToSpool_(row, c) {
     location: str_(row[c.location]),
     shelf: str_(row[c.shelf]),
     compartment: str_(row[c.compartment]),
-    price: str_(row[c.price]),
+    price: priceStr_(row[c.price]),
     source: str_(row[c.source]),
     note: str_(row[c.note]),
     printer: c.printer >= 0 ? str_(row[c.printer]) : '',
@@ -1187,8 +1188,13 @@ function update_(sheet, req) {
     if (col === undefined || col < 0) return;
 
     const raw = fields[key];
-    let value;
 
+    if (key === 'price') {
+      writePriceCell_(sheet.getRange(found.row, col + 1), raw);
+      return;
+    }
+
+    let value;
     if (intKeys.indexOf(key) >= 0) {
       value = intOrEmpty_(raw);
     } else if (numKeys.indexOf(key) >= 0) {
@@ -1234,7 +1240,7 @@ function create_(sheet, req) {
 
   const textKeys = [
     'material', 'manufacturer', 'articleNumber', 'color', 'colorHex',
-    'location', 'shelf', 'compartment', 'price', 'source', 'note',
+    'location', 'shelf', 'compartment', 'source', 'note',
     'printer', 'printerSlot', 'createdAt', 'lastDried',
   ];
   const intKeys = [
@@ -1268,6 +1274,11 @@ function create_(sheet, req) {
 
   const targetRow = sheet.getLastRow() + 1;
   sheet.getRange(targetRow, 1, 1, width).setValues([row]);
+
+  // Preis separat als Text schreiben, damit „7.04“ nicht zum Datum wird.
+  if (fields.price !== undefined && meta.cols.price >= 0) {
+    writePriceCell_(sheet.getRange(targetRow, meta.cols.price + 1), fields.price);
+  }
 
   // Rest (g) als einfache Differenz, damit sie auch beim direkten
   // Bearbeiten im Sheet korrekt weiterrechnet.
@@ -1338,6 +1349,75 @@ function norm_(value) {
 
 function str_(value) {
   return value == null ? '' : String(value).trim();
+}
+
+function pad2_(value) {
+  return (value < 10 ? '0' : '') + value;
+}
+
+/**
+ * Preis als Text. Wurde ein Preis ohne Komma (z. B. „7.04“) von Sheets als
+ * Datum gespeichert, wird daraus wieder der Preis (7. April → „7,04“).
+ */
+function priceStr_(value) {
+  if (value == null || value === '') return '';
+  if (Object.prototype.toString.call(value) === '[object Date]') {
+    return value.getDate() + ',' + pad2_(value.getMonth() + 1);
+  }
+  return str_(value);
+}
+
+/** Schreibt einen Preis als Text, damit Sheets ihn nicht als Datum liest. */
+function writePriceCell_(cell, raw) {
+  let text = raw == null ? '' : String(raw).trim();
+  if (/^\d+\.\d+$/.test(text)) text = text.replace('.', ',');
+  cell.setNumberFormat('@');
+  cell.setValue(text);
+}
+
+/**
+ * Repariert die Preisspalte: Datumswerte (aus „7.04“ entstanden) werden zu
+ * „7,04“, Zahlen zu Text. Die Spalte wird dauerhaft als Text formatiert.
+ */
+function normalizePriceColumn_(sheet) {
+  const meta = columnsFor_(sheet);
+  const col = meta.cols.price;
+  if (col < 0) return false;
+
+  const lastRow = sheet.getLastRow();
+  const maxRows = sheet.getMaxRows();
+  let changed = 0;
+
+  if (lastRow > meta.headerRow) {
+    const range = sheet.getRange(
+      meta.headerRow + 1, col + 1, lastRow - meta.headerRow, 1
+    );
+    const values = range.getValues();
+    values.forEach(function (row, index) {
+      const value = row[0];
+      let text = null;
+      if (Object.prototype.toString.call(value) === '[object Date]') {
+        text = value.getDate() + ',' + pad2_(value.getMonth() + 1);
+      } else if (typeof value === 'number' && isFinite(value)) {
+        text = String(value).replace('.', ',');
+      }
+      if (text !== null) {
+        sheet.getRange(meta.headerRow + 1 + index, col + 1)
+          .setNumberFormat('@')
+          .setValue(text);
+        changed++;
+      }
+    });
+    range.setNumberFormat('@');
+  }
+
+  // Auch alle noch leeren Zeilen als Text vorbereiten.
+  const firstEmpty = Math.max(lastRow, meta.headerRow) + 1;
+  if (maxRows >= firstEmpty) {
+    sheet.getRange(firstEmpty, col + 1, maxRows - firstEmpty + 1, 1)
+      .setNumberFormat('@');
+  }
+  return changed > 0;
 }
 
 function intOrNull_(value) {
