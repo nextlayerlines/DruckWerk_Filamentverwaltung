@@ -37,6 +37,7 @@ fun LocationDialog(
     knownLocations: List<String>,
     knownShelves: List<String> = emptyList(),
     knownCompartments: List<String> = emptyList(),
+    title: String = "Lagerort bearbeiten",
     onDismiss: () -> Unit,
     onSave: (location: String, shelf: String, compartment: String) -> Unit,
 ) {
@@ -59,7 +60,7 @@ fun LocationDialog(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "Lagerort bearbeiten",
+                    text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -126,6 +127,7 @@ fun SettingsScreen(
     onBackup: () -> Unit = {},
     onDrying: () -> Unit = {},
     onPrinters: () -> Unit = {},
+    onDataQuality: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -168,6 +170,7 @@ fun SettingsScreen(
             "$count ${if (count == 1) "Spule" else "Spulen"} eingelegt"
         }
     }
+    val qualitySummary = remember(state.spools) { dataQualitySummary(state.spools) }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -244,6 +247,15 @@ fun SettingsScreen(
                     title = "Funktionen",
                     subtitle = featuresSummary,
                     onClick = onFeatures,
+                )
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.CheckCircle,
+                    title = "Daten prüfen",
+                    subtitle = qualitySummary,
+                    onClick = onDataQuality,
                 )
             }
 

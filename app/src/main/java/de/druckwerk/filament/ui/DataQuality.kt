@@ -1,0 +1,94 @@
+package de.druckwerk.filament.ui
+
+import de.druckwerk.filament.data.Spool
+import de.druckwerk.filament.data.normalizeDateInput
+
+/** Art eines Datenqualitäts-Hinweises. Die Reihenfolge bestimmt die Anzeige. */
+enum class DataIssueType(val label: String) {
+    MISSING_PRICE("Kein Preis"),
+    INVALID_PRICE("Preis unlesbar"),
+    SUSPICIOUS_PRICE("Preis auffällig"),
+    MISSING_DENSITY("Keine Dichte"),
+    MISSING_FILL_WEIGHT("Kein Füllgewicht"),
+    MISSING_MATERIAL("Kein Material"),
+    MISSING_MANUFACTURER("Kein Hersteller"),
+    MISSING_COLOR("Farbe unvollständig"),
+    MISSING_SPOOL_WEIGHT("Kein Leergewicht"),
+    MISSING_MEASURED_WEIGHT("Kein Messwert"),
+    INVALID_CREATED("Anlagedatum ungültig"),
+    INVALID_DRYING("Trocknungsdatum ungültig"),
+    IMPLAUSIBLE_WEIGHT("Gewicht unplausibel"),
+}
+
+/** Alle Hinweise zu einer Spule. */
+data class SpoolIssues(
+    val spool: Spool,
+    val issues: List<DataIssueType>,
+)
+
+/** Höchster Preis, der noch als plausibel gilt (alles darüber wird nur markiert). */
+private const val SUSPICIOUS_PRICE_LIMIT = 500.0
+
+/**
+ * Prüft den Bestand auf fehlende, unlesbare oder unplausible Angaben. Die
+ * Prüfung ist bewusst nur ein Hinweis: Nichts wird automatisch geändert.
+ */
+fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spool ->
+    val issues = buildList {
+        if (spool.material.isBlank()) add(DataIssueType.MISSING_MATERIAL)
+        if (spool.manufacturer.isBlank()) add(DataIssueType.MISSING_MANUFACTURER)
+        if (spool.color.isBlank() || spool.colorHex.isBlank()) {
+            add(DataIssueType.MISSING_COLOR)
+        }
+
+        val price = spool.price.trim()
+        if (price.isEmpty()) {
+            add(DataIssueType.MISSING_PRICE)
+        } else {
+            val value = priceValue(price)
+            when {
+                value == null -> add(DataIssueType.INVALID_PRICE)
+                value <= 0.0 || value > SUSPICIOUS_PRICE_LIMIT ->
+                    add(DataIssueType.SUSPICIOUS_PRICE)
+            }
+        }
+
+        if (spool.density == null || spool.density <= 0.0) add(DataIssueType.MISSING_DENSITY)
+        if (spool.fillWeight == null || spool.fillWeight <= 0) {
+            add(DataIssueType.MISSING_FILL_WEIGHT)
+        }
+        if (spool.spoolWeight == null) add(DataIssueType.MISSING_SPOOL_WEIGHT)
+        if (spool.measuredWeight == null) add(DataIssueType.MISSING_MEASURED_WEIGHT)
+
+        if (spool.createdAt.isNotBlank() && normalizeDateInput(spool.createdAt) == null) {
+            add(DataIssueType.INVALID_CREATED)
+        }
+        if (spool.lastDried.isNotBlank() && normalizeDateInput(spool.lastDried) == null) {
+            add(DataIssueType.INVALID_DRYING)
+        }
+
+        val measured = spool.measuredWeight
+        val empty = spool.spoolWeight
+        val negativeRest = (spool.remaining ?: 0) < 0
+        val belowEmpty = measured != null && empty != null && measured < empty
+        if (negativeRest || belowEmpty) add(DataIssueType.IMPLAUSIBLE_WEIGHT)
+    }
+    if (issues.isEmpty()) null else SpoolIssues(spool, issues)
+}.sortedWith(
+    compareByDescending<SpoolIssues> { it.issues.size }
+        .thenBy { it.spool.id },
+)
+
+/** Anzahl der Spulen je Hinweisart. */
+fun dataIssueCounts(rows: List<SpoolIssues>): Map<DataIssueType, Int> =
+    rows.flatMap { it.issues }.groupingBy { it }.eachCount()
+
+/** Kurztext für die Einstellungen. */
+fun dataQualitySummary(spools: List<Spool>): String {
+    val rows = dataIssues(spools)
+    if (rows.isEmpty()) return "Keine Auffälligkeiten"
+    val hints = rows.sumOf { it.issues.size }
+    val spoolsLabel = if (rows.size == 1) "Spule" else "Spulen"
+    val hintsLabel = if (hints == 1) "Hinweis" else "Hinweise"
+    return "${rows.size} $spoolsLabel · $hints $hintsLabel"
+}

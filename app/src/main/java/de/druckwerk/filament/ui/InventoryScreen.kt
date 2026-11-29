@@ -30,12 +30,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
@@ -43,9 +46,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -78,6 +84,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.UiState
+import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingDue
@@ -98,6 +105,9 @@ fun InventoryScreen(
     onSaveWeight: (String, String, String, String, String, String) -> Unit =
         { _, _, _, _, _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
+    onBulkLocation: (Set<String>, String, String, String) -> Unit = { _, _, _, _ -> },
+    onBulkDried: (Set<String>) -> Unit = {},
+    onBulkDelete: (Set<String>) -> Unit = {},
     startInGrid: Boolean = false,
     readOnly: Boolean = false,
     showShoppingList: Boolean = true,
@@ -113,6 +123,10 @@ fun InventoryScreen(
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var sameGroup by remember { mutableStateOf<List<Spool>?>(null) }
+    var selectionMode by remember { mutableStateOf(false) }
+    var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBulkLocation by remember { mutableStateOf(false) }
+    var showBulkDelete by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
     val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
@@ -195,6 +209,30 @@ fun InventoryScreen(
     val stats = remember(state.spools, lowThreshold) {
         inventoryStats(state.spools, lowThreshold)
     }
+    val filteredIds = remember(filtered) { filtered.map { it.id }.toSet() }
+    val allFilteredSelected = filteredIds.isNotEmpty() && selectedIds.containsAll(filteredIds)
+
+    fun clearSelection() {
+        selectionMode = false
+        selectedIds = emptySet()
+    }
+
+    fun shareSelection() {
+        val selected = state.spools.filter { it.id in selectedIds }
+        if (selected.isEmpty()) return
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_SUBJECT, "Filament-Auswahl")
+            putExtra(Intent.EXTRA_TEXT, CsvExport.build(selected))
+        }
+        context.startActivity(Intent.createChooser(send, "Auswahl teilen"))
+    }
+
+    // Beim Tabellenwechsel und beim Filtern keine unsichtbaren Spulen behalten.
+    LaunchedEffect(state.activeProfileId) { clearSelection() }
+    LaunchedEffect(filteredIds) {
+        if (selectionMode) selectedIds = selectedIds.intersect(filteredIds)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -264,6 +302,7 @@ fun InventoryScreen(
                             if (next) {
                                 lowOnly = false
                                 dryingOnly = false
+                                clearSelection()
                             }
                         },
                     ) {
@@ -424,74 +463,189 @@ fun InventoryScreen(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (showShoppingList && lowActive && openShopping.isNotEmpty()) {
-                    OutlinedIconButton(
+                if (selectionMode) {
+                    Text(
+                        text = if (selectedIds.isEmpty()) {
+                            "Spulen auswählen"
+                        } else {
+                            "${selectedIds.size} ausgewählt"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
                         onClick = {
-                            val send = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    shoppingListText(openShopping, threshold = lowThreshold),
+                            selectedIds = if (allFilteredSelected) emptySet() else filteredIds
+                        },
+                        enabled = filteredIds.isNotEmpty(),
+                    ) {
+                        Text(if (allFilteredSelected) "Keine" else "Alle")
+                    }
+                    TextButton(onClick = { clearSelection() }) {
+                        Text("Fertig")
+                    }
+                } else {
+                    Text(
+                        text = "${filtered.size} Spule(n) · ${formatGrams(totalRemaining)} Rest",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (showShoppingList && lowActive && openShopping.isNotEmpty()) {
+                        OutlinedIconButton(
+                            onClick = {
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, "Einkaufsliste Filament")
+                                    putExtra(
+                                        Intent.EXTRA_TEXT,
+                                        shoppingListText(openShopping, threshold = lowThreshold),
+                                    )
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(send, "Einkaufsliste teilen"),
+                                )
+                            },
+                            colors = IconButtonDefaults.outlinedIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
+                            ),
+                        ) {
+                            Icon(
+                                Icons.Default.IosShare,
+                                contentDescription = "Einkaufsliste teilen",
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    if (readOnly) {
+                        Icon(
+                            Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Nur Lesen",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        if (!colorBoard) {
+                            OutlinedIconButton(
+                                onClick = {
+                                    selectionMode = true
+                                    selectedIds = emptySet()
+                                },
+                                colors = IconButtonDefaults.outlinedIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
+                                ),
+                            ) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = "Mehrfachauswahl",
+                                    modifier = Modifier.size(22.dp),
                                 )
                             }
-                            context.startActivity(
-                                Intent.createChooser(send, "Einkaufsliste teilen"),
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        OutlinedIconButton(
+                            onClick = onAdd,
+                            colors = IconButtonDefaults.outlinedIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            border = BorderStroke(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
+                            ),
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = "Neue Spule",
+                                modifier = Modifier.size(22.dp),
                             )
-                        },
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
-                        ),
-                    ) {
-                        Icon(
-                            Icons.Default.IosShare,
-                            contentDescription = "Einkaufsliste teilen",
-                            modifier = Modifier.size(22.dp),
-                        )
+                        }
                     }
-                    Spacer(Modifier.width(8.dp))
                 }
-                if (readOnly) {
-                    Icon(
-                        Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Nur Lesen",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    OutlinedIconButton(
-                        onClick = onAdd,
-                        colors = IconButtonDefaults.outlinedIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
-                        ),
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = "Neue Spule",
-                            modifier = Modifier.size(22.dp),
-                        )
+            }
+
+            if (selectionMode) {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 6.dp),
+                ) {
+                    item {
+                        OutlinedButton(
+                            onClick = { showBulkLocation = true },
+                            enabled = selectedIds.isNotEmpty(),
+                        ) {
+                            Icon(
+                                Icons.Default.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Ort")
+                        }
+                    }
+                    item {
+                        OutlinedButton(
+                            onClick = {
+                                onBulkDried(selectedIds)
+                                clearSelection()
+                            },
+                            enabled = selectedIds.isNotEmpty(),
+                        ) {
+                            Icon(
+                                Icons.Default.WaterDrop,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Getrocknet")
+                        }
+                    }
+                    item {
+                        OutlinedButton(
+                            onClick = { shareSelection() },
+                            enabled = selectedIds.isNotEmpty(),
+                        ) {
+                            Icon(
+                                Icons.Default.IosShare,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Teilen")
+                        }
+                    }
+                    item {
+                        OutlinedButton(
+                            onClick = { showBulkDelete = true },
+                            enabled = selectedIds.isNotEmpty(),
+                        ) {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Löschen")
+                        }
                     }
                 }
             }
@@ -633,16 +787,29 @@ fun InventoryScreen(
                         }
 
                         else -> items(grouped, key = { it.lead.id }) { group ->
+                            val groupIds = group.spools.map { it.id }.toSet()
+                            val selected = groupIds.all { it in selectedIds }
+                            val toggle = {
+                                selectedIds = if (selected) {
+                                    selectedIds - groupIds
+                                } else {
+                                    selectedIds + groupIds
+                                }
+                            }
                             SpoolCard(
                                 group = group,
                                 onClick = {
-                                    if (group.count > 1) {
+                                    if (selectionMode) {
+                                        toggle()
+                                    } else if (group.count > 1) {
                                         sameGroup = group.spools
                                     } else {
                                         onOpen(group.lead.id)
                                     }
                                 },
-                                onLongClick = if (readOnly || group.count > 1) {
+                                onLongClick = if (selectionMode) {
+                                    toggle
+                                } else if (readOnly || group.count > 1) {
                                     null
                                 } else {
                                     { weighId = group.lead.id }
@@ -651,6 +818,9 @@ fun InventoryScreen(
                                 dryingIntervals = dryingIntervals,
                                 showDrying = state.dryingReminder,
                                 showLocation = !readOnly,
+                                selectionMode = selectionMode,
+                                selected = selected,
+                                onToggleSelection = toggle,
                             )
                         }
                     }
@@ -705,6 +875,58 @@ fun InventoryScreen(
             },
         )
     }
+
+    if (showBulkLocation) {
+        val selectedSpools = state.spools.filter { it.id in selectedIds }
+        fun common(selector: (Spool) -> String): String =
+            selectedSpools.map(selector).distinct().singleOrNull().orEmpty()
+        LocationDialog(
+            location = common { it.location },
+            shelf = common { it.shelf },
+            compartment = common { it.compartment },
+            knownLocations = knownLocations,
+            knownShelves = knownShelves,
+            knownCompartments = knownCompartments,
+            title = "Lagerort für ${selectedIds.size} " +
+                (if (selectedIds.size == 1) "Spule" else "Spulen"),
+            onDismiss = { showBulkLocation = false },
+            onSave = { location, shelf, compartment ->
+                onBulkLocation(selectedIds, location, shelf, compartment)
+                showBulkLocation = false
+                clearSelection()
+            },
+        )
+    }
+
+    if (showBulkDelete) {
+        val count = selectedIds.size
+        AlertDialog(
+            onDismissRequest = { showBulkDelete = false },
+            title = {
+                Text("$count ${if (count == 1) "Spule" else "Spulen"} löschen?")
+            },
+            text = {
+                Text("Die ausgewählten Spulen werden aus der Tabelle entfernt.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val ids = selectedIds
+                        showBulkDelete = false
+                        onBulkDelete(ids)
+                        clearSelection()
+                    },
+                ) {
+                    Text("Löschen")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBulkDelete = false }) {
+                    Text("Abbrechen")
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -745,21 +967,44 @@ private fun SpoolCard(
     dryingIntervals: DryingIntervals = DryingIntervals(),
     showDrying: Boolean = true,
     showLocation: Boolean = true,
+    selectionMode: Boolean = false,
+    selected: Boolean = false,
+    onToggleSelection: (() -> Unit)? = null,
 ) {
     val spool = group.lead
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .glassSurface(shape = RoundedCornerShape(22.dp))
+            .glassSurface(
+                shape = RoundedCornerShape(22.dp),
+                tint = if (selected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+            )
             .combinedClickable(
-                onClickLabel = "Details öffnen",
-                onLongClickLabel = if (onLongClick != null) "Gewicht erfassen" else null,
-                onLongClick = onLongClick,
-                onClick = onClick,
+                onClickLabel = if (selectionMode) "Auswahl umschalten" else "Details öffnen",
+                onLongClickLabel = when {
+                    selectionMode -> "Auswahl umschalten"
+                    onLongClick != null -> "Gewicht erfassen"
+                    else -> null
+                },
+                onLongClick = if (selectionMode) onToggleSelection else onLongClick,
+                onClick = {
+                    if (selectionMode) onToggleSelection?.invoke() else onClick()
+                },
             )
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectionMode) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = { onToggleSelection?.invoke() },
+            )
+            Spacer(Modifier.width(4.dp))
+        }
         ColorSwatch(spool.colorHex)
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {

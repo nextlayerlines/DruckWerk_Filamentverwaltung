@@ -1,0 +1,80 @@
+package de.druckwerk.filament.ui
+
+import de.druckwerk.filament.data.Spool
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DataQualityTest {
+
+    private val complete = Spool(
+        id = "ID0001",
+        material = "PLA",
+        manufacturer = "Test",
+        color = "Schwarz",
+        colorHex = "#000000",
+        price = "19,99",
+        density = 1.24,
+        fillWeight = 1000,
+        spoolWeight = 200,
+        measuredWeight = 800,
+        createdAt = "2026-01-01",
+    )
+
+    @Test
+    fun `vollstaendige Spule hat keine Hinweise`() {
+        assertTrue(dataIssues(listOf(complete)).isEmpty())
+    }
+
+    @Test
+    fun `fehlende Angaben werden erkannt`() {
+        val issues = dataIssues(listOf(Spool(id = "ID0002"))).single().issues
+
+        assertTrue(issues.contains(DataIssueType.MISSING_PRICE))
+        assertTrue(issues.contains(DataIssueType.MISSING_DENSITY))
+        assertTrue(issues.contains(DataIssueType.MISSING_FILL_WEIGHT))
+        assertTrue(issues.contains(DataIssueType.MISSING_MATERIAL))
+        assertTrue(issues.contains(DataIssueType.MISSING_MANUFACTURER))
+        assertTrue(issues.contains(DataIssueType.MISSING_COLOR))
+        assertTrue(issues.contains(DataIssueType.MISSING_SPOOL_WEIGHT))
+        assertTrue(issues.contains(DataIssueType.MISSING_MEASURED_WEIGHT))
+        // Ein fehlendes Anlagedatum ist bei Altspulen erlaubt.
+        assertTrue(!issues.contains(DataIssueType.INVALID_CREATED))
+    }
+
+    @Test
+    fun `unlesbarer und auffaelliger Preis werden getrennt gemeldet`() {
+        val unreadable = dataIssues(listOf(complete.copy(price = "k. A."))).single().issues
+        assertTrue(unreadable.contains(DataIssueType.INVALID_PRICE))
+
+        val suspicious = dataIssues(listOf(complete.copy(price = "700"))).single().issues
+        assertTrue(suspicious.contains(DataIssueType.SUSPICIOUS_PRICE))
+    }
+
+    @Test
+    fun `ungueltige Daten und unplausibles Gewicht werden erkannt`() {
+        val issues = dataIssues(
+            listOf(
+                complete.copy(
+                    createdAt = "32.13.2026",
+                    lastDried = "morgen",
+                    spoolWeight = 200,
+                    measuredWeight = 100,
+                ),
+            ),
+        ).single().issues
+
+        assertTrue(issues.contains(DataIssueType.INVALID_CREATED))
+        assertTrue(issues.contains(DataIssueType.INVALID_DRYING))
+        assertTrue(issues.contains(DataIssueType.IMPLAUSIBLE_WEIGHT))
+    }
+
+    @Test
+    fun `Zusammenfassung nennt Anzahl und Hinweise`() {
+        assertEquals("Keine Auffälligkeiten", dataQualitySummary(emptyList()))
+        assertEquals(
+            "1 Spule · 1 Hinweis",
+            dataQualitySummary(listOf(complete.copy(price = ""))),
+        )
+    }
+}

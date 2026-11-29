@@ -38,6 +38,7 @@ import de.druckwerk.filament.InventoryViewModel
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
+import java.time.LocalDate
 
 @Composable
 fun App(
@@ -149,6 +150,20 @@ fun App(
                         )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
+                    onBulkLocation = { ids, location, shelf, compartment ->
+                        vm.updateSpools(
+                            ids,
+                            mapOf(
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
+                        )
+                    },
+                    onBulkDried = { ids ->
+                        vm.updateSpools(ids, mapOf("lastDried" to LocalDate.now().toString()))
+                    },
+                    onBulkDelete = { ids -> vm.deleteSpools(ids) },
                     startInGrid = state.startView == StartView.GRID,
                     readOnly = state.readOnly,
                     showShoppingList = state.showShoppingList,
@@ -400,6 +415,7 @@ fun App(
                     onBackup = { navController.navigate("settings/backup") },
                     onDrying = { navController.navigate("settings/drying") },
                     onPrinters = { navController.navigate("settings/printers") },
+                    onDataQuality = { navController.navigate("settings/data-quality") },
                 )
             }
 
@@ -488,6 +504,14 @@ fun App(
 
             composable("settings/printers") {
                 PrinterOverviewScreen(
+                    spools = state.spools,
+                    onBack = { navController.popBackStack() },
+                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                )
+            }
+
+            composable("settings/data-quality") {
+                DataQualityScreen(
                     spools = state.spools,
                     onBack = { navController.popBackStack() },
                     onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },

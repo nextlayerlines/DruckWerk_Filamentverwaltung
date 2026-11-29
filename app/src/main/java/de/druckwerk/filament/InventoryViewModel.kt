@@ -339,6 +339,50 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Ändert mehrere Spulen gleichzeitig (z. B. Lagerort oder Trocknungsdatum).
+     * Die Änderung erscheint sofort lokal; bei einem Serverfehler wird der
+     * Bestand neu geladen, damit keine halb aktualisierten Zeilen bleiben.
+     */
+    fun updateSpools(ids: Collection<String>, fields: Map<String, String>) {
+        if (blockIfReadOnly(settings.activeProfile)) return
+        val wanted = ids.map { it.uppercase() }.toSet()
+        if (wanted.isEmpty()) return
+        val before = _state.value.spools
+        _state.update { current ->
+            current.copy(
+                spools = current.spools.map { spool ->
+                    if (spool.id.uppercase() in wanted) spool.withFields(fields) else spool
+                },
+                saving = true,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            var failure: Throwable? = null
+            wanted.forEach { id ->
+                runCatching { repo.update(id, fields) }
+                    .onFailure { if (failure == null) failure = it }
+            }
+            val error = failure
+            if (error == null) {
+                val label = if (wanted.size == 1) "Spule" else "Spulen"
+                _state.update {
+                    it.copy(saving = false, message = "${wanted.size} $label aktualisiert")
+                }
+            } else {
+                val reloaded = runCatching { repo.list() }.getOrNull()
+                _state.update {
+                    it.copy(
+                        saving = false,
+                        spools = reloaded?.sortedForDisplay() ?: before,
+                        error = error.friendlyMessage(),
+                    )
+                }
+            }
+        }
+    }
+
     fun createSpool(id: String, fields: Map<String, String>, onCreated: (String) -> Unit) {
         if (blockIfReadOnly(settings.activeProfile)) return
         viewModelScope.launch {
@@ -457,6 +501,41 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure { e ->
                     _state.update { it.copy(spools = before, error = e.friendlyMessage()) }
                 }
+        }
+    }
+
+    /** Löscht mehrere Spulen nach einer Bestätigung im Mehrfachauswahl-Modus. */
+    fun deleteSpools(ids: Collection<String>) {
+        if (blockIfReadOnly(settings.activeProfile)) return
+        val wanted = ids.map { it.uppercase() }.toSet()
+        if (wanted.isEmpty()) return
+        val before = _state.value.spools
+        _state.update { current ->
+            current.copy(
+                spools = current.spools.filterNot { it.id.uppercase() in wanted },
+                pendingUndo = null,
+                error = null,
+            )
+        }
+        viewModelScope.launch {
+            var failure: Throwable? = null
+            wanted.forEach { id ->
+                runCatching { repo.delete(id) }
+                    .onFailure { if (failure == null) failure = it }
+            }
+            val error = failure
+            if (error == null) {
+                val label = if (wanted.size == 1) "Spule" else "Spulen"
+                _state.update { it.copy(message = "${wanted.size} $label gelöscht") }
+            } else {
+                val reloaded = runCatching { repo.list() }.getOrNull()
+                _state.update {
+                    it.copy(
+                        spools = reloaded?.sortedForDisplay() ?: before,
+                        error = error.friendlyMessage(),
+                    )
+                }
+            }
         }
     }
 
