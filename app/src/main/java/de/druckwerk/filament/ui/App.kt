@@ -21,7 +21,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +41,6 @@ import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 import java.time.LocalDate
-import kotlinx.coroutines.launch
 
 /** Ziel einer App-Verknüpfung oder eines NFC-Tags. */
 private enum class LaunchKind { NEW_SPOOL, SCAN, WEIGH }
@@ -77,7 +75,6 @@ fun App(
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
-    val scope = rememberCoroutineScope()
 
     val hasInitialLaunch = initialAction != null || initialNfcId != null
     // Nur schreibbare, eingerichtete Tabellen kommen für Anlegen, Scannen und
@@ -102,6 +99,7 @@ fun App(
     val startedInAction = hasInitialLaunch
 
     var tableRequest by remember { mutableStateOf<LaunchRequest?>(null) }
+    var showNoWritableTable by remember { mutableStateOf(false) }
 
     fun navigateTo(request: LaunchRequest) {
         when (request.kind) {
@@ -122,9 +120,7 @@ fun App(
     fun startLaunch(request: LaunchRequest) {
         val writable = state.profiles.filter { !it.readOnly && it.ready }
         when {
-            writable.isEmpty() -> scope.launch {
-                snackbar.showSnackbar("Keine schreibbare Tabelle eingerichtet.")
-            }
+            writable.isEmpty() -> showNoWritableTable = true
             writable.size == 1 -> {
                 val target = writable.first()
                 if (target.id != state.activeProfileId) vm.selectProfile(target.id)
@@ -638,6 +634,18 @@ fun App(
                     navigateTo(request)
                 },
                 isProfileEnabled = { true },
+            )
+        }
+
+        if (showNoWritableTable) {
+            NoWritableTableDialog(
+                onDismiss = { showNoWritableTable = false },
+                onOpenTables = {
+                    showNoWritableTable = false
+                    navController.navigate("settings/tables") {
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 
