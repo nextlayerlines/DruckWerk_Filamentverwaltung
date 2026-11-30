@@ -127,7 +127,12 @@ fun EditSpoolScreen(
     val knownPrinters = remember(spools) { knownValues(spools) { it.printer } }
     val knownSlots = remember(spools) { knownValues(spools) { it.printerSlot } }
     // Beim Anlegen lässt sich die Zieltabelle direkt in der Kopfzeile wechseln.
-    val canSwitchTable = isNew && profiles.count { it.endpoint.isNotBlank() } > 1
+    // Nur schreibbare, eingerichtete Tabellen sind als Ziel sinnvoll; Nur-Lese-
+    // Tabellen würden das Speichern nur blockieren.
+    val writableProfiles = remember(profiles) {
+        profiles.filter { !it.readOnly && it.ready }
+    }
+    val canSwitchTable = isNew && writableProfiles.size > 1
 
     // Beim Anlegen: Füllgewicht aus vorhandenen Spulen des gleichen Herstellers
     // vorschlagen (z. B. JAYO → 1100 g), solange der Nutzer nichts eingetragen hat.
@@ -443,15 +448,15 @@ fun EditSpoolScreen(
         )
     }
 
-    // Gleicher Tabellenwechsel wie in der Übersicht: Auswahl per Dialog.
+    // Gleicher Tabellenwechsel wie in der Übersicht: Auswahl per Dialog,
+    // aber nur schreibbare Tabellen als Ziel.
     if (showTablePicker) {
         TablePickerDialog(
-            profiles = profiles,
+            profiles = writableProfiles,
             activeProfileId = activeProfileId.orEmpty(),
             onDismiss = { showTablePicker = false },
             onSelect = onSelectTable,
             enabled = !busy,
-            showUnconfiguredHint = true,
         )
     }
 
