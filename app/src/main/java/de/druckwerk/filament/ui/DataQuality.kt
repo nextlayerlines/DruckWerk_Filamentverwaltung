@@ -12,6 +12,7 @@ enum class DataIssueType(val label: String) {
     INVALID_FILL_WEIGHT("Füllgewicht unplausibel"),
     MISSING_NOZZLE_TEMP("Keine Düsentemperatur"),
     MISSING_BED_TEMP("Keine Betttemperatur"),
+    MISSING_FIRST_LAYER_TEMP("Keine Temperatur erste Schicht"),
     MISSING_PRINT_SPEED("Keine Normaldruck-Geschwindigkeit"),
     MISSING_MATERIAL("Kein Material"),
     MISSING_MANUFACTURER("Kein Hersteller"),
@@ -36,8 +37,12 @@ private const val SUSPICIOUS_PRICE_LIMIT = 500.0
 /**
  * Prüft den Bestand auf fehlende, unlesbare oder unplausible Angaben. Die
  * Prüfung ist bewusst nur ein Hinweis: Nichts wird automatisch geändert.
+ * Mit [hidden] lassen sich einzelne Meldungsarten ausblenden.
  */
-fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spool ->
+fun dataIssues(
+    spools: List<Spool>,
+    hidden: Set<String> = emptySet(),
+): List<SpoolIssues> = spools.mapNotNull { spool ->
     val issues = buildList {
         if (spool.material.isBlank()) add(DataIssueType.MISSING_MATERIAL)
         if (spool.manufacturer.isBlank()) add(DataIssueType.MISSING_MANUFACTURER)
@@ -71,6 +76,9 @@ fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spo
         if (spool.bedMin == null || spool.bedMax == null) {
             add(DataIssueType.MISSING_BED_TEMP)
         }
+        if (spool.firstLayerTemp == null) {
+            add(DataIssueType.MISSING_FIRST_LAYER_TEMP)
+        }
         if (spool.printSpeedMin == null || spool.printSpeedMax == null ||
             spool.firstLayerSpeed == null
         ) {
@@ -102,7 +110,8 @@ fun dataIssues(spools: List<Spool>): List<SpoolIssues> = spools.mapNotNull { spo
             add(DataIssueType.OVER_FILL_WEIGHT)
         }
     }
-    if (issues.isEmpty()) null else SpoolIssues(spool, issues)
+    val visibleIssues = issues.filterNot { it.name in hidden }
+    if (visibleIssues.isEmpty()) null else SpoolIssues(spool, visibleIssues)
 }.sortedWith(
     compareByDescending<SpoolIssues> { it.issues.size }
         .thenBy { it.spool.id },
@@ -113,8 +122,11 @@ fun dataIssueCounts(rows: List<SpoolIssues>): Map<DataIssueType, Int> =
     rows.flatMap { it.issues }.groupingBy { it }.eachCount()
 
 /** Kurztext für die Einstellungen. */
-fun dataQualitySummary(spools: List<Spool>): String {
-    val rows = dataIssues(spools)
+fun dataQualitySummary(
+    spools: List<Spool>,
+    hidden: Set<String> = emptySet(),
+): String {
+    val rows = dataIssues(spools, hidden)
     if (rows.isEmpty()) return "Keine Auffälligkeiten"
     val hints = rows.sumOf { it.issues.size }
     val spoolsLabel = if (rows.size == 1) "Spule" else "Spulen"

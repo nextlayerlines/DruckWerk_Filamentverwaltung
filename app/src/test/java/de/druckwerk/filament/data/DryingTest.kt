@@ -82,4 +82,22 @@ class DryingTest {
         assertFalse(spool.dryingDue(today, DryingIntervals(petg = 90)))
         assertTrue(spool.dryingDue(today, DryingIntervals(petg = 30)))
     }
+
+    @Test
+    fun `Trocknungsempfehlung richtet sich nach dem Material`() {
+        assertEquals(DryingRecommendation(45, 4.0), dryingRecommendation("PLA"))
+        assertEquals(DryingRecommendation(65, 4.0), dryingRecommendation("PETG"))
+        assertEquals(DryingRecommendation(50, 4.0), dryingRecommendation("TPU"))
+        assertEquals(DryingRecommendation(80, 6.0), dryingRecommendation("PC"))
+        assertEquals(DryingRecommendation(80, 8.0), dryingRecommendation("PA-CF"))
+        assertEquals(DryingRecommendation(50, 4.0), dryingRecommendation("Unbekannt"))
+        assertEquals(DryingRecommendation(45, 4.0), dryingRecommendation(" pla matt "))
+    }
+
+    @Test
+    fun `Dauer wird ohne unnoetige Nachkommastellen angezeigt`() {
+        assertEquals("4 h", formatDryingDuration(4.0))
+        assertEquals("6,5 h", formatDryingDuration(6.5))
+        assertEquals("–", formatDryingDuration(null))
+    }
 }

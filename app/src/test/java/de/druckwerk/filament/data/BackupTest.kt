@@ -35,6 +35,7 @@ class BackupTest {
             showShoppingList = false,
             groupSameSpoolsWrite = false,
             groupSameSpoolsReadOnly = false,
+            hiddenDataIssues = setOf("MISSING_PRICE", "MISSING_DENSITY"),
             spoolSort = SpoolSort.REMAINING.storageValue,
         )
         val raw = json.encodeToString(backup)

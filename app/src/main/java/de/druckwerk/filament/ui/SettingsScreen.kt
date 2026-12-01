@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Visibility
@@ -97,6 +98,7 @@ import de.druckwerk.filament.data.AppBackup
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.SheetInventoryRepository
+import de.druckwerk.filament.data.SecretGenerator
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.SpoolSort
 import de.druckwerk.filament.data.StartView
@@ -170,7 +172,9 @@ fun SettingsScreen(
             "$count ${if (count == 1) "Spule" else "Spulen"} eingelegt"
         }
     }
-    val qualitySummary = remember(state.spools) { dataQualitySummary(state.spools) }
+    val qualitySummary = remember(state.spools, state.hiddenDataIssues) {
+        dataQualitySummary(state.spools, state.hiddenDataIssues)
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -1086,6 +1090,14 @@ private fun TableDataSection(
     var endpoint by rememberSaveable(profile.id) { mutableStateOf(profile.endpoint) }
     var secret by rememberSaveable(profile.id) { mutableStateOf(profile.secret) }
     var secretVisible by rememberSaveable(profile.id) { mutableStateOf(false) }
+    var showSaved by rememberSaveable(profile.id) { mutableStateOf(false) }
+
+    if (showSaved) {
+        TableSavedDialog(
+            name = name.trim().ifBlank { profile.name },
+            onDismiss = { showSaved = false },
+        )
+    }
 
     Text(
         text = "Daten",
@@ -1122,6 +1134,12 @@ private fun TableDataSection(
         modifier = Modifier.fillMaxWidth(),
         label = { Text("Secret") },
         singleLine = true,
+        supportingText = {
+            Text(
+                "Erlaubt sind alle Zeichen. Empfohlen: Buchstaben, Ziffern und " +
+                    "- _ . ~ (URL-sicher), z. B. 40 Zeichen.",
+            )
+        },
         visualTransformation = if (secretVisible) {
             VisualTransformation.None
         } else {
@@ -1144,6 +1162,30 @@ private fun TableDataSection(
             }
         },
     )
+    OutlinedButton(
+        onClick = {
+            secret = SecretGenerator.generate()
+            secretVisible = true
+        },
+        // Nur bei leerem Feld anbieten, damit ein vorhandenes Secret nicht
+        // versehentlich überschrieben wird.
+        enabled = !busy && secret.isBlank(),
+    ) {
+        Icon(
+            Icons.Default.Refresh,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Secret erzeugen")
+    }
+    if (secret.isNotBlank()) {
+        Text(
+            text = "Zum Erzeugen eines neuen Secrets das Feld zuerst leeren.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
             onClick = { onTest(endpoint, secret) },
@@ -1153,7 +1195,10 @@ private fun TableDataSection(
             Text("Verbindung testen")
         }
         OutlinedButton(
-            onClick = { onSave(name, endpoint, secret) },
+            onClick = {
+                onSave(name, endpoint, secret)
+                showSaved = true
+            },
             enabled = !busy && name.isNotBlank(),
             modifier = Modifier.weight(1f),
         ) {
@@ -1164,6 +1209,43 @@ private fun TableDataSection(
             )
             Spacer(Modifier.width(6.dp))
             Text("Speichern")
+        }
+    }
+}
+
+/** Bestätigung nach dem Speichern der Verbindungsdaten einer Tabelle. */
+@Composable
+private fun TableSavedDialog(
+    name: String,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = "Tabelle gespeichert",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Die Verbindungsdaten für „$name“ sind gespeichert. " +
+                        "Mit „Verbindung testen“ lässt sich die Tabelle direkt prüfen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+                Spacer(Modifier.height(18.dp))
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("OK")
+                }
+            }
         }
     }
 }

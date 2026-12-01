@@ -151,6 +151,7 @@ class CsvImportTest {
                     nozzleFastMax = 260,
                     bedMin = 70,
                     bedMax = 80,
+                    firstLayerTemp = 240,
                     firstLayerSpeed = 25,
                     printSpeedMin = 150,
                     printSpeedMax = 180,
@@ -168,6 +169,8 @@ class CsvImportTest {
                     printerSlot = "AMS 2",
                     createdAt = "2026-11-01",
                     lastDried = "2026-11-20",
+                    dryTemp = 65,
+                    dryDuration = 4.0,
                 ),
             ),
         )
@@ -191,7 +194,8 @@ class CsvImportTest {
         )
         assertTrue(
             csv.substringAfter("\uFEFF").substringBefore("\r\n")
-                .contains("Notizen;Angelegt am;Getrocknet am"),
+                .contains("Notizen;Angelegt am;Getrocknet am;" +
+                    "Trocknungstemperatur (°C);Trocknungsdauer (h)"),
         )
         assertNull(result.error)
         assertEquals(1, result.rows.size)
@@ -203,6 +207,7 @@ class CsvImportTest {
         assertEquals("260", fields["nozzleFastMax"])
         assertEquals("70", fields["bedMin"])
         assertEquals("80", fields["bedMax"])
+        assertEquals("240", fields["firstLayerTemp"])
         assertEquals("25", fields["firstLayerSpeed"])
         assertEquals("150", fields["printSpeedMin"])
         assertEquals("180", fields["printSpeedMax"])
@@ -217,6 +222,8 @@ class CsvImportTest {
         assertEquals("AMS 2", fields["printerSlot"])
         assertEquals("2026-11-01", fields["createdAt"])
         assertEquals("2026-11-20", fields["lastDried"])
+        assertEquals("65", fields["dryTemp"])
+        assertEquals(4.0, fields["dryDuration"]?.replace(',', '.')?.toDouble())
     }
 
     @Test

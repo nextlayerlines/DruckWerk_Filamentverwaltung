@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.7.0';
+const BACKEND_VERSION = '1.8.0';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -139,36 +139,39 @@ const COLUMN_SPECS = [
     legacy: [{ header: 'min (°c)', occurrence: 2 }] },
   { key: 'bedMax',          header: 'bett max (°c)', title: 'Bett MAX (°C)',  fallback: 11,
     legacy: [{ header: 'max (°c)', occurrence: 2 }] },
+  { key: 'firstLayerTemp',  header: 'temperatur erste schicht (°c)', title: 'Temperatur erste Schicht (°C)', fallback: -1 },
   { key: 'firstLayerSpeed', header: 'geschwindigkeit erste schicht (mm/s)', title: 'Geschwindigkeit erste Schicht (mm/s)', fallback: -1 },
   { key: 'printSpeedMin',   header: 'geschwindigkeit normal min (mm/s)', title: 'Geschwindigkeit normal MIN (mm/s)', fallback: -1 },
   { key: 'printSpeedMax',   header: 'geschwindigkeit normal max (mm/s)', title: 'Geschwindigkeit normal MAX (mm/s)', fallback: -1 },
   { key: 'printSpeedFastMin', header: 'geschwindigkeit schnell min (mm/s)', title: 'Geschwindigkeit schnell MIN (mm/s)', fallback: -1 },
   { key: 'printSpeedFastMax', header: 'geschwindigkeit schnell max (mm/s)', title: 'Geschwindigkeit schnell MAX (mm/s)', fallback: -1 },
   { key: 'ironingSpeed',    header: 'geschwindigkeit ironing (mm/s)', title: 'Geschwindigkeit Ironing (mm/s)', fallback: -1 },
-  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 18, prefix: true },
-  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 19 },
+  { key: 'density',         header: 'dichte',       title: 'Dichte (g/cm³)',  fallback: 19, prefix: true },
+  { key: 'spoolWeight',     header: 'spule (g)',    title: 'Spule (g)',       fallback: 20 },
   { key: 'fillWeight',      header: 'füllgewicht (g)', title: 'Füllgewicht (g)', fallback: -1 },
-  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 21 },
-  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 22 },
+  { key: 'measuredWeight',  header: 'messwert (g)', title: 'Messwert (g)',    fallback: 22 },
+  { key: 'remainingWeight', header: 'rest (g)',     title: 'Rest (g)',        fallback: 23 },
   { key: 'restMeters',      header: 'rest (m)',     title: 'Rest (m)',        fallback: -1 },
-  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 24 },
-  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 25 },
-  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 26 },
-  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: 27 },
-  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: 28 },
-  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 29 },
-  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 30 },
-  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 31 },
-  { key: 'createdAt',       header: 'angelegt am',  title: 'Angelegt am',     fallback: 32 },
-  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 33 },
+  { key: 'location',        header: 'ort',          title: 'Ort',             fallback: 25 },
+  { key: 'shelf',           header: 'regal',        title: 'Regal',           fallback: 26 },
+  { key: 'compartment',     header: 'fach',         title: 'Fach',            fallback: 27 },
+  { key: 'printer',         header: 'drucker',      title: 'Drucker',         fallback: 28 },
+  { key: 'printerSlot',     header: 'slot',         title: 'Slot',            fallback: 29 },
+  { key: 'price',           header: 'preis',        title: 'Preis',           fallback: 30 },
+  { key: 'source',          header: 'bezugsquelle', title: 'Bezugsquelle',    fallback: 31 },
+  { key: 'note',            header: 'notizen',      title: 'Notizen',         fallback: 32 },
+  { key: 'createdAt',       header: 'angelegt am',  title: 'Angelegt am',     fallback: 33 },
+  { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 34 },
+  { key: 'dryTemp',         header: 'trocknungstemperatur (°c)', title: 'Trocknungstemperatur (°C)', fallback: -1 },
+  { key: 'dryDuration',     header: 'trocknungsdauer (h)', title: 'Trocknungsdauer (h)', fallback: -1 },
 ];
 
 /** Spaltenbreiten in derselben Reihenfolge wie COLUMN_SPECS. */
 const COLUMN_WIDTHS = [
   110, 90, 110, 120, 100, 100, 80, 80, 95, 95,
-  80, 80, 130, 130, 130, 130, 130, 120, 100, 90,
-  95, 100, 90, 90, 100, 80, 70, 110, 80, 80,
-  120, 220, 110, 110,
+  80, 80, 95, 130, 130, 130, 130, 130, 120, 100,
+  90, 95, 100, 90, 90, 100, 80, 70, 110, 80,
+  80, 120, 220, 110, 110, 120, 100,
 ];
 
 /**
@@ -318,7 +321,7 @@ function writeTableHead_(sheet) {
   const headerRow = 2;
 
   // Neue Blätter haben standardmäßig nur 26 Spalten. Vor dem Schreiben der
-  // 34 Kopfzeilen muss das Blatt entsprechend breiter werden.
+  // Kopfzeilen muss das Blatt entsprechend breiter werden.
   ensureColumnCapacity_(sheet, headers.length);
 
   sheet.getRange(1, 1)
@@ -595,7 +598,7 @@ function ensureFastColumns_(sheet) {
 /**
  * Bringt die optionalen Spalten in die Zielreihenfolge:
  *   ... Fach, Drucker, Slot, Preis, Bezugsquelle, Notizen, Angelegt am,
- *   Getrocknet am.
+ *   Getrocknet am, Trocknungstemperatur, Trocknungsdauer.
  *
  * Fehlende Spalten werden am Ende angelegt und anschließend – wie auch
  * bereits vorhandene Spalten aus älteren Fassungen – an die richtige
@@ -1107,6 +1110,7 @@ function rowToSpool_(row, c) {
     nozzleFastMax: intOrNull_(row[c.nozzleFastMax]),
     bedMin: intOrNull_(row[c.bedMin]),
     bedMax: intOrNull_(row[c.bedMax]),
+    firstLayerTemp: intOrNull_(row[c.firstLayerTemp]),
     firstLayerSpeed: intOrNull_(row[c.firstLayerSpeed]),
     printSpeedMin: intOrNull_(row[c.printSpeedMin]),
     printSpeedMax: intOrNull_(row[c.printSpeedMax]),
@@ -1129,6 +1133,8 @@ function rowToSpool_(row, c) {
     printerSlot: c.printerSlot >= 0 ? str_(row[c.printerSlot]) : '',
     createdAt: c.createdAt >= 0 ? dateStr_(row[c.createdAt]) : '',
     lastDried: c.lastDried >= 0 ? dateStr_(row[c.lastDried]) : '',
+    dryTemp: c.dryTemp >= 0 ? intOrNull_(row[c.dryTemp]) : null,
+    dryDuration: c.dryDuration >= 0 ? numOrNull_(row[c.dryDuration]) : null,
   };
 }
 
@@ -1175,11 +1181,11 @@ function update_(sheet, req) {
   const fields = req.fields || {};
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
+    'bedMin', 'bedMax', 'firstLayerTemp', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
     'printSpeedFastMin', 'printSpeedFastMax', 'ironingSpeed',
-    'spoolWeight', 'fillWeight', 'measuredWeight',
+    'spoolWeight', 'fillWeight', 'measuredWeight', 'dryTemp',
   ];
-  const numKeys = ['density'];
+  const numKeys = ['density', 'dryDuration'];
 
   Object.keys(fields).forEach(function (key) {
     if (key === 'id' || key === 'remainingWeight' || key === 'restMeters') return;
@@ -1245,9 +1251,9 @@ function create_(sheet, req) {
   ];
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
-    'bedMin', 'bedMax', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
+    'bedMin', 'bedMax', 'firstLayerTemp', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
     'printSpeedFastMin', 'printSpeedFastMax', 'ironingSpeed',
-    'spoolWeight', 'fillWeight', 'measuredWeight',
+    'spoolWeight', 'fillWeight', 'measuredWeight', 'dryTemp',
   ];
 
   textKeys.forEach(function (key) {
@@ -1262,6 +1268,9 @@ function create_(sheet, req) {
   });
   if (fields.density !== undefined && meta.cols.density >= 0) {
     row[meta.cols.density] = numOrEmpty_(fields.density);
+  }
+  if (fields.dryDuration !== undefined && meta.cols.dryDuration >= 0) {
+    row[meta.cols.dryDuration] = numOrEmpty_(fields.dryDuration);
   }
 
   // "Angelegt am" beim Erzeugen automatisch auf heute setzen, wenn leer.

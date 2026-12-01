@@ -19,6 +19,7 @@ class DataQualityTest {
         nozzleMax = 220,
         bedMin = 55,
         bedMax = 60,
+        firstLayerTemp = 220,
         printSpeedMin = 100,
         printSpeedMax = 200,
         firstLayerSpeed = 30,
@@ -105,6 +106,25 @@ class DataQualityTest {
         assertTrue(issues.contains(DataIssueType.MISSING_NOZZLE_TEMP))
         assertTrue(issues.contains(DataIssueType.MISSING_BED_TEMP))
         assertTrue(issues.contains(DataIssueType.MISSING_PRINT_SPEED))
+    }
+
+    @Test
+    fun `fehlende Temperatur erste Schicht wird erkannt`() {
+        val issues = dataIssues(
+            listOf(complete.copy(firstLayerTemp = null)),
+        ).single().issues
+
+        assertTrue(issues.contains(DataIssueType.MISSING_FIRST_LAYER_TEMP))
+    }
+
+    @Test
+    fun `ausgeblendete Meldungen werden nicht angezeigt`() {
+        val rows = dataIssues(
+            spools = listOf(complete.copy(firstLayerTemp = null)),
+            hidden = setOf(DataIssueType.MISSING_FIRST_LAYER_TEMP.name),
+        )
+
+        assertTrue(rows.isEmpty())
     }
 
     @Test

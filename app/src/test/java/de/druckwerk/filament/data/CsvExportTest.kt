@@ -26,4 +26,24 @@ class CsvExportTest {
         val spool = Spool(id = "ID0001", price = "12,99")
         assertTrue(CsvExport.build(listOf(spool)).contains(";12,99;"))
     }
+
+    @Test
+    fun `export enthaelt Temperatur erste Schicht und Trocknungswerte`() {
+        val spool = Spool(
+            id = "ID0042",
+            material = "PLA",
+            firstLayerTemp = 215,
+            dryTemp = 45,
+            dryDuration = 6.5,
+        )
+
+        val csv = CsvExport.build(listOf(spool))
+
+        assertTrue(csv, csv.contains("Temperatur erste Schicht (°C)"))
+        assertTrue(csv, csv.contains("Trocknungstemperatur (°C)"))
+        assertTrue(csv, csv.contains("Trocknungsdauer (h)"))
+        assertTrue(csv, csv.contains(";215;"))
+        assertTrue(csv, csv.contains(";45;"))
+        assertTrue(csv, csv.contains(";6,5"))
+    }
 }

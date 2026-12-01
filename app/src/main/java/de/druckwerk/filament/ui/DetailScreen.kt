@@ -84,6 +84,7 @@ import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingStatusLabel
+import de.druckwerk.filament.data.formatDryingDuration
 import de.druckwerk.filament.data.formatIsoDate
 import java.time.LocalDate
 
@@ -597,6 +598,7 @@ private fun DetailContent(
                         spool.nozzleFastMax,
                     ),
                     "Bett" to formatTemperature(spool.bedMin, spool.bedMax),
+                    "Erste Schicht" to (spool.firstLayerTemp?.let { "$it °C" } ?: "–"),
                 ),
             )
         }
@@ -707,7 +709,11 @@ private fun DetailContent(
             )
         }
 
-        if (!readOnly || spool.lastDried.isNotBlank()) {
+        if (!readOnly ||
+            spool.lastDried.isNotBlank() ||
+            spool.dryTemp != null ||
+            spool.dryDuration != null
+        ) {
             item {
                 InfoCard(
                     title = "Trocknung",
@@ -729,6 +735,18 @@ private fun DetailContent(
                     },
                 ) {
                     InfoRow(
+                        "Temperatur",
+                        spool.dryTemp?.let { "$it °C" } ?: "–",
+                    )
+                    InfoRow(
+                        "Dauer",
+                        formatDryingDuration(spool.dryDuration),
+                    )
+                    InfoRow(
+                        "Intervall",
+                        "${dryingIntervals.daysFor(spool.material)} Tage",
+                    )
+                    InfoRow(
                         "Zuletzt getrocknet",
                         if (spool.lastDried.isBlank()) "Nicht erfasst" else {
                             formatIsoDate(spool.lastDried)
@@ -741,10 +759,6 @@ private fun DetailContent(
                             spool.lastDried.isBlank() -> "Nicht erfasst"
                             else -> spool.dryingStatusLabel(today, dryingIntervals)
                         },
-                    )
-                    InfoRow(
-                        "Intervall",
-                        "${dryingIntervals.daysFor(spool.material)} Tage",
                     )
                 }
             }
@@ -1260,6 +1274,8 @@ private fun PrinterDialog(
 ) {
     var printerText by remember { mutableStateOf(printer) }
     var slotText by remember { mutableStateOf(slot) }
+    var printerWasFocused by remember { mutableStateOf(false) }
+    var slotWasFocused by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss) {
         GlassDialogSurface {
             Column(
@@ -1287,7 +1303,12 @@ private fun PrinterDialog(
                 OutlinedTextField(
                     value = printerText,
                     onValueChange = { printerText = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focus ->
+                            if (focus.isFocused && !printerWasFocused) printerText = ""
+                            printerWasFocused = focus.isFocused
+                        },
                     label = { Text("Drucker") },
                     placeholder = { Text("z. B. P1S, X1C, Labor") },
                     singleLine = true,
@@ -1313,7 +1334,12 @@ private fun PrinterDialog(
                 OutlinedTextField(
                     value = slotText,
                     onValueChange = { slotText = it },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focus ->
+                            if (focus.isFocused && !slotWasFocused) slotText = ""
+                            slotWasFocused = focus.isFocused
+                        },
                     label = { Text("Slot / AMS") },
                     placeholder = { Text("z. B. AMS 1, Fach 2") },
                     singleLine = true,

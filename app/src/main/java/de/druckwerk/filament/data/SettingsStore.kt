@@ -171,6 +171,16 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_DATA_QUALITY, value).apply()
         }
 
+    /**
+     * Ausgeblendete Meldungsarten der Datenprüfung (Enum-Namen). Neue
+     * Meldungsarten sind damit automatisch aktiv.
+     */
+    var hiddenDataIssues: Set<String>
+        get() = prefs.getStringSet(KEY_HIDDEN_DATA_ISSUES, null)?.toSet().orEmpty()
+        set(value) {
+            prefs.edit().putStringSet(KEY_HIDDEN_DATA_ISSUES, value).apply()
+        }
+
     /** Erfassung der Spool-ID: Kamera, NFC oder beides. */
     var scanMode: ScanMode
         get() = ScanMode.fromStorage(prefs.getString(KEY_SCAN_MODE, null))
@@ -244,6 +254,7 @@ class SettingsStore(context: Context) {
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             showMultiSelect = showMultiSelect,
             showDataQuality = showDataQuality,
+            hiddenDataIssues = hiddenDataIssues,
             scanMode = scanMode.storageValue,
             spoolSort = spoolSort.storageValue,
             dryingReminder = dryingReminder,
@@ -277,6 +288,7 @@ class SettingsStore(context: Context) {
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         showMultiSelect = backup.showMultiSelect
         showDataQuality = backup.showDataQuality
+        hiddenDataIssues = backup.hiddenDataIssues
         scanMode = ScanMode.fromStorage(backup.scanMode)
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         dryingReminder = backup.dryingReminder
@@ -395,6 +407,7 @@ class SettingsStore(context: Context) {
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SHOW_MULTI_SELECT = "show_multi_select"
         const val KEY_SHOW_DATA_QUALITY = "show_data_quality"
+        const val KEY_HIDDEN_DATA_ISSUES = "hidden_data_issues"
         const val KEY_SCAN_MODE = "scan_mode"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_DRYING_REMINDER = "drying_reminder"

@@ -23,6 +23,7 @@ data class AppBackup(
     val groupSameSpoolsReadOnly: Boolean = true,
     val showMultiSelect: Boolean = true,
     val showDataQuality: Boolean = true,
+    val hiddenDataIssues: Set<String> = emptySet(),
     val scanMode: String = ScanMode.BOTH.storageValue,
     val spoolSort: String = SpoolSort.ID.storageValue,
     val dryingReminder: Boolean = true,

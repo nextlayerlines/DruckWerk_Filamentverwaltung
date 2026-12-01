@@ -599,8 +599,12 @@ fun App(
                 } else {
                     DataQualityScreen(
                         spools = state.spools,
+                        hiddenIssues = state.hiddenDataIssues,
                         onBack = { navController.popBackStack() },
                         onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                        onIssueEnabledChange = { type, enabled ->
+                            vm.setDataIssueEnabled(type.name, enabled)
+                        },
                     )
                 }
             }

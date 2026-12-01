@@ -41,6 +41,10 @@ object CsvImport {
         "nozzleFastMax" to setOf("düsemaxschnellc", "düsemaxschnell", "maxschnell", "nozzlefastmax"),
         "bedMin" to setOf("bettminc", "bettmin", "bedmin"),
         "bedMax" to setOf("bettmaxc", "bettmax", "bedmax"),
+        "firstLayerTemp" to setOf(
+            "temperaturersteschichtc", "temperaturersteschicht",
+            "firstlayertemp",
+        ),
         "firstLayerSpeed" to setOf(
             "geschwindigkeitersteschichtmms", "ersteschichtmms", "ersteschicht",
             "firstlayerspeed",
@@ -94,6 +98,13 @@ object CsvImport {
         "lastDried" to setOf(
             "getrocknetam", "getrocknet", "letztgetrocknet", "lastdried", "dried",
         ),
+        "dryTemp" to setOf(
+            "trocknungstemperaturc", "trocknungstemperatur", "trockentemperatur",
+            "drytemp",
+        ),
+        "dryDuration" to setOf(
+            "trocknungsdauerh", "trocknungsdauer", "trockendauer", "dryduration",
+        ),
         "restMeters" to setOf("restm", "restmeter"),
     )
 
@@ -131,11 +142,11 @@ object CsvImport {
         listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
-            "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
+            "firstLayerTemp", "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
             "printSpeedFastMin", "printSpeedFastMax", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
-            "printer", "printerSlot", "createdAt", "lastDried",
+            "printer", "printerSlot", "createdAt", "lastDried", "dryTemp", "dryDuration",
         ).forEach { key ->
             val index = findIndex(key)
             if (index >= 0) columnOf[key] = index
@@ -235,6 +246,11 @@ object CsvImport {
             if (density.isNotBlank()) fields["density"] = density
             firstInt(cell("fillWeight"))?.let { fields["fillWeight"] = it.toString() }
             if (restMeters.isNotBlank()) fields["restMeters"] = restMeters
+            firstInt(cell("firstLayerTemp"))?.let {
+                fields["firstLayerTemp"] = it.toString()
+            }
+            firstInt(cell("dryTemp"))?.let { fields["dryTemp"] = it.toString() }
+            decimal(cell("dryDuration"))?.let { fields["dryDuration"] = it.toString() }
             val nozzleMinCell = cell("nozzleMin")
             val nozzleMaxCell = cell("nozzleMax")
             firstInt(nozzleMinCell)?.let { fields["nozzleMin"] = it.toString() }
@@ -335,11 +351,11 @@ object CsvImport {
         val keys = listOf(
             "id", "material", "manufacturer", "articleNumber", "color", "colorHex",
             "nozzleMin", "nozzleMax", "nozzleFastMin", "nozzleFastMax", "bedMin", "bedMax",
-            "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
+            "firstLayerTemp", "firstLayerSpeed", "printSpeedMin", "printSpeedMax",
             "printSpeedFastMin", "printSpeedFastMax", "printSpeed", "ironingSpeed",
             "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
             "restMeters", "location", "shelf", "compartment", "price", "source", "note",
-            "printer", "printerSlot", "createdAt", "lastDried",
+            "printer", "printerSlot", "createdAt", "lastDried", "dryTemp", "dryDuration",
         )
         val columnOf = keys.mapNotNull { key ->
             val index = findIndex(key)
@@ -384,6 +400,7 @@ object CsvImport {
                 nozzleFastMax = firstInt(cell("nozzleFastMax")),
                 bedMin = firstInt(cell("bedMin")),
                 bedMax = firstInt(cell("bedMax")),
+                firstLayerTemp = firstInt(cell("firstLayerTemp")),
                 firstLayerSpeed = firstInt(cell("firstLayerSpeed")),
                 printSpeedMin = firstInt(cell("printSpeedMin")) ?: legacyPrint,
                 printSpeedMax = firstInt(cell("printSpeedMax")) ?: legacyPrint,
@@ -406,6 +423,8 @@ object CsvImport {
                 printerSlot = cell("printerSlot"),
                 createdAt = normalizeDateInput(cell("createdAt")) ?: cell("createdAt"),
                 lastDried = cell("lastDried"),
+                dryTemp = firstInt(cell("dryTemp")),
+                dryDuration = decimal(cell("dryDuration")),
             )
         }
 

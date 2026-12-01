@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Prototyp „Liquid Glass“: weicher Farbverlauf mit zwei Lichtinseln hinter
@@ -256,13 +257,25 @@ fun GlassDialogSurface(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, glassBorderBrush()),
+    // Beschriftungen in Dialogen etwas kleiner halten, damit sie auch auf
+    // schmalen Displays vollständig in die Schaltflächen passen. Buttons
+    // verwenden labelLarge; alle übrigen Textstile bleiben unverändert.
+    val typography = MaterialTheme.typography
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        typography = typography.copy(
+            labelLarge = typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp),
+        ),
+        shapes = MaterialTheme.shapes,
     ) {
-        Column(content = content)
+        Surface(
+            modifier = modifier,
+            shape = shape,
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.dp, glassBorderBrush()),
+        ) {
+            Column(content = content)
+        }
     }
 }

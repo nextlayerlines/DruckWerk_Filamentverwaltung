@@ -55,6 +55,8 @@ data class UiState(
     val showMultiSelect: Boolean = true,
     /** Einstieg „Daten prüfen“ anbieten. */
     val showDataQuality: Boolean = true,
+    /** Ausgeblendete Meldungsarten der Datenprüfung. */
+    val hiddenDataIssues: Set<String> = emptySet(),
     /** Erfassung der Spool-ID: Kamera, NFC oder beides. */
     val scanMode: ScanMode = ScanMode.BOTH,
     /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
@@ -133,6 +135,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
             showMultiSelect = settings.showMultiSelect,
             showDataQuality = settings.showDataQuality,
+            hiddenDataIssues = settings.hiddenDataIssues,
             scanMode = settings.scanMode,
             dryingReminder = settings.dryingReminder,
             dryingIntervals = settings.dryingIntervals,
@@ -165,6 +168,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
         showMultiSelect = settings.showMultiSelect,
         showDataQuality = settings.showDataQuality,
+        hiddenDataIssues = settings.hiddenDataIssues,
         scanMode = settings.scanMode,
         dryingReminder = settings.dryingReminder,
         dryingIntervals = settings.dryingIntervals,
@@ -224,10 +228,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(showMultiSelect = show) }
     }
 
-    /** Einstieg „Daten prüfen“ ein- oder ausblenden. */
+    /** Einsteig „Daten prüfen“ ein- oder ausblenden. */
     fun setShowDataQuality(show: Boolean) {
         settings.showDataQuality = show
         _state.update { it.copy(showDataQuality = show) }
+    }
+
+    /** Eine Meldungsart der Datenprüfung ein- oder ausblenden. */
+    fun setDataIssueEnabled(type: String, enabled: Boolean) {
+        val current = settings.hiddenDataIssues.toMutableSet()
+        if (enabled) current -= type else current += type
+        settings.hiddenDataIssues = current
+        _state.update { it.copy(hiddenDataIssues = current) }
     }
 
     /** Erfassungsart der Spool-ID ändern (Kamera, NFC oder beides). */
@@ -632,7 +644,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 testResult = null,
                 testProfileId = null,
                 error = null,
-                message = "Tabelle gespeichert",
+                message = null,
             )
         }
         if (isActive) {

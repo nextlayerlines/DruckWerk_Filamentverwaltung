@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -69,6 +70,8 @@ import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.FILAMENT_CM3_PER_METER
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.TableProfile
+import de.druckwerk.filament.data.dryingRecommendation
+import de.druckwerk.filament.data.formatDryingDuration
 import de.druckwerk.filament.data.normalizeDateInput
 import de.druckwerk.filament.data.normalizePriceText
 import de.druckwerk.filament.data.parseIsoDate
@@ -111,6 +114,7 @@ fun EditSpoolScreen(
     }
     var error by remember { mutableStateOf<String?>(null) }
     var showColorPicker by remember { mutableStateOf(false) }
+    var showColorCamera by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var showTablePicker by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
@@ -272,6 +276,9 @@ fun EditSpoolScreen(
             apply(form.bedMax, previous.bedMax, suggested?.bedMax) {
                 form.bedMax = it
             }
+            apply(form.firstLayerTemp, previous.firstLayerTemp, suggested?.firstLayerTemp) {
+                form.firstLayerTemp = it
+            }
             lastTemperatureSuggestions = suggested ?: TemperatureSuggestions()
         }
     }
@@ -333,6 +340,7 @@ fun EditSpoolScreen(
             "Düse MAX schnell" to form.nozzleFastMax,
             "Bett MIN" to form.bedMin,
             "Bett MAX" to form.bedMax,
+            "Temperatur erste Schicht" to form.firstLayerTemp,
             "Erste Schicht" to form.firstLayerSpeed,
             "Normal MIN" to form.printSpeedMin,
             "Normal MAX" to form.printSpeedMax,
@@ -342,6 +350,7 @@ fun EditSpoolScreen(
             "Leere Spule" to form.spoolWeight,
             "Füllgewicht" to form.fillWeight,
             "Messwert" to form.measuredWeight,
+            "Trocknungstemperatur" to form.dryTemp,
         )
         val badInt = intFields.firstOrNull { (_, value) ->
             value.isNotBlank() && value.trim().toIntOrNull() == null
@@ -354,6 +363,12 @@ fun EditSpoolScreen(
             form.density.trim().replace(',', '.').toDoubleOrNull() == null
         ) {
             error = "Dichte: bitte eine Zahl eingeben, z. B. 1,24."
+            return
+        }
+        if (form.dryDuration.isNotBlank() &&
+            form.dryDuration.trim().replace(',', '.').toDoubleOrNull() == null
+        ) {
+            error = "Trocknungsdauer: bitte eine Zahl in Stunden eingeben, z. B. 4 oder 6,5."
             return
         }
         if (form.lastDried.isNotBlank() && normalizeDateInput(form.lastDried) == null) {
@@ -628,11 +643,19 @@ fun EditSpoolScreen(
                             helper = "#F8DE00",
                             required = true,
                             trailingIcon = {
-                                IconButton(onClick = { showColorPicker = true }) {
-                                    Icon(
-                                        Icons.Default.Palette,
-                                        contentDescription = "Farbpicker öffnen",
-                                    )
+                                Row {
+                                    IconButton(onClick = { showColorPicker = true }) {
+                                        Icon(
+                                            Icons.Default.Palette,
+                                            contentDescription = "Farbpicker öffnen",
+                                        )
+                                    }
+                                    IconButton(onClick = { showColorCamera = true }) {
+                                        Icon(
+                                            Icons.Default.PhotoCamera,
+                                            contentDescription = "Farbe mit Kamera erkennen",
+                                        )
+                                    }
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -701,6 +724,13 @@ fun EditSpoolScreen(
                             modifier = Modifier.weight(1f),
                         )
                     }
+                    FormField(
+                        label = "Temperatur erste Schicht",
+                        value = form.firstLayerTemp,
+                        onValueChange = { form.firstLayerTemp = it.filter(Char::isDigit) },
+                        keyboardType = KeyboardType.Number,
+                        helper = "Düsentemperatur für die erste Schicht, z. B. 215",
+                    )
                 }
             }
 
@@ -884,6 +914,7 @@ fun EditSpoolScreen(
                         label = "Drucker",
                         modifier = Modifier.fillMaxWidth(),
                         helper = "Leer lassen, wenn die Spule im Lager liegt",
+                        clearOnFocus = true,
                     )
                     SuggestField(
                         value = form.printerSlot,
@@ -892,6 +923,7 @@ fun EditSpoolScreen(
                         label = "Slot / AMS",
                         modifier = Modifier.fillMaxWidth(),
                         helper = "z. B. AMS 1 oder Fach 2",
+                        clearOnFocus = true,
                     )
                 }
             }
@@ -903,6 +935,30 @@ fun EditSpoolScreen(
                         value = form.lastDried,
                         onValueChange = { form.lastDried = it },
                         helper = "Datum der letzten Trocknung",
+                    )
+                    val recommendation = dryingRecommendation(form.material)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = "Temperatur (°C)",
+                            value = form.dryTemp,
+                            onValueChange = { form.dryTemp = it.filter(Char::isDigit) },
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                        FormField(
+                            label = "Dauer (h)",
+                            value = form.dryDuration,
+                            onValueChange = { form.dryDuration = sanitizeDecimal(it) },
+                            keyboardType = KeyboardType.Decimal,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Text(
+                        text = "Empfehlung für ${form.material.ifBlank { "dieses Material" }}: " +
+                            "${recommendation.temperature} °C · " +
+                            formatDryingDuration(recommendation.hours),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -968,6 +1024,17 @@ fun EditSpoolScreen(
             onConfirm = { hex ->
                 form.colorHex = hex
                 showColorPicker = false
+            },
+        )
+    }
+
+    if (showColorCamera) {
+        ColorCameraDialog(
+            initialHex = form.colorHex,
+            onDismiss = { showColorCamera = false },
+            onConfirm = { hex ->
+                form.colorHex = hex
+                showColorCamera = false
             },
         )
     }
@@ -1204,6 +1271,14 @@ private fun sanitizeDecimal(raw: String): String {
     }
 }
 
+/** Dezimalzahl ohne überflüssige Nachkommastellen, z. B. „4“ statt „4.0“. */
+private fun formatPlainDecimal(value: Double): String =
+    if (value % 1.0 == 0.0) {
+        value.toInt().toString()
+    } else {
+        value.toString().replace('.', ',')
+    }
+
 /** Übernimmt die vorhandene Schreibweise, wenn der Wert schon existiert. */
 internal fun matchKnownValue(value: String, known: List<String>): String {
     val trimmed = value.trim()
@@ -1376,6 +1451,7 @@ internal data class TemperatureSuggestions(
     val nozzleFastMax: Int? = null,
     val bedMin: Int? = null,
     val bedMax: Int? = null,
+    val firstLayerTemp: Int? = null,
 ) {
     val isEmpty: Boolean
         get() = nozzleMin == null &&
@@ -1383,7 +1459,8 @@ internal data class TemperatureSuggestions(
             nozzleFastMin == null &&
             nozzleFastMax == null &&
             bedMin == null &&
-            bedMax == null
+            bedMax == null &&
+            firstLayerTemp == null
 }
 
 /**
@@ -1423,6 +1500,7 @@ internal fun suggestTemperatures(
         nozzleFastMax = mode { it.nozzleFastMax },
         bedMin = mode { it.bedMin },
         bedMax = mode { it.bedMax },
+        firstLayerTemp = mode { it.firstLayerTemp },
     )
     return suggested.takeUnless { it.isEmpty }
 }
@@ -1440,6 +1518,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
     var nozzleFastMax by mutableStateOf(existing?.nozzleFastMax?.toString().orEmpty())
     var bedMin by mutableStateOf(existing?.bedMin?.toString().orEmpty())
     var bedMax by mutableStateOf(existing?.bedMax?.toString().orEmpty())
+    var firstLayerTemp by mutableStateOf(existing?.firstLayerTemp?.toString().orEmpty())
     var firstLayerSpeed by mutableStateOf(existing?.firstLayerSpeed?.toString().orEmpty())
     var printSpeedMin by mutableStateOf(existing?.printSpeedMin?.toString().orEmpty())
     var printSpeedMax by mutableStateOf(existing?.printSpeedMax?.toString().orEmpty())
@@ -1463,6 +1542,10 @@ private class SpoolForm(existing: Spool?, initialId: String) {
             ?: if (existing == null) LocalDate.now().toString() else ""
     )
     var lastDried by mutableStateOf(existing?.lastDried.orEmpty())
+    var dryTemp by mutableStateOf(existing?.dryTemp?.toString().orEmpty())
+    var dryDuration by mutableStateOf(
+        existing?.dryDuration?.let { formatPlainDecimal(it) }.orEmpty(),
+    )
 
     fun toFields(): Map<String, String> = mapOf(
         "material" to material.trim(),
@@ -1476,6 +1559,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "nozzleFastMax" to nozzleFastMax.trim(),
         "bedMin" to bedMin.trim(),
         "bedMax" to bedMax.trim(),
+        "firstLayerTemp" to firstLayerTemp.trim(),
         "firstLayerSpeed" to firstLayerSpeed.trim(),
         "printSpeedMin" to printSpeedMin.trim(),
         "printSpeedMax" to printSpeedMax.trim(),
@@ -1496,5 +1580,7 @@ private class SpoolForm(existing: Spool?, initialId: String) {
         "printerSlot" to printerSlot.trim(),
         "createdAt" to (normalizeDateInput(createdAt) ?: createdAt.trim()),
         "lastDried" to (normalizeDateInput(lastDried) ?: lastDried.trim()),
+        "dryTemp" to dryTemp.trim(),
+        "dryDuration" to dryDuration.trim().replace(',', '.'),
     )
 }

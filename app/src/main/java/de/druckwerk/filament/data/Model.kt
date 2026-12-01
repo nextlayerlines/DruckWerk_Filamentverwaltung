@@ -23,6 +23,8 @@ data class Spool(
     val nozzleFastMax: Int? = null,
     val bedMin: Int? = null,
     val bedMax: Int? = null,
+    /** Düsentemperatur der ersten Schicht in °C. */
+    val firstLayerTemp: Int? = null,
     val firstLayerSpeed: Int? = null,
     val printSpeedMin: Int? = null,
     val printSpeedMax: Int? = null,
@@ -49,6 +51,10 @@ data class Spool(
     val createdAt: String = "",
     /** Zuletzt getrocknet am (ISO-Datum, z. B. 2026-11-28). */
     val lastDried: String = "",
+    /** Empfohlene bzw. verwendete Trocknungstemperatur in °C. */
+    val dryTemp: Int? = null,
+    /** Dauer der Trocknung in Stunden (z. B. 4 oder 6,5). */
+    val dryDuration: Double? = null,
 ) {
     /** Restgewicht: aus der Tabelle oder – falls die Formel (noch) nicht gerechnet hat – selbst berechnet. */
     val remaining: Int?
@@ -109,6 +115,7 @@ data class Spool(
             nozzleFastMax = int("nozzleFastMax", nozzleFastMax),
             bedMin = int("bedMin", bedMin),
             bedMax = int("bedMax", bedMax),
+            firstLayerTemp = int("firstLayerTemp", firstLayerTemp),
             firstLayerSpeed = int("firstLayerSpeed", firstLayerSpeed),
             printSpeedMin = int("printSpeedMin", printSpeedMin),
             printSpeedMax = int("printSpeedMax", printSpeedMax),
@@ -131,6 +138,8 @@ data class Spool(
             printerSlot = text("printerSlot", printerSlot),
             createdAt = text("createdAt", createdAt),
             lastDried = text("lastDried", lastDried),
+            dryTemp = int("dryTemp", dryTemp),
+            dryDuration = double("dryDuration", dryDuration),
         )
     }
 }
@@ -152,6 +161,7 @@ fun Spool.toFields(): Map<String, String> = mapOf(
     "nozzleFastMax" to nozzleFastMax?.toString().orEmpty(),
     "bedMin" to bedMin?.toString().orEmpty(),
     "bedMax" to bedMax?.toString().orEmpty(),
+    "firstLayerTemp" to firstLayerTemp?.toString().orEmpty(),
     "firstLayerSpeed" to firstLayerSpeed?.toString().orEmpty(),
     "printSpeedMin" to printSpeedMin?.toString().orEmpty(),
     "printSpeedMax" to printSpeedMax?.toString().orEmpty(),
@@ -172,6 +182,8 @@ fun Spool.toFields(): Map<String, String> = mapOf(
     "printerSlot" to printerSlot,
     "createdAt" to createdAt,
     "lastDried" to lastDried,
+    "dryTemp" to dryTemp?.toString().orEmpty(),
+    "dryDuration" to dryDuration?.toString().orEmpty(),
 )
 
 @Serializable

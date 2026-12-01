@@ -23,12 +23,12 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
-| Daten prüfen | Unter **Einstellungen → Daten prüfen** findet die App fehlende oder unplausible Angaben der aktiven Tabelle: fehlender, unlesbarer oder auffälliger Preis, fehlende Dichte, Düsen- oder Betttemperaturen, Normaldruck-Geschwindigkeiten, Material, Hersteller, Farbe, Leergewicht oder Messwert, ungültige Anlage-/Trocknungsdaten sowie unplausible Füll- und Messgewichte – auch ein Messwert deutlich über der vollen Spule (Leergewicht + Füllgewicht, Toleranz wie beim Wiegen). Ein leeres Füllgewicht gilt nicht als Fehler, weil die App dann mit 1000 g rechnet. Die Zusammenfassung nennt Anzahl der Spulen und Hinweise, Filter-Chips grenzen nach Hinweisart ein, ein Tipp öffnet die betroffene Spule. Es wird nichts automatisch geändert. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht sichtbar |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu, die **Trocknung**-Karte zeigt „zuletzt getrocknet“, Status und Intervall und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
+| Daten prüfen | Unter **Einstellungen → Daten prüfen** findet die App fehlende oder unplausible Angaben der aktiven Tabelle: fehlender, unlesbarer oder auffälliger Preis, fehlende Dichte, Düsen-, Bett- oder Erste-Schicht-Temperaturen, Normaldruck-Geschwindigkeiten, Material, Hersteller, Farbe, Leergewicht oder Messwert, ungültige Anlage-/Trocknungsdaten sowie unplausible Füll- und Messgewichte – auch ein Messwert deutlich über der vollen Spule (Leergewicht + Füllgewicht, Toleranz wie beim Wiegen). Ein leeres Füllgewicht gilt nicht als Fehler, weil die App dann mit 1000 g rechnet. Die Zusammenfassung nennt Anzahl der Spulen und Hinweise, Filter-Chips grenzen nach Hinweisart ein, ein Tipp öffnet die betroffene Spule. Über das **Regler-Symbol** lassen sich einzelne Meldungsarten ein- und ausblenden; die Auswahl bleibt gespeichert. Es wird nichts automatisch geändert. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht sichtbar |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu (beim Antippen der Textfelder werden sie geleert), die **Trocknung**-Karte zeigt **Temperatur und Dauer**, Intervall, "zuletzt getrocknet" sowie den Status und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker für Farbe HEX** |
-| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot und Trocknungsdatum werden übernommen |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker oder Kamera-Farberkennung für Farbe HEX** |
+| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot, Trocknungsdatum, Trocknungstemperatur und Trocknungsdauer werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
@@ -94,9 +94,10 @@ Dateiauswahl, zeigt eine Vorschau mit Anzahl und Hinweisen und schreibt die
 Spulen anschließend in die Tabelle. Erwartet werden Spalten wie `Spool ID #`,
 `Material`, `Hersteller`, `Farbe`, `Düse MIN (°C)` / `Düse MAX (°C)`,
 `Düse MIN schnell (°C)` / `Düse MAX schnell (°C)`, `Bett MIN (°C)` /
-`Bett MAX (°C)`, `Dichte (g/cm³)`, `Spule (g)`, optional `Füllgewicht (g)`,
-`Messwert (g)`, `Lager`, `Preis` und `Bezugsquelle`. Eine Titelzeile über der
-Kopfzeile ist erlaubt;
+`Bett MAX (°C)`, `Temperatur erste Schicht (°C)`, `Dichte (g/cm³)`, `Spule (g)`,
+optional `Füllgewicht (g)`, `Messwert (g)`, `Lager`, `Preis` und
+`Bezugsquelle` sowie die Trocknungsfelder `Trocknungstemperatur (°C)` und
+`Trocknungsdauer (h)`. Eine Titelzeile über der Kopfzeile ist erlaubt;
 leere Platzhalterzeilen werden übersprungen. Ältere Dateien mit doppelten
 `MIN (°C)`/`MAX (°C)`-Spalten werden weiterhin gelesen. Stehen dort die
 Schnellwerte in Klammern (z. B. `205(215)`), wird der erste Wert als
@@ -105,7 +106,7 @@ Basistemperatur und der Wert in Klammern als Schnellwert übernommen. Fehlt
 übernommen, fehlende IDs vergibt das Backend automatisch.
 
 Der Export schreibt den aktuellen Bestand als CSV mit Semikolon, Dezimalkomma
-und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 24
+und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 37
 Spalten wie das Sheet und lässt sich mit dem Import wieder einlesen. Ein
 mitgelieferter Wert für `Rest (m)` wird beim Import übernommen; sobald Dichte
 und Restgewicht vorhanden sind, berechnet das Sheet den Wert über die Formel.
@@ -140,28 +141,31 @@ bleibt am besten leer (automatische Erkennung).
 | J | `Düse MAX schnell (°C)` | `nozzleFastMax` | Düsentemperatur, hohe Geschwindigkeit |
 | K | `Bett MIN (°C)` | `bedMin` | Bettemperatur |
 | L | `Bett MAX (°C)` | `bedMax` | Bettemperatur |
-| M | `Geschwindigkeit erste Schicht (mm/s)` | `firstLayerSpeed` | Druckgeschwindigkeit |
-| N | `Geschwindigkeit normal MIN (mm/s)` | `printSpeedMin` | Druckgeschwindigkeit, unterer Wert |
-| O | `Geschwindigkeit normal MAX (mm/s)` | `printSpeedMax` | Druckgeschwindigkeit, oberer Wert |
-| P | `Geschwindigkeit schnell MIN (mm/s)` | `printSpeedFastMin` | hohe Geschwindigkeit, unterer Wert |
-| Q | `Geschwindigkeit schnell MAX (mm/s)` | `printSpeedFastMax` | hohe Geschwindigkeit, oberer Wert |
-| R | `Geschwindigkeit Ironing (mm/s)` | `ironingSpeed` | Druckgeschwindigkeit |
-| S | `Dichte (g/cm³)` | `density` | Dezimalzahl |
-| T | `Spule (g)` | `spoolWeight` | Leergewicht |
-| U | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
-| V | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
-| W | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
-| X | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
-| Y | `Ort` | `location` | |
-| Z | `Regal` | `shelf` | |
-| AA | `Fach` | `compartment` | |
-| AB | `Drucker` | `printer` | optional, z. B. `P1S` |
-| AC | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
-| AD | `Preis` | `price` | Text, z. B. `7,04`; als Datum gespeicherte Werte werden zurückgelesen |
-| AE | `Bezugsquelle` | `source` | |
-| AF | `Notizen` | `note` | |
-| AG | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
-| AH | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
+| M | `Temperatur erste Schicht (°C)` | `firstLayerTemp` | Düsentemperatur der ersten Schicht |
+| N | `Geschwindigkeit erste Schicht (mm/s)` | `firstLayerSpeed` | Druckgeschwindigkeit |
+| O | `Geschwindigkeit normal MIN (mm/s)` | `printSpeedMin` | Druckgeschwindigkeit, unterer Wert |
+| P | `Geschwindigkeit normal MAX (mm/s)` | `printSpeedMax` | Druckgeschwindigkeit, oberer Wert |
+| Q | `Geschwindigkeit schnell MIN (mm/s)` | `printSpeedFastMin` | hohe Geschwindigkeit, unterer Wert |
+| R | `Geschwindigkeit schnell MAX (mm/s)` | `printSpeedFastMax` | hohe Geschwindigkeit, oberer Wert |
+| S | `Geschwindigkeit Ironing (mm/s)` | `ironingSpeed` | Druckgeschwindigkeit |
+| T | `Dichte (g/cm³)` | `density` | Dezimalzahl |
+| U | `Spule (g)` | `spoolWeight` | Leergewicht |
+| V | `Füllgewicht (g)` | `fillWeight` | Netto-Gewicht der vollen Spule, optional |
+| W | `Messwert (g)` | `measuredWeight` | gewogenes Gesamtgewicht |
+| X | `Rest (g)` | `remainingWeight` | **Formel**, nur lesen |
+| Y | `Rest (m)` | `restMeters` | **Formel**, nur lesen |
+| Z | `Ort` | `location` | |
+| AA | `Regal` | `shelf` | |
+| AB | `Fach` | `compartment` | |
+| AC | `Drucker` | `printer` | optional, z. B. `P1S` |
+| AD | `Slot` | `printerSlot` | optional, z. B. `AMS 1` |
+| AE | `Preis` | `price` | Text, z. B. `7,04`; als Datum gespeicherte Werte werden zurückgelesen |
+| AF | `Bezugsquelle` | `source` | |
+| AG | `Notizen` | `note` | |
+| AH | `Angelegt am` | `createdAt` | ISO-Datum `2026-11-28`, beim Anlegen automatisch heute |
+| AI | `Getrocknet am` | `lastDried` | optional, ISO-Datum `2026-11-28` |
+| AJ | `Trocknungstemperatur (°C)` | `dryTemp` | empfohlene bzw. verwendete Temperatur |
+| AK | `Trocknungsdauer (h)` | `dryDuration` | Dauer in Stunden, z. B. `4` oder `6,5` |
 
 Hinweis: Die Temperaturspalten haben eindeutige Überschriften. Ältere Sheets
 mit zweimal `MIN (°C)`/`MAX (°C)` werden beim Ausführen von „Leere Tabelle
@@ -247,6 +251,7 @@ app/src/main/java/de/druckwerk/filament/
 │   └── SpoolScanAnalyzer.kt     # ML Kit Barcode + OCR
 └── ui/                          # Compose-Screens
     ├── ColorPickerDialog.kt     # HSV-Farbpicker
+    ├── ColorCameraDialog.kt     # Farberkennung per Kamera
     └── …
 apps-script/Code.gs              # Backend
 tools/mock-server.ps1            # lokaler Mock für Entwicklung
@@ -260,6 +265,12 @@ tools/mock-server.ps1            # lokaler Mock für Entwicklung
 2. Inhalt von `apps-script/Code.gs` einfügen.
 3. Oben in der Datei `SECRET` durch ein **eigenes, zufälliges Secret**
    (mindestens 40 Zeichen) ersetzen. Das Secret gehört **nicht** ins Git.
+   Erlaubt sind alle Zeichen, weil das Secret als JSON-Feld übertragen und
+   zeichengenau verglichen wird. Für kopierte Links und die URL-Schreibweise
+   `?secret=…` sind Buchstaben, Ziffern und `- _ . ~` am robustesten. In der App
+   erzeugt **Secret erzeugen** genau ein solches 40-stelliges Secret. Der Button
+   ist nur bei leerem Feld aktiv, damit ein vorhandenes Secret nicht
+   versehentlich überschrieben wird.
 4. **Bereitstellen → Neue Bereitstellung → Web-App**
    - Ausführen als: **Ich**
    - Zugriff: **Jeder** (die App authentifiziert sich über das Secret)
@@ -282,6 +293,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.8.0 | Spalten `Temperatur erste Schicht (°C)`, `Trocknungstemperatur (°C)` und `Trocknungsdauer (h)` in Sheet, App und CSV |
 | 1.7.0 | Preisspalte wird als Text geführt; aus „7.04“ entstandene Datumswerte werden beim Vorbereiten wieder zu „7,04“ repariert |
 | 1.6.0 | Geschwindigkeiten wie Temperaturen: `normal MIN/MAX` und `schnell MIN/MAX` ersetzen die Einzelspalte `Geschwindigkeit normal`; alte Werte werden als MIN und MAX übernommen |
 | 1.5.1 | Fehler beim Vorbereiten behoben, wenn das Blatt für die 31. Spalte zu schmal war; abgebrochene Vorbereitung mit bloßem Titel wird neu aufgebaut |
@@ -300,7 +312,7 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
 vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 34
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 37
   Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
   Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
 - **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
@@ -686,6 +698,20 @@ Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
 **Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.
 Rechts neben dem Feld **Farbe HEX** zeigt ein Farbkreis die gewählte Farbe in
 der Höhe des Textfelds; das Paletten-Symbol im Feld öffnet den Farbpicker.
+
+### Farbe mit der Kamera erkennen
+
+Neben dem Paletten-Symbol öffnet ein Kamera-Symbol die **Farberkennung**:
+
+- Die Live-Vorschau zeigt in der Bildmitte eine runde Zielmarke.
+- Die App mittelt die Farbe innerhalb der Marke und blendet die hellsten und
+  dunkelsten 15 % aus, damit Glanzlichter und Schatten das Ergebnis nicht
+  verfälschen.
+- Der erkannte HEX-Wert erscheint unter der Vorschau und wird mit
+  **Übernehmen** ins Feld **Farbe HEX** geschrieben.
+- Die Taschenlampe lässt sich oben rechts einschalten; ohne
+  Kamera-Berechtigung verweist der Dialog auf die Android-Einstellungen.
+- Es werden keine Bilder gespeichert oder übertragen.
 
 ### App-Verknüpfungen
 

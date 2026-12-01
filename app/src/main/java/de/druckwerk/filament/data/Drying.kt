@@ -58,6 +58,41 @@ data class DryingIntervals(
     }
 }
 
+/**
+ * Übliche Trocknungswerte je Materialfamilie. Sie dienen nur als Vorschlag;
+ * gespeichert werden die Werte der einzelnen Spule.
+ */
+data class DryingRecommendation(
+    val temperature: Int,
+    val hours: Double,
+)
+
+fun dryingRecommendation(material: String): DryingRecommendation {
+    val key = material.trim().uppercase()
+    return when {
+        key.startsWith("PLA") -> DryingRecommendation(45, 4.0)
+        key.startsWith("PETG") -> DryingRecommendation(65, 4.0)
+        key.startsWith("TPU") || key.startsWith("TPE") -> DryingRecommendation(50, 4.0)
+        key.startsWith("ABS") -> DryingRecommendation(70, 4.0)
+        key.startsWith("ASA") -> DryingRecommendation(70, 4.0)
+        key.startsWith("PC") -> DryingRecommendation(80, 6.0)
+        key.startsWith("PVA") -> DryingRecommendation(45, 4.0)
+        key.startsWith("PA") || key.startsWith("NYLON") -> DryingRecommendation(80, 8.0)
+        else -> DryingRecommendation(50, 4.0)
+    }
+}
+
+/** Dauer ohne überflüssige Nachkommastellen, z. B. „4 h“ oder „6,5 h“. */
+fun formatDryingDuration(hours: Double?): String {
+    if (hours == null) return "–"
+    val text = if (hours % 1.0 == 0.0) {
+        hours.toInt().toString()
+    } else {
+        String.format(java.util.Locale.GERMAN, "%.1f", hours)
+    }
+    return "$text h"
+}
+
 /** ISO-Datum der letzten Trocknung; null bei leerem oder ungültigem Wert. */
 fun parseIsoDate(raw: String): LocalDate? {
     val value = raw.trim()
