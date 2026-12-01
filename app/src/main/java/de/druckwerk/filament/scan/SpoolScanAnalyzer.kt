@@ -66,6 +66,7 @@ class SpoolScanAnalyzer(
                 Barcode.FORMAT_QR_CODE,
                 Barcode.FORMAT_DATA_MATRIX,
                 Barcode.FORMAT_EAN_13,
+                Barcode.FORMAT_AZTEC,
             )
             .build(),
     )

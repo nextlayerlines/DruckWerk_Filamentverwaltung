@@ -738,7 +738,7 @@ während die App bereits läuft, wird sie ebenso behandelt.
 
 Die Scan-Ansicht nutzt CameraX und analysiert Bilder mit ML Kit:
 
-- **Barcode-Scanner** für gedruckte Codes (z. B. QR, Code 128).
+- **Barcode-Scanner** für gedruckte Codes (z. B. QR, Code 128, Code 39, Code 93, Data Matrix, EAN-13 und Aztec).
 - **Texterkennung (OCR)** für gedruckte oder handgeschriebene IDs.
 
 Es zählen **nur Treffer innerhalb des sichtbaren Scan-Rahmens**. Die App
