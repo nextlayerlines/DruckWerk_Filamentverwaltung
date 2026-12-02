@@ -84,6 +84,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.druckwerk.filament.R
@@ -257,7 +258,10 @@ fun ScanScreen(
     }
 
     createId?.let { id ->
-        Dialog(onDismissRequest = { createId = null }) {
+        Dialog(
+            onDismissRequest = { createId = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -745,7 +749,10 @@ internal fun ManualEntryDialog(
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),

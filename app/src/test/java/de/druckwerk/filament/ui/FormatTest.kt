@@ -1,6 +1,8 @@
 package de.druckwerk.filament.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormatTest {
@@ -110,5 +112,85 @@ class FormatTest {
     @Test
     fun `Geschwindigkeit ohne Werte`() {
         assertEquals("–", formatPrintSpeed(null, null, null, null))
+    }
+
+    @Test
+    fun `Transparenz wird als AARRGGBB gelesen und geschrieben`() {
+        val color = parseHexColor("#80FF0000")
+        assertEquals(0x80 / 255f, color?.alpha ?: 0f, 0.001f)
+        assertEquals("#80FF0000", formatHexColor(color!!))
+        assertEquals("#FF0000", formatHexColor(parseHexColor("#FF0000")!!))
+    }
+
+    @Test
+    fun `Verlauf aus zwei oder drei Farben`() {
+        val two = parseHexColors("#FF0000, #0000FF")
+        assertEquals(2, two.size)
+        assertEquals("#FF0000, #0000FF", formatHexColors(two))
+
+        val three = parseHexColors("#FF0000;#00FF00/#0000FF")
+        assertEquals(3, three.size)
+        assertEquals("#FF0000, #00FF00, #0000FF", formatHexColors(three))
+    }
+
+    @Test
+    fun `Verlauf wird nur mit ein bis drei gueltigen Farben akzeptiert`() {
+        assertTrue(isValidColorValue("#FF0000"))
+        assertTrue(isValidColorValue("#FF0000, #0000FF"))
+        assertTrue(isValidColorValue("#FF0000, #00FF00, #0000FF"))
+        assertFalse(isValidColorValue(""))
+        assertFalse(isValidColorValue("#FF0000, #00FF00, #0000FF, #FFFFFF"))
+        assertFalse(isValidColorValue("#FF0000, kaputt"))
+        assertFalse(isValidColorValue("#12345"))
+    }
+
+    @Test
+    fun `Marmor wird als Grund- und Akzentfarbe gelesen und geschrieben`() {
+        val hex = "marmor:#F5F5F5, #333333@60"
+        assertEquals(ColorValueMode.MARBLE, colorValueMode(hex))
+        val colors = parseHexColors(hex)
+        assertEquals(2, colors.size)
+        assertEquals("#F5F5F5", formatHexColor(colors[0]))
+        assertEquals("#333333", formatHexColor(colors[1]))
+        assertEquals(hex, formatMarbleColors(colors[0], colors[1], 0.6f))
+        assertTrue(isValidColorValue(hex))
+        assertEquals(0.6f, parseMarbleIntensity(hex), 0.001f)
+    }
+
+    @Test
+    fun `Marmor ohne Staerke nutzt den Standardwert`() {
+        val old = "marmor:#F5F5F5, #333333"
+        assertEquals(0.5f, parseMarbleIntensity(old), 0.001f)
+        assertTrue(isValidColorValue(old))
+    }
+
+    @Test
+    fun `Marmor braucht genau zwei Farben`() {
+        assertTrue(isValidColorValue("MARMOR:#FFFFFF, #000000"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF, #000000, #FF0000"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF, kaputt"))
+        assertEquals(ColorValueMode.SOLID, colorValueMode(""))
+    }
+
+    @Test
+    fun `Akzentstaerke muss zwischen null und hundert liegen`() {
+        assertTrue(isValidColorValue("marmor:#FFFFFF, #000000@0"))
+        assertTrue(isValidColorValue("marmor:#FFFFFF, #000000@100%"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF, #000000@101"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF, #000000@-1"))
+        assertFalse(isValidColorValue("marmor:#FFFFFF, #000000@kaputt"))
+        assertFalse(isValidColorValue("#FFFFFF@50"))
+    }
+
+    @Test
+    fun `Marmor mit Transparenz nutzt die Grundfarbe fuer Sortierung`() {
+        val hex = "marmor:#80FFFFFF, #33111111"
+        assertTrue(hasTransparency(hex))
+        assertEquals(0x80 / 255f, parseHexColor(hex)?.alpha ?: 0f, 0.001f)
+        val rgb = hexToRgb(hex)
+        assertEquals(255, rgb?.get(0))
+        assertEquals(255, rgb?.get(1))
+        assertEquals(255, rgb?.get(2))
     }
 }

@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.nfc.NfcSpoolIo
 import de.druckwerk.filament.ui.App
+import de.druckwerk.filament.ui.ProvideDialogSystemInsets
 import de.druckwerk.filament.ui.theme.DruckWerkTheme
 
 /** Aktionen der App-Verknüpfungen, siehe res/xml/shortcuts.xml. */
@@ -47,24 +48,26 @@ class MainActivity : ComponentActivity() {
                 themeMode = themeMode,
                 themeDesign = themeDesign,
             ) {
-                App(
-                    themeMode = themeMode,
-                    themeDesign = themeDesign,
-                    onThemeModeChange = { mode ->
-                        settings.themeMode = mode
-                        themeMode = mode
-                    },
-                    onThemeDesignChange = { design ->
-                        settings.themeDesign = design
-                        themeDesign = design
-                    },
-                    initialAction = initialAction,
-                    pendingAction = pendingAction,
-                    onActionHandled = { pendingAction = null },
-                    initialNfcId = initialNfcId,
-                    pendingNfcId = pendingNfcId,
-                    onNfcHandled = { pendingNfcId = null },
-                )
+                ProvideDialogSystemInsets {
+                    App(
+                        themeMode = themeMode,
+                        themeDesign = themeDesign,
+                        onThemeModeChange = { mode ->
+                            settings.themeMode = mode
+                            themeMode = mode
+                        },
+                        onThemeDesignChange = { design ->
+                            settings.themeDesign = design
+                            themeDesign = design
+                        },
+                        initialAction = initialAction,
+                        pendingAction = pendingAction,
+                        onActionHandled = { pendingAction = null },
+                        initialNfcId = initialNfcId,
+                        pendingNfcId = pendingNfcId,
+                        onNfcHandled = { pendingNfcId = null },
+                    )
+                }
             }
         }
     }

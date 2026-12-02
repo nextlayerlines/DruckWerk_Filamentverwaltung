@@ -6,15 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
@@ -321,8 +319,10 @@ fun EditSpoolScreen(
             error = "Bitte einen Farbwert angeben, z. B. #F8DE00."
             return
         }
-        if (parseHexColor(form.colorHex) == null) {
-            error = "Der Farbwert muss ein Hex-Wert sein, z. B. #F8DE00."
+        if (!isValidColorValue(form.colorHex)) {
+            error = "Der Farbwert muss ein Hex-Wert sein, z. B. #F8DE00 – " +
+                "für einen Verlauf zwei oder drei Werte (#F8DE00, #1976D2), " +
+                "für Marmor marmor:#F5F5F5, #333333@50."
             return
         }
         if (form.spoolWeight.isBlank()) {
@@ -391,8 +391,11 @@ fun EditSpoolScreen(
     }
 
     if (showCancelDialog) {
-        Dialog(onDismissRequest = { showCancelDialog = false }) {
+        GlassDialogWindow(onDismissRequest = { showCancelDialog = false }) {
             Surface(
+                modifier = Modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth(),
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -402,7 +405,7 @@ fun EditSpoolScreen(
                 ),
             ) {
                 Column(
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -418,34 +421,16 @@ fun EditSpoolScreen(
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(20.dp))
-                    Row(
-                        modifier = Modifier.height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = { showCancelDialog = false },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                        ) {
-                            Text("Weiter bearbeiten", textAlign = TextAlign.Center)
-                        }
-                        Button(
-                            onClick = {
-                                showCancelDialog = false
-                                onBack()
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.error,
-                                contentColor = MaterialTheme.colorScheme.onError,
-                            ),
-                        ) {
-                            Text("Verwerfen")
-                        }
-                    }
+                    DialogActions(
+                        dismissText = "Weiter bearbeiten",
+                        confirmText = "Verwerfen",
+                        onDismiss = { showCancelDialog = false },
+                        onConfirm = {
+                            showCancelDialog = false
+                            onBack()
+                        },
+                        destructive = true,
+                    )
                 }
             }
         }
@@ -640,7 +625,8 @@ fun EditSpoolScreen(
                             label = "Farbe HEX",
                             value = form.colorHex,
                             onValueChange = { form.colorHex = it.uppercase() },
-                            helper = "#F8DE00",
+                            helper = "z. B. #F8DE00 · Verlauf: #F8DE00, #1976D2 · " +
+                                "Marmor: marmor:#F5F5F5, #333333@50",
                             required = true,
                             trailingIcon = {
                                 Row {
@@ -1183,7 +1169,7 @@ private fun DateField(
         ) {
             // Der Kalender braucht seine volle Breite (360 dp). Mit der
             // Standard-Dialogbreite würden Samstag und Sonntag abgeschnitten.
-            GlassDialogSurface {
+            GlassDialogSurface(horizontalMargin = 0.dp) {
                 Column(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,23 +1,18 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.ui.graphics.toArgb
+
 /**
  * Hex-Farbe (#RGB, #RRGGBB oder #AARRGGBB) als Rot-/Grün-/Blau-Anteile 0–255.
- * Alpha wird ignoriert. Liefert `null` bei unbekannten Werten.
+ * Bei einem Verlauf zählt die erste Farbe; Alpha wird ignoriert. Liefert
+ * `null` bei unbekannten Werten.
  */
 internal fun hexToRgb(hex: String): IntArray? {
-    val clean = hex.trim().removePrefix("#")
-    val digits = when (clean.length) {
-        3 -> clean.map { "$it$it" }.joinToString("")
-        6 -> clean
-        8 -> clean.substring(2)
-        else -> return null
-    }
-    if (!digits.all { it.isDigit() || it.lowercaseChar() in 'a'..'f' }) return null
-    val value = digits.toLongOrNull(16) ?: return null
+    val argb = parseHexColors(hex).firstOrNull()?.toArgb() ?: return null
     return intArrayOf(
-        ((value shr 16) and 0xFF).toInt(),
-        ((value shr 8) and 0xFF).toInt(),
-        (value and 0xFF).toInt(),
+        (argb shr 16) and 0xFF,
+        (argb shr 8) and 0xFF,
+        argb and 0xFF,
     )
 }
 

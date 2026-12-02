@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.nfc.NfcSpoolIo
 import de.druckwerk.filament.nfc.NfcSpoolTag
@@ -82,7 +83,10 @@ fun NfcWriteDialog(
         state = WriteState.Waiting
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),

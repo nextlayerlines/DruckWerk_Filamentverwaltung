@@ -252,7 +252,10 @@ fun DetailScreen(
     }
 
     if (spool != null && showDeleteDialog) {
-        Dialog(onDismissRequest = { showDeleteDialog = false }) {
+        Dialog(
+            onDismissRequest = { showDeleteDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surface,
@@ -378,7 +381,10 @@ fun DetailScreen(
     }
 
     if (spool != null && showDryingDialog) {
-        Dialog(onDismissRequest = { showDryingDialog = false }) {
+        Dialog(
+            onDismissRequest = { showDryingDialog = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
@@ -884,12 +890,26 @@ private fun SpoolColorTile(
     shape: Shape = RoundedCornerShape(16.dp),
     onClick: (() -> Unit)? = null,
 ) {
-    val color = parseHexColor(hex)
+    val colors = parseHexColors(hex)
+    val transparent = colors.any { it.alpha < 1f }
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .then(
+                if (transparent) {
+                    Modifier.alphaCheckerboard()
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (colors.isNotEmpty()) {
+                    Modifier.colorValueBackground(hex)
+                } else {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                },
+            )
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
@@ -1044,7 +1064,10 @@ internal fun WeightDialog(
         )
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier
@@ -1276,7 +1299,10 @@ private fun PrinterDialog(
     var slotText by remember { mutableStateOf(slot) }
     var printerWasFocused by remember { mutableStateOf(false) }
     var slotWasFocused by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier
@@ -1375,7 +1401,10 @@ private fun NoteDialog(
     onSave: (String) -> Unit,
 ) {
     var text by remember { mutableStateOf(note) }
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),

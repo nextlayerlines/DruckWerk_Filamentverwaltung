@@ -241,16 +241,32 @@ private fun ColorCard(
     showDrying: Boolean = true,
 ) {
     val spool = group.lead
-    val color = parseHexColor(spool.colorHex)
+    val colors = parseHexColors(spool.colorHex)
     val shape = RoundedCornerShape(14.dp)
-    val darkOverlay = (color ?: MaterialTheme.colorScheme.surfaceVariant).luminance() > 0.5f
+    val darkOverlay = (
+        colorValueLuminance(spool.colorHex)
+            ?: MaterialTheme.colorScheme.surfaceVariant.luminance()
+        ) > 0.5f
     val dryingDue = showDrying && group.spools.any { it.dryingDue(today, dryingIntervals) }
 
     Box(
         modifier = Modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .then(
+                if (colors.any { it.alpha < 1f }) {
+                    Modifier.alphaCheckerboard()
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (colors.isNotEmpty()) {
+                    Modifier.colorValueBackground(spool.colorHex)
+                } else {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                },
+            )
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
@@ -266,7 +282,7 @@ private fun ColorCard(
             .semantics { contentDescription = group.contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        if (color == null) {
+        if (colors.isEmpty()) {
             Icon(
                 imageVector = Icons.Default.Palette,
                 contentDescription = null,

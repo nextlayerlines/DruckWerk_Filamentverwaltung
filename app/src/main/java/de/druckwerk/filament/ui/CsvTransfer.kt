@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.CsvImport
 import de.druckwerk.filament.data.CsvImportResult
 import de.druckwerk.filament.data.CsvSpool
@@ -83,7 +84,10 @@ fun rememberCsvImportAction(
 
     pending?.let { result ->
         val warningLines = result.warnings.take(4)
-        Dialog(onDismissRequest = { pending = null }) {
+        Dialog(
+            onDismissRequest = { pending = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -152,7 +156,10 @@ fun rememberCsvImportAction(
     }
 
     problem?.let { message ->
-        Dialog(onDismissRequest = { problem = null }) {
+        Dialog(
+            onDismissRequest = { problem = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -181,7 +188,10 @@ fun rememberCsvImportAction(
     }
 
     if (importing) {
-        Dialog(onDismissRequest = {}) {
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),

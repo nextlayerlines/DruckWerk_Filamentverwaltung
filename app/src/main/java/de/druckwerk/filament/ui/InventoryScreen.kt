@@ -942,12 +942,26 @@ fun ColorSwatch(
     size: Dp = 44.dp,
     onClick: (() -> Unit)? = null,
 ) {
-    val color = parseHexColor(hex)
+    val colors = parseHexColors(hex)
+    val transparent = colors.any { it.alpha < 1f }
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(color ?: MaterialTheme.colorScheme.surfaceVariant)
+            .then(
+                if (transparent) {
+                    Modifier.alphaCheckerboard(cellSize = 6.dp)
+                } else {
+                    Modifier
+                },
+            )
+            .then(
+                if (colors.isNotEmpty()) {
+                    Modifier.colorValueBackground(hex)
+                } else {
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+                },
+            )
             .border(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),

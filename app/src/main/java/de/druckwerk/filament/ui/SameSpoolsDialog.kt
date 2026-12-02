@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.Spool
 
 /**
@@ -41,7 +42,10 @@ fun SameSpoolsDialog(
     onOpen: (String) -> Unit,
     readOnly: Boolean = false,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
                 Text(

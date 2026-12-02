@@ -25,15 +25,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -165,6 +164,7 @@ private fun ColorCameraContent(
         .takeIf { parseHexColor(it) != null }
         ?.uppercase()
     var detectedHex by remember { mutableStateOf(initial) }
+    val systemInsets = LocalDialogSystemInsets.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         ColorCameraPreview(
@@ -179,7 +179,7 @@ private fun ColorCameraContent(
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .background(Color.Black.copy(alpha = 0.38f))
-                .statusBarsPadding()
+                .padding(top = systemInsets.top)
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -198,9 +198,9 @@ private fun ColorCameraContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(bottom = systemInsets.bottom)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CameraColorPanel(
                 hex = detectedHex,
@@ -222,18 +222,18 @@ private fun CameraColorPanel(
         modifier = Modifier
             .fillMaxWidth()
             .cameraGlassSurface()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(46.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(color)
                     .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column {
                 Text(
                     text = "Erkannte Farbe",
@@ -243,29 +243,34 @@ private fun CameraColorPanel(
                 Text(
                     text = hex ?: "Wird erkannt …",
                     color = Color.White,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
         Text(
-            text = "Mitte der Markierung auf die Filamentfarbe richten. " +
-                "Der Kreis wird gemittelt, damit Licht und Schatten die Farbe " +
-                "nicht verfälschen.",
+            text = "Markierung auf die Filamentfarbe richten – der Kreis wird gemittelt.",
             color = Color.White.copy(alpha = 0.78f),
             style = MaterialTheme.typography.bodySmall,
+            maxLines = 2,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
                 onClick = onDismiss,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(42.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Text("Abbrechen")
             }
             Button(
                 onClick = onConfirm,
                 enabled = hex != null,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(42.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
             ) {
                 Text("Übernehmen")
             }
@@ -279,12 +284,13 @@ private fun CameraPermissionContent(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val systemInsets = LocalDialogSystemInsets.current
     Box(modifier = Modifier.fillMaxSize()) {
         IconButton(
             onClick = onDismiss,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .statusBarsPadding()
+                .padding(top = systemInsets.top)
                 .padding(4.dp),
         ) {
             Icon(Icons.Default.Close, contentDescription = "Schließen", tint = Color.White)
@@ -431,8 +437,7 @@ private fun ColorCameraPreview(
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .statusBarsPadding()
-                .padding(top = 68.dp, end = 12.dp),
+                .padding(top = LocalDialogSystemInsets.current.top + 68.dp, end = 12.dp),
             containerColor = Color.Black.copy(alpha = 0.45f),
             contentColor = Color.White,
         ) {

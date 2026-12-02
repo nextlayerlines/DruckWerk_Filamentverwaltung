@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.data.Spool
 
 /**
@@ -208,7 +209,10 @@ fun ShoppingListScreen(
     }
 
     if (confirmReset) {
-        Dialog(onDismissRequest = { confirmReset = false }) {
+        Dialog(
+            onDismissRequest = { confirmReset = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(

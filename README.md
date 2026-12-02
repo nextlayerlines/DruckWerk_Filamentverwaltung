@@ -20,14 +20,14 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Bereich | Funktion |
 | --- | --- |
 | Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
-| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
+| Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, **auch Verläufe, Marmor und Transparenz**, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
 | Daten prüfen | Unter **Einstellungen → Daten prüfen** findet die App fehlende oder unplausible Angaben der aktiven Tabelle: fehlender, unlesbarer oder auffälliger Preis, fehlende Dichte, Düsen-, Bett- oder Erste-Schicht-Temperaturen, Normaldruck-Geschwindigkeiten, Material, Hersteller, Farbe, Leergewicht oder Messwert, ungültige Anlage-/Trocknungsdaten sowie unplausible Füll- und Messgewichte – auch ein Messwert deutlich über der vollen Spule (Leergewicht + Füllgewicht, Toleranz wie beim Wiegen). Ein leeres Füllgewicht gilt nicht als Fehler, weil die App dann mit 1000 g rechnet. Die Zusammenfassung nennt Anzahl der Spulen und Hinweise, Filter-Chips grenzen nach Hinweisart ein, ein Tipp öffnet die betroffene Spule. Über das **Regler-Symbol** lassen sich einzelne Meldungsarten ein- und ausblenden; die Auswahl bleibt gespeichert. Es wird nichts automatisch geändert. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht sichtbar |
 | Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu (beim Antippen der Textfelder werden sie geleert), die **Trocknung**-Karte zeigt **Temperatur und Dauer**, Intervall, "zuletzt getrocknet" sowie den Status und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
-| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker oder Kamera-Farberkennung für Farbe HEX** |
+| Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker oder Kamera-Farberkennung für Farbe HEX**; im Picker lassen sich **Transparenz**, **Verläufe aus zwei oder drei Farben** und **Marmor aus Grund- und Akzentfarbe** einstellen |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot, Trocknungsdatum, Trocknungstemperatur und Trocknungsdauer werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
@@ -134,7 +134,7 @@ bleibt am besten leer (automatische Erkennung).
 | C | `Hersteller` | `manufacturer` | |
 | D | `Artikelnummer` | `articleNumber` | |
 | E | `Farbe` | `color` | |
-| F | `Farbe HEX` | `colorHex` | z. B. `#F8DE00` |
+| F | `Farbe HEX` | `colorHex` | z. B. `#F8DE00`; Transparenz als `#AARRGGBB`; Verlauf aus zwei oder drei Werten, getrennt durch Komma, z. B. `#F8DE00, #1976D2`; Marmor als `marmor:#F5F5F5, #333333@50` |
 | G | `Düse MIN (°C)` | `nozzleMin` | Düsentemperatur |
 | H | `Düse MAX (°C)` | `nozzleMax` | Düsentemperatur |
 | I | `Düse MIN schnell (°C)` | `nozzleFastMin` | Düsentemperatur, hohe Geschwindigkeit |
@@ -690,14 +690,37 @@ Debug-Builds kommt `Debug` und der kurze Commit-Hash hinzu, bei uncommitteten
 Beim Anlegen oder Bearbeiten einer Spule öffnet das Paletten-Symbol neben dem
 Feld **Farbe HEX** einen Farbpicker mit:
 
+- Umschalter **Einfarbig / Verlauf / Marmor**
 - Sättigungs-/Helligkeitsfläche und Farbtonregler
-- 16 Schnellauswahl-Farben für gängige Filamente, 8 pro Reihe über die volle Breite
+- **Deckkraft-Regler** für transparente Filamente; die Vorschau zeigt ein
+  Schachbrett hinter halbtransparenten Farben
+- im Verlaufsmodus **zwei oder drei Farbstopps** (Hinzufügen/Entfernen über
+  die Symbole); der Picker bearbeitet immer den ausgewählten Stopp
+- im Marmormodus **Grund- und Akzentfarbe** sowie ein **Regler für die
+  Akzentstärke** (0–100 %); Vorschau und Farbkarten zeigen ein feines, aus der
+  Akzentfarbe aufgebautes Sprenkelmuster, dessen Dichte und Deckkraft mit der
+  Stärke zunehmen
+- 16 Schnellauswahl-Farben für gängige Filamente, 8 pro Reihe über die volle
+  Breite
 - kein Hex-Textfeld; der Wert wird direkt aus Fläche und Regler übernommen
 
-Der übernommene Wert wird als `#RRGGBB` gespeichert. Der Farbname im Feld
-**Farbe** bleibt davon unabhängig und kann weiterhin frei eingegeben werden.
-Rechts neben dem Feld **Farbe HEX** zeigt ein Farbkreis die gewählte Farbe in
-der Höhe des Textfelds; das Paletten-Symbol im Feld öffnet den Farbpicker.
+Eine deckende Einzelfarbe wird als `#RRGGBB` gespeichert, mit Transparenz als
+`#AARRGGBB`. Ein Verlauf steht als zwei oder drei HEX-Werte im selben Feld,
+getrennt durch Komma (z. B. `#F8DE00, #1976D2`); das Feld akzeptiert auch
+Semikolon, Schrägstrich oder Leerzeichen als Trenner. Marmor wird als
+`marmor:#Grundfarbe, #Akzentfarbe@Stärke` gespeichert (z. B.
+`marmor:#F5F5F5, #333333@50`); die Stärke ist eine Prozentzahl von 0 bis 100,
+ohne Angabe gilt 50. Farbkarten, Farbkreise und die Detailansicht zeigen
+Verlauf, Marmor und Transparenz passend an; bei Transparenz erscheint ein
+Schachbrett. Der Farbname im Feld **Farbe** bleibt davon unabhängig und kann
+weiterhin frei eingegeben werden. Rechts neben dem Feld **Farbe HEX** zeigt ein
+Farbkreis die gewählte Farbe in der Höhe des Textfelds; das Paletten-Symbol im
+Feld öffnet den Farbpicker.
+
+Die Dialoge der App nutzen die verfügbare Bildschirmbreite und halten nur einen
+schmalen Rand frei; auf sehr schmalen Displays stehen Aktionsbuttons wie
+**Weiter bearbeiten** und **Verwerfen** untereinander, damit ihre Beschriftung
+nicht umbricht.
 
 ### Farbe mit der Kamera erkennen
 
@@ -893,13 +916,14 @@ Der Debug-Build erlaubt unverschlüsseltes HTTP **nur** für lokale Adressen
 .\gradlew.bat testDebugUnitTest
 ```
 
-Getestet werden über 140 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
+Getestet werden über 220 Unit-Tests: `SpoolIdParser` (ID-Erkennung, OCR-Verwechslungen,
 kurze und präfixlose IDs, Platzhalter-Auflösung, verworfene `ID0000`), die
 Scan-Geometrie (Rahmen-Ausschnitt und Rotation), die Zeichensegmentierung
 (Querstrich, mehrteilige Zeichen) und die Auswahl der Handschrift-ID gegen die
 vorhandene Tabelle (`HandwritingIdRecognizer`),
 CSV-Import inklusive Druckgeschwindigkeiten, Farbnamen-Suche, Farbkarten-Zoom,
 Farbverlauf-Sortierung, Füllgewicht-Vorschlag, Preisformatierung,
+HEX-Farben mit Transparenz, Verläufen und Marmor,
 Gewichts-Plausibilität, Fast-leer-Erkennung samt Einkaufsliste und
 Einkaufslisten-Schlüsseln, Statistik-Kennzahlen, Mehrbegriff-Suche,
 Materialgruppen-Paging, das Zusammenfassen gleicher Spulen,

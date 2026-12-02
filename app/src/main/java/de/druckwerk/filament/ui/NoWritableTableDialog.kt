@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Hinweis, wenn eine App-Verknüpfung oder ein NFC-Tag Anlegen, Scannen oder
@@ -27,7 +28,10 @@ fun NoWritableTableDialog(
     onDismiss: () -> Unit,
     onOpenTables: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),

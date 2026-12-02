@@ -92,6 +92,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.AppBackup
@@ -413,7 +414,10 @@ fun TableSettingsScreen(
     }
 
     prepareProfile?.let { profile ->
-        Dialog(onDismissRequest = { prepareProfile = null }) {
+        Dialog(
+            onDismissRequest = { prepareProfile = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -461,7 +465,10 @@ fun TableSettingsScreen(
     }
 
     profileToDelete?.let { profile ->
-        Dialog(onDismissRequest = { profileToDelete = null }) {
+        Dialog(
+            onDismissRequest = { profileToDelete = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(
                     modifier = Modifier.padding(24.dp),
@@ -985,7 +992,10 @@ private fun AddSheetLinkDialog(
     var url by remember { mutableStateOf("") }
     val valid = SheetInventoryRepository.spreadsheetId(url) != null
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -1219,7 +1229,10 @@ private fun TableSavedDialog(
     name: String,
     onDismiss: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
         GlassDialogSurface {
             Column(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
@@ -2023,7 +2036,10 @@ fun BackupSettingsScreen(
     }
 
     pendingRestore?.let { raw ->
-        Dialog(onDismissRequest = { pendingRestore = null }) {
+        Dialog(
+            onDismissRequest = { pendingRestore = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
             GlassDialogSurface {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(

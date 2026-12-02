@@ -6,23 +6,35 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,10 +44,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * Prototyp „Liquid Glass“: weicher Farbverlauf mit zwei Lichtinseln hinter
@@ -250,11 +266,82 @@ fun GlassCard(
 fun Modifier.cameraGlassSurface(shape: Shape = RoundedCornerShape(22.dp)): Modifier =
     glassSurface(shape = shape, tint = Color(0xFF0B0F19), tintAlpha = 0.62f)
 
+/** Abstände der Systemleisten, die auch in Dialogen zur Verfügung stehen. */
+data class DialogSystemInsets(val top: Dp = 0.dp, val bottom: Dp = 0.dp)
+
+val LocalDialogSystemInsets = staticCompositionLocalOf { DialogSystemInsets() }
+
+/**
+ * Liest die Systemleisten-Abstände im Activity-Fenster und stellt sie den
+ * Dialogen bereit. Compose-Dialoge erhalten die Insets nicht zuverlässig,
+ * deshalb werden sie hier einmal zentral ermittelt.
+ */
+@Composable
+fun ProvideDialogSystemInsets(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars
+    val gestures = WindowInsets.mandatorySystemGestures
+    val value = DialogSystemInsets(
+        top = with(density) { bars.getTop(this).toDp() },
+        // Die Gestenzone ist auf manchen Geräten höher als die Navigationsleiste.
+        bottom = with(density) {
+            maxOf(bars.getBottom(this), gestures.getBottom(this)).toDp()
+        },
+    )
+    CompositionLocalProvider(LocalDialogSystemInsets provides value, content = content)
+}
+
+/**
+ * Fenster für Glas-Dialoge: nutzt die volle Bildschirmbreite und hält nur
+ * einen schmalen Rand frei. So bleiben Dialoge auch auf kleinen Displays
+ * großzügig, ohne an den Rändern abgeschnitten zu werden.
+ */
+@Composable
+fun GlassDialogWindow(
+    onDismissRequest: () -> Unit,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 16.dp),
+            contentAlignment = contentAlignment,
+            content = content,
+        )
+    }
+}
+
+/** Glas-Dialog mit passender Breite; auf Tablets bleibt er bei [maxWidth]. */
+@Composable
+fun GlassDialog(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    maxWidth: Dp = 480.dp,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassDialogWindow(onDismissRequest = onDismissRequest) {
+        GlassDialogSurface(
+            modifier = modifier
+                .widthIn(max = maxWidth)
+                .fillMaxWidth(),
+            shape = shape,
+            content = content,
+        )
+    }
+}
+
 /** Gemeinsame Glasfläche für Dialoge (halbtransparent mit Lichtkante). */
 @Composable
 fun GlassDialogSurface(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.extraLarge,
+    horizontalMargin: Dp = 8.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // Beschriftungen in Dialogen etwas kleiner halten, damit sie auch auf
@@ -269,13 +356,78 @@ fun GlassDialogSurface(
         shapes = MaterialTheme.shapes,
     ) {
         Surface(
-            modifier = modifier,
+            modifier = modifier
+                .padding(horizontal = horizontalMargin)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth(),
             shape = shape,
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, glassBorderBrush()),
         ) {
             Column(content = content)
+        }
+    }
+}
+
+/**
+ * Aktionszeile für Dialoge. Auf schmalen Displays stehen die Schaltflächen
+ * untereinander, damit lange Beschriftungen wie „Weiter bearbeiten“ nicht
+ * umbrechen. Die Innenabstände sind bewusst kleiner als bei Standardbuttons.
+ */
+@Composable
+fun DialogActions(
+    dismissText: String,
+    confirmText: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    confirmEnabled: Boolean = true,
+    destructive: Boolean = false,
+) {
+    val padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val stack = maxWidth < 320.dp
+        val dismissButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+            OutlinedButton(
+                onClick = onDismiss,
+                modifier = buttonModifier,
+                contentPadding = padding,
+            ) {
+                Text(dismissText)
+            }
+        }
+        val confirmButton: @Composable (Modifier) -> Unit = { buttonModifier ->
+            Button(
+                onClick = onConfirm,
+                modifier = buttonModifier,
+                enabled = confirmEnabled,
+                contentPadding = padding,
+                colors = if (destructive) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+            ) {
+                Text(confirmText)
+            }
+        }
+
+        if (stack) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                dismissButton(Modifier.fillMaxWidth())
+                confirmButton(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                dismissButton(Modifier.weight(1f))
+                confirmButton(Modifier.weight(1f))
+            }
         }
     }
 }
