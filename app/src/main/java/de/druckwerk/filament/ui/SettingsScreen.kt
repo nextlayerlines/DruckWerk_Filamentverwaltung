@@ -1390,6 +1390,7 @@ private fun CsvTableDialog(
         onDismissRequest = {
             if (!exporting && !loadingExport && !state.importing) onDismiss()
         },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         GlassDialogSurface {
             Column(

@@ -41,8 +41,8 @@ android {
         applicationId = "de.druckwerk.filament"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.4.0"
+        versionCode = 10
+        versionName = "1.4.1"
         buildConfigField("String", "ENDPOINT", "\"${local.getProperty("endpoint", "")}\"")
         buildConfigField("String", "SECRET", "\"${local.getProperty("secret", "")}\"")
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")

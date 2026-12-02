@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -23,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.TableProfile
 
 /**
@@ -42,8 +42,11 @@ fun TablePickerDialog(
     subtitle: String? = null,
     onManageTables: (() -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    GlassDialogWindow(onDismissRequest = onDismiss) {
         Surface(
+            modifier = Modifier
+                .widthIn(max = 480.dp)
+                .fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -53,7 +56,7 @@ fun TablePickerDialog(
             ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -91,7 +94,10 @@ fun TablePickerDialog(
                             enabled = selectable,
                         )
                         Spacer(Modifier.width(8.dp))
-                        Column(horizontalAlignment = Alignment.Start) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.Start,
+                        ) {
                             Text(
                                 text = profile.name,
                                 textAlign = TextAlign.Start,

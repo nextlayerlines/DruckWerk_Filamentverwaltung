@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 
 /**
  * Schnellerfassung des Lagerorts: Ort, Regal und Fach jeweils per
@@ -45,8 +43,11 @@ fun LocationDialog(
     var shelfValue by remember { mutableStateOf(shelf) }
     var compartmentValue by remember { mutableStateOf(compartment) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    GlassDialogWindow(onDismissRequest = onDismiss) {
         Surface(
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -56,7 +57,7 @@ fun LocationDialog(
             ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -104,26 +105,18 @@ fun LocationDialog(
                     )
                 }
                 Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Abbrechen")
-                    }
-                    Button(
-                        onClick = {
-                            onSave(
-                                locationValue.trim(),
-                                shelfValue.trim(),
-                                compartmentValue.trim(),
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Speichern")
-                    }
-                }
+                DialogActions(
+                    dismissText = "Abbrechen",
+                    confirmText = "Speichern",
+                    onDismiss = onDismiss,
+                    onConfirm = {
+                        onSave(
+                            locationValue.trim(),
+                            shelfValue.trim(),
+                            compartmentValue.trim(),
+                        )
+                    },
+                )
             }
         }
     }

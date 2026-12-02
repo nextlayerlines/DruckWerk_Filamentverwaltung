@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 
@@ -46,8 +44,27 @@ fun CopySpoolDialog(
     var customId by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Dialog(onDismissRequest = onDismiss) {
+    fun submit() {
+        error = null
+        if (useNextFree) {
+            onCopy("")
+            return
+        }
+        val normalized = SpoolIdParser.normalizeManual(customId)
+        if (normalized == null) {
+            error = "Bitte eine gültige ID eingeben, z. B. 0001."
+        } else if (spools.any { it.id.equals(normalized, true) }) {
+            error = "Die $normalized ist bereits vergeben."
+        } else {
+            onCopy(normalized)
+        }
+    }
+
+    GlassDialogWindow(onDismissRequest = onDismiss) {
         Surface(
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -57,7 +74,7 @@ fun CopySpoolDialog(
             ),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -83,6 +100,7 @@ fun CopySpoolDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CopyIdOption(
                         selected = useNextFree,
@@ -122,34 +140,12 @@ fun CopySpoolDialog(
                     )
                 }
                 Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Abbrechen")
-                    }
-                    Button(
-                        onClick = {
-                            error = null
-                            if (useNextFree) {
-                                onCopy("")
-                            } else {
-                                val normalized = SpoolIdParser.normalizeManual(customId)
-                                if (normalized == null) {
-                                    error = "Bitte eine gültige ID eingeben, z. B. 0001."
-                                } else if (spools.any { it.id.equals(normalized, true) }) {
-                                    error = "Die $normalized ist bereits vergeben."
-                                } else {
-                                    onCopy(normalized)
-                                }
-                            }
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Text("Kopieren")
-                    }
-                }
+                DialogActions(
+                    dismissText = "Abbrechen",
+                    confirmText = "Kopieren",
+                    onDismiss = onDismiss,
+                    onConfirm = ::submit,
+                )
             }
         }
     }
@@ -170,6 +166,11 @@ private fun CopyIdOption(
     ) {
         RadioButton(selected = selected, onClick = onClick)
         Spacer(Modifier.width(4.dp))
-        Text(label)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
