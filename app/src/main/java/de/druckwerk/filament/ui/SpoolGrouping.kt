@@ -4,8 +4,9 @@ import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.SpoolSort
 
 /**
- * Mehrere gleiche Spulen (Material, Hersteller, Farbe) als eine Zeile bzw.
- * Karte. Bei deaktivierter Gruppierung enthält jede Gruppe genau eine Spule.
+ * Mehrere gleiche Spulen (Material, Hersteller, Farbe, HEX-Wert) als eine
+ * Zeile bzw. Karte. Bei deaktivierter Gruppierung enthält jede Gruppe genau
+ * eine Spule.
  */
 data class SpoolGroup(val spools: List<Spool>) {
     init {
@@ -74,9 +75,9 @@ data class SpoolGroup(val spools: List<Spool>) {
 }
 
 /**
- * Fasst gleiche Spulen zusammen. Spulen ohne Material, Hersteller und Farbe
- * haben keinen Schlüssel und bleiben einzeln, damit nicht beliebige leere
- * Einträge zusammengeworfen werden.
+ * Fasst gleiche Spulen zusammen. Spulen ohne Material, Hersteller, Farbe und
+ * HEX-Wert haben keinen Schlüssel und bleiben einzeln, damit nicht beliebige
+ * leere Einträge zusammengeworfen werden.
  */
 internal fun groupIdenticalSpools(spools: List<Spool>): List<SpoolGroup> {
     val groups = LinkedHashMap<String, MutableList<Spool>>()

@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.8.0';
+const BACKEND_VERSION = '1.8.1';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -1331,7 +1331,7 @@ function delete_(sheet, req) {
 
 function nextId_(sheet, meta) {
   const last = sheet.getLastRow();
-  let max = 0;
+  const used = {};
 
   if (last > meta.headerRow) {
     const ids = sheet.getRange(
@@ -1340,11 +1340,14 @@ function nextId_(sheet, meta) {
 
     ids.forEach(function (row) {
       const match = /^ID(\d+)$/i.exec(str_(row[0]));
-      if (match) max = Math.max(max, parseInt(match[1], 10));
+      if (match) used[parseInt(match[1], 10)] = true;
     });
   }
 
-  return 'ID' + String(max + 1).padStart(4, '0');
+  // Kleinste freie Nummer ab ID0001 – Lücken werden wieder aufgefüllt.
+  let number = 1;
+  while (used[number]) number++;
+  return 'ID' + String(number).padStart(4, '0');
 }
 
 /** ---- Helfer ------------------------------------------------------- */

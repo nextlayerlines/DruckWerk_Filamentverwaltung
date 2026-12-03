@@ -19,7 +19,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe + HEX-Wert) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; die **Einkaufsliste** (Warenkorb-Symbol) zeigt fast leere Sorten mit Häkchen zum Abhaken; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, **auch Verläufe, Marmor und Transparenz**, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
@@ -41,8 +41,9 @@ leere Spule). Die App liest den berechneten Wert und überschreibt die Formel
 nie. Beim Anlegen einer neuen Spule wird die einfache Differenz passend zur
 erkannten Spaltenposition gesetzt.
 
-Beim Anlegen vergibt das Backend automatisch die nächste freie ID
-(`ID0001`, `ID0002`, …). Wird die Spule über den Scanner angelegt, fragt die
+Beim Anlegen vergibt das Backend automatisch die kleinste freie ID
+(`ID0001`, `ID0002`, …); gelöschte Nummern werden also wieder verwendet. Wird
+die Spule über den Scanner angelegt, fragt die
 App, ob die **gescannte ID** übernommen oder die **nächste freie ID** verwendet
 werden soll. Während des Speicherns zeigt die App einen blockierenden
 Fortschrittsdialog („Spule wird angelegt …“ bzw. „Änderungen werden
@@ -293,6 +294,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.8.1 | „Nächste freie ID“ vergibt wieder die kleinste freie Nummer und füllt Lücken (vorher immer höchste ID + 1) |
 | 1.8.0 | Spalten `Temperatur erste Schicht (°C)`, `Trocknungstemperatur (°C)` und `Trocknungsdauer (h)` in Sheet, App und CSV |
 | 1.7.0 | Preisspalte wird als Text geführt; aus „7.04“ entstandene Datumswerte werden beim Vorbereiten wieder zu „7,04“ repariert |
 | 1.6.0 | Geschwindigkeiten wie Temperaturen: `normal MIN/MAX` und `schnell MIN/MAX` ersetzen die Einzelspalte `Geschwindigkeit normal`; alte Werte werden als MIN und MAX übernommen |
@@ -365,9 +367,10 @@ Secret; genau eine Tabelle ist aktiv. Die Daten werden lokal als JSON in den
   Ein Verbindungstest speichert die eingegebenen Werte nicht; erst
   **Speichern** übernimmt sie.
 - **Wechseln:** In der Übersicht auf die Kopfzeile **„Aktueller Bestand“**
-  tippen und die gewünschte Tabelle auswählen. Die Liste wird neu geladen;
-  Suche und Materialfilter werden dabei zurückgesetzt. Bei mehreren Tabellen
-  zeigt die Unterzeile den Tabellennamen vor der Spulenanzahl.
+  tippen und die gewünschte Tabelle auswählen. Schreibbare Tabellen stehen in
+  der Auswahl immer oben, Nur-Lese-Tabellen darunter. Die Liste wird neu
+  geladen; Suche und Materialfilter werden dabei zurückgesetzt. Bei mehreren
+  Tabellen zeigt die Unterzeile den Tabellennamen vor der Spulenanzahl.
 - **Löschen:** In den Einstellungen auf das Papierkorb-Symbol neben der Tabelle
   tippen und bestätigen. Die Google-Tabelle selbst bleibt unverändert. Die
   letzte verbleibende Tabelle kann nicht gelöscht werden; wird die aktive
@@ -628,13 +631,13 @@ komplett ausblenden. Dann verschwinden das **Warenkorb**-Symbol und der
 
 ### Gleiche Spulen zusammenfassen
 
-Spulen mit demselben **Material**, **Hersteller** und derselben **Farbe**
-(Groß-/Kleinschreibung und Leerzeichen am Rand zählen nicht) erscheinen in der
-Liste als **eine Zeile** und in den Farbkarten als **eine Karte** mit
-**×N**-Zähler. Das Restgewicht wird summiert, der Füllstandsbalken bezieht sich
-auf die Summe der Füllgewichte. Ein Tipp auf eine Gruppe öffnet die Auswahl
-aller gleichen Spulen; ein langer Druck zum Wiegen ist nur bei einzelnen
-Spulen möglich.
+Spulen mit demselben **Material**, **Hersteller**, derselben **Farbe** und
+demselben **HEX-Wert** (Groß-/Kleinschreibung, `#`-Präfix und Leerzeichen
+zählen nicht) erscheinen in der Liste als **eine Zeile** und in den Farbkarten
+als **eine Karte** mit **×N**-Zähler. Das Restgewicht wird summiert, der
+Füllstandsbalken bezieht sich auf die Summe der Füllgewichte. Ein Tipp auf eine
+Gruppe öffnet die Auswahl aller gleichen Spulen; ein langer Druck zum Wiegen
+ist nur bei einzelnen Spulen möglich.
 
 Unter **Einstellungen → Funktionen** lässt sich das Zusammenfassen in der
 Karte **Gleiche Spulen** mit zwei Schaltern getrennt abschalten:
@@ -642,7 +645,7 @@ Karte **Gleiche Spulen** mit zwei Schaltern getrennt abschalten:
 - **Schreibbare Tabellen** – eigene Tabellen mit Apps-Script-Web-App.
 - **Nur-Lese-Tabellen** – freigegebene Google-Sheets ohne Schreibzugriff.
 
-Spulen ohne Material, Hersteller und Farbe bleiben immer einzeln.
+Spulen ohne Material, Hersteller, Farbe und HEX-Wert bleiben immer einzeln.
 
 ### Notizen
 

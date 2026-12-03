@@ -11,12 +11,14 @@ class SameSpoolsTest {
         material: String = "PLA",
         manufacturer: String = "Prusament",
         color: String = "Schwarz",
+        colorHex: String = "",
         remaining: Int? = null,
     ) = Spool(
         id = id,
         material = material,
         manufacturer = manufacturer,
         color = color,
+        colorHex = colorHex,
         measuredWeight = remaining?.plus(200),
         spoolWeight = 200,
     )
@@ -62,5 +64,32 @@ class SameSpoolsTest {
             spool("4", remaining = null),
         )
         assertEquals(listOf("3", "2", "4"), sameSpools(current, others).map { it.id })
+    }
+
+    @Test
+    fun `unterscheidet gleiche Farbe mit anderem HEX-Wert`() {
+        val current = spool("1", colorHex = "#FF0000")
+        val others = listOf(
+            spool("2", colorHex = "#00FF00"),
+            spool("3", colorHex = "#FF0000"),
+        )
+        assertEquals(listOf("3"), sameSpools(current, others).map { it.id })
+    }
+
+    @Test
+    fun `vergleicht den HEX-Wert unabhaengig von Schreibweise`() {
+        val current = spool("1", colorHex = "#F00")
+        val others = listOf(spool("2", colorHex = " #ff0000 "))
+        assertEquals(listOf("2"), sameSpools(current, others).map { it.id })
+    }
+
+    @Test
+    fun `Spulen ohne HEX-Wert passen nur zu Spulen ohne HEX-Wert`() {
+        val current = spool("1")
+        val others = listOf(
+            spool("2"),
+            spool("3", colorHex = "#000000"),
+        )
+        assertEquals(listOf("2"), sameSpools(current, others).map { it.id })
     }
 }

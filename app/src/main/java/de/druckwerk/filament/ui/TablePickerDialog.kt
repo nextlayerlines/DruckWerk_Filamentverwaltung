@@ -27,6 +27,14 @@ import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.TableProfile
 
 /**
+ * Reihenfolge der Tabellenauswahl: schreibbare Tabellen zuerst, Nur-Lese-
+ * Tabellen darunter. Innerhalb der Gruppen bleibt die gespeicherte
+ * Reihenfolge erhalten.
+ */
+internal fun orderedTableProfiles(profiles: List<TableProfile>): List<TableProfile> =
+    profiles.sortedBy { if (it.readOnly) 1 else 0 }
+
+/**
  * Dialog zur Auswahl der aktiven Tabelle – im gleichen Stil wie die übrigen
  * Dialoge: Rahmen, zentrierter Text und gleich breite Schaltflächen.
  */
@@ -75,7 +83,7 @@ fun TablePickerDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                profiles.forEach { profile ->
+                orderedTableProfiles(profiles).forEach { profile ->
                     val selectable = enabled && isProfileEnabled(profile)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

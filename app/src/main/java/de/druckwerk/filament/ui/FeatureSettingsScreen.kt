@@ -124,8 +124,8 @@ fun FeatureSettingsScreen(
             item {
                 FeatureToggleGroup(
                     title = "Gleiche Spulen",
-                    description = "Spulen mit gleichem Material, Hersteller und Farbe " +
-                        "als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
+                    description = "Spulen mit gleichem Material, Hersteller, Farbe und " +
+                        "HEX-Wert als eine Zeile bzw. Karte zeigen; das Restgewicht wird summiert.",
                 ) {
                     if (!readOnly) {
                         FeatureToggleRow(

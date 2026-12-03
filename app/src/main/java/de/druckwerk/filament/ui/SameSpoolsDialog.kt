@@ -67,7 +67,7 @@ fun SameSpoolsDialog(
                 if (spools.isEmpty()) {
                     Text(
                         text = "Keine weiteren Spulen mit gleichem Material, " +
-                            "Hersteller und Farbe.",
+                            "Hersteller, Farbe und HEX-Wert.",
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 12.dp),

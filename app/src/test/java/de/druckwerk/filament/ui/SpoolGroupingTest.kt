@@ -62,6 +62,39 @@ class SpoolGroupingTest {
     }
 
     @Test
+    fun `unterschiedlicher HEX-Wert trennt die Gruppen`() {
+        val list = listOf(
+            Spool(
+                id = "ID0001",
+                material = "PLA",
+                manufacturer = "JAYO",
+                color = "Black",
+                colorHex = "#000000",
+            ),
+            Spool(
+                id = "ID0002",
+                material = "PLA",
+                manufacturer = "JAYO",
+                color = "Black",
+                colorHex = "#111111",
+            ),
+            Spool(
+                id = "ID0003",
+                material = "PLA",
+                manufacturer = "JAYO",
+                color = "Black",
+                colorHex = "#000000",
+            ),
+        )
+        val groups = groupIdenticalSpools(list)
+        assertEquals(2, groups.size)
+        assertEquals(
+            listOf(listOf("ID0001", "ID0003"), listOf("ID0002")),
+            groups.map { group -> group.spools.map { it.id } },
+        )
+    }
+
+    @Test
     fun `Restgewicht ohne Messwert bleibt null`() {
         val group = groupIdenticalSpools(
             listOf(Spool(id = "ID0001", material = "PLA", color = "Red")),
