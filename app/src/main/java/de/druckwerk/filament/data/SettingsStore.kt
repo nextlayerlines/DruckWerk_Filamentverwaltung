@@ -196,8 +196,8 @@ class SettingsStore(context: Context) {
         }
 
     /**
-     * Update-Prüfung (manuell und automatisch) anbieten. Ein Schalter
-     * deaktiviert beides.
+     * Automatische Update-Prüfung aktivieren. Die manuelle Prüfung ist
+     * unabhängig davon immer möglich.
      */
     var updateCheckEnabled: Boolean
         get() = prefs.getBoolean(KEY_UPDATE_CHECK_ENABLED, true)

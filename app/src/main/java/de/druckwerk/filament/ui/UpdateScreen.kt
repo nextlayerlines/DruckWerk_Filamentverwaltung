@@ -37,8 +37,8 @@ import de.druckwerk.filament.data.UpdateCheckResult
 
 /**
  * Unterseite: manuelle Update-Prüfung mit Anzeige der installierten Version,
- * des Ergebnisses und einem Verweis auf die Release-Seite. Die automatische
- * Prüfung nutzt denselben Schalter.
+ * des Ergebnisses und einem Verweis auf die Release-Seite. Der Schalter
+ * deaktiviert nur die automatische Prüfung; manuell geht es immer.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,16 +94,16 @@ fun UpdateScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Update-Prüfung",
+                                text = "Automatische Update-Prüfung",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = "Beim Start höchstens einmal pro Tag sowie " +
-                                    "manuell auf dieser Seite. Ohne Internet oder bei " +
-                                    "deaktivierter Prüfung passiert nichts.",
+                                text = "Beim Start höchstens einmal pro Tag nach einer " +
+                                    "neuen Version suchen. Die manuelle Prüfung unten " +
+                                    "bleibt immer möglich.",
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -136,7 +136,7 @@ fun UpdateScreen(
                         Spacer(Modifier.height(14.dp))
                         Button(
                             onClick = onCheck,
-                            enabled = enabled && !checking,
+                            enabled = !checking,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (checking) {
@@ -152,9 +152,8 @@ fun UpdateScreen(
                         if (!enabled) {
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = "Die Update-Prüfung ist deaktiviert. " +
-                                    "Aktiviere sie oben, um manuell und automatisch " +
-                                    "nach neuen Versionen zu suchen.",
+                                text = "Die automatische Prüfung ist deaktiviert. " +
+                                    "Die manuelle Prüfung bleibt jederzeit möglich.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

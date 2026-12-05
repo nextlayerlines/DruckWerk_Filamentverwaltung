@@ -41,6 +41,42 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun `automatische Pruefung ist bei deaktiviertem Schalter nie faellig`() {
+        assertFalse(shouldAutoCheck(enabled = false, lastCheckMillis = 0, nowMillis = Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `automatische Pruefung ist nach einem Tag faellig`() {
+        val now = 10_000_000_000L
+        assertTrue(
+            shouldAutoCheck(
+                enabled = true,
+                lastCheckMillis = now - AUTO_UPDATE_CHECK_INTERVAL_MILLIS,
+                nowMillis = now,
+            ),
+        )
+        assertTrue(
+            shouldAutoCheck(
+                enabled = true,
+                lastCheckMillis = 0,
+                nowMillis = now,
+            ),
+        )
+    }
+
+    @Test
+    fun `automatische Pruefung ist vor Ablauf des Tages nicht faellig`() {
+        val now = 10_000_000_000L
+        assertFalse(
+            shouldAutoCheck(
+                enabled = true,
+                lastCheckMillis = now - 60 * 60 * 1000,
+                nowMillis = now,
+            ),
+        )
+    }
+
+    @Test
     fun `release mit apk wird gelesen`() {
         val raw = """
             {

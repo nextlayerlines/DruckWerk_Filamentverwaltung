@@ -233,10 +233,10 @@ fun FeatureSettingsScreen(
 
             item {
                 FeatureToggleCard(
-                    title = "Update-Prüfung",
-                    description = "Beim Start höchstens einmal pro Tag und manuell " +
-                        "unter Einstellungen → Updates nach einer neuen Version suchen. " +
-                        "Der Schalter gilt für beide Wege.",
+                    title = "Automatische Update-Prüfung",
+                    description = "Beim Start höchstens einmal pro Tag nach einer neuen " +
+                        "Version suchen. Die manuelle Prüfung unter Einstellungen → " +
+                        "Updates bleibt unabhängig davon jederzeit möglich.",
                     checked = updateCheckEnabled,
                     onCheckedChange = onUpdateCheckEnabledChange,
                 )

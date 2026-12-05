@@ -33,7 +33,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt und lösen eine kurze Vibration aus (Stärke **Leicht / Mittel / Stark** unter Einstellungen → Funktionen). Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Im Treffer-Dialog lässt sich neben **Öffnen**, **Weiter scannen** und **Gewicht erfassen** auch der **Lagerort** direkt ändern. Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
-| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides**, **Scan-Vibration: Leicht/Mittel/Stark**, **Update-Prüfung** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS), **Updates** (installierte Version, manuelle Prüfung und Release-Link) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
+| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides**, **Scan-Vibration: Leicht/Mittel/Stark**, **Automatische Update-Prüfung** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS), **Updates** (installierte Version, manuelle Prüfung und Release-Link) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -670,14 +670,16 @@ Browser öffnet. Ein In-App-Installer ist bewusst nicht enthalten.
 Zusätzlich prüft die App beim Start **höchstens einmal pro Tag** automatisch
 und meldet ein gefundenes Update über die Snackbar. Der Zeitpunkt der letzten
 Prüfung wird lokal gespeichert. Unter **Einstellungen → Funktionen →
-Update-Prüfung** (oder direkt auf der Update-Seite) lässt sich beides mit einem
-Schalter deaktivieren.
+Automatische Update-Prüfung** (oder direkt auf der Update-Seite) lässt sich
+**nur die automatische Prüfung** abschalten. Die manuelle Prüfung über
+**Einstellungen → Updates** bleibt immer möglich.
 
 > **Hinweis:** Die Prüfung liest die öffentliche GitHub-API ohne Token. Solange
 > das Repository privat ist, antwortet GitHub mit HTTP 404 und die App zeigt
 > „Kein Release gefunden“. Sobald das Repository öffentlich ist, funktioniert
 > die Prüfung ohne weitere Änderung. Ohne Internet oder bei deaktivierter
-> Prüfung passiert nichts.
+> automatischer Prüfung passiert beim Start nichts; manuell lässt sich die
+> Prüfung weiterhin auslösen.
 
 ### Sicherung
 

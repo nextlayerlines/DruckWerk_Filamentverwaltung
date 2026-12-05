@@ -132,6 +132,22 @@ class UpdateChecker(
     }
 }
 
+/** Abstand zwischen zwei automatischen Prüfungen: ein Tag. */
+const val AUTO_UPDATE_CHECK_INTERVAL_MILLIS = 24L * 60 * 60 * 1000
+
+/**
+ * Wahr, wenn die automatische Prüfung fällig ist. [enabled] ist der
+ * Benutzerschalter; die manuelle Prüfung ist davon unabhängig.
+ */
+fun shouldAutoCheck(
+    enabled: Boolean,
+    lastCheckMillis: Long,
+    nowMillis: Long,
+): Boolean {
+    if (!enabled) return false
+    return nowMillis - lastCheckMillis >= AUTO_UPDATE_CHECK_INTERVAL_MILLIS
+}
+
 /** Entfernt ein führendes `v`/`V` und Leerraum aus einer Versionsnummer. */
 fun cleanVersion(raw: String): String =
     raw.trim().removePrefix("v").removePrefix("V").trim()

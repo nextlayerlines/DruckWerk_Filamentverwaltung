@@ -186,7 +186,7 @@ fun SettingsScreen(
         null -> if (state.updateCheckEnabled) {
             "Automatisch und manuell prüfen"
         } else {
-            "Deaktiviert"
+            "Manuell möglich · Automatik aus"
         }
     }
 

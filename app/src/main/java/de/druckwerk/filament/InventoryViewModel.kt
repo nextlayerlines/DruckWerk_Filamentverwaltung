@@ -19,6 +19,7 @@ import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.UpdateCheckResult
 import de.druckwerk.filament.data.UpdateChecker
 import de.druckwerk.filament.data.friendlyMessage
+import de.druckwerk.filament.data.shouldAutoCheck
 import de.druckwerk.filament.data.toFields
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -64,7 +65,7 @@ data class UiState(
     val scanMode: ScanMode = ScanMode.BOTH,
     /** Stärke der Vibration beim Erkennen einer ID bzw. nach NFC-Schreiben. */
     val scanVibration: ScanVibration = ScanVibration.MEDIUM,
-    /** Update-Prüfung (manuell und automatisch) anbieten. */
+    /** Automatische Update-Prüfung aktiviert; manuell ist immer möglich. */
     val updateCheckEnabled: Boolean = true,
     /** Laufende Update-Prüfung. */
     val checkingUpdate: Boolean = false,
@@ -271,34 +272,19 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(scanVibration = strength) }
     }
 
-    /** Update-Prüfung ein- oder ausschalten (gilt für manuell und automatisch). */
+    /** Automatische Update-Prüfung ein- oder ausschalten; manuell geht immer. */
     fun setUpdateCheckEnabled(enabled: Boolean) {
         settings.updateCheckEnabled = enabled
-        _state.update {
-            it.copy(
-                updateCheckEnabled = enabled,
-                checkingUpdate = if (enabled) it.checkingUpdate else false,
-                updateResult = if (enabled) it.updateResult else null,
-            )
-        }
+        _state.update { it.copy(updateCheckEnabled = enabled) }
     }
 
     /**
-     * Prüft auf eine neuere Version. Bei der manuellen Prüfung bleibt das
-     * Ergebnis im Zustand (für den Update-Bildschirm); die automatische
-     * Prüfung meldet sich nur, wenn tatsächlich ein Update vorliegt.
+     * Prüft auf eine neuere Version. Die manuelle Prüfung ist immer möglich;
+     * nur die automatische Prüfung respektiert den Schalter. Bei der
+     * automatischen Prüfung wird nur bei einem gefundenen Update gemeldet.
      */
     fun checkForUpdates(manual: Boolean = true) {
-        if (!settings.updateCheckEnabled) {
-            if (manual) {
-                _state.update {
-                    it.copy(
-                        message = "Die Update-Prüfung ist in den Einstellungen deaktiviert.",
-                    )
-                }
-            }
-            return
-        }
+        if (!manual && !settings.updateCheckEnabled) return
         if (_state.value.checkingUpdate) return
         viewModelScope.launch {
             _state.update { it.copy(checkingUpdate = true) }
@@ -320,10 +306,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Automatische Prüfung höchstens einmal pro Tag, sofern aktiviert. */
     private fun maybeAutoCheckForUpdates() {
-        if (!settings.updateCheckEnabled) return
-        val dayMillis = 24L * 60 * 60 * 1000
-        if (System.currentTimeMillis() - settings.lastUpdateCheck < dayMillis) return
-        checkForUpdates(manual = false)
+        val due = shouldAutoCheck(
+            enabled = settings.updateCheckEnabled,
+            lastCheckMillis = settings.lastUpdateCheck,
+            nowMillis = System.currentTimeMillis(),
+        )
+        if (due) checkForUpdates(manual = false)
     }
 
     /** Trocknungs-Erinnerung ein- oder ausschalten. */
