@@ -82,6 +82,7 @@ import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.ScanMode
+import de.druckwerk.filament.data.ScanVibration
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingStatusLabel
 import de.druckwerk.filament.data.formatDryingDuration
@@ -116,6 +117,7 @@ fun DetailScreen(
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
     scanMode: ScanMode = ScanMode.BOTH,
+    scanVibration: ScanVibration = ScanVibration.MEDIUM,
     onCopy: (String) -> Unit = {},
     onNavigate: (String) -> Unit = {},
     onDelete: () -> Unit,
@@ -377,6 +379,7 @@ fun DetailScreen(
         NfcWriteDialog(
             spoolId = spool.id,
             onDismiss = { showNfcDialog = false },
+            vibration = scanVibration,
         )
     }
 

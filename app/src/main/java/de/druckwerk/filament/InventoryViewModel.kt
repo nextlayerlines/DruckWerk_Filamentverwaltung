@@ -9,12 +9,15 @@ import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.ScanMode
+import de.druckwerk.filament.data.ScanVibration
 import de.druckwerk.filament.data.SettingsStore
 import de.druckwerk.filament.data.SheetInventoryRepository
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.SpoolSort
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
+import de.druckwerk.filament.data.UpdateCheckResult
+import de.druckwerk.filament.data.UpdateChecker
 import de.druckwerk.filament.data.friendlyMessage
 import de.druckwerk.filament.data.toFields
 import kotlinx.coroutines.CancellationException
@@ -59,6 +62,14 @@ data class UiState(
     val hiddenDataIssues: Set<String> = emptySet(),
     /** Erfassung der Spool-ID: Kamera, NFC oder beides. */
     val scanMode: ScanMode = ScanMode.BOTH,
+    /** Stärke der Vibration beim Erkennen einer ID bzw. nach NFC-Schreiben. */
+    val scanVibration: ScanVibration = ScanVibration.MEDIUM,
+    /** Update-Prüfung (manuell und automatisch) anbieten. */
+    val updateCheckEnabled: Boolean = true,
+    /** Laufende Update-Prüfung. */
+    val checkingUpdate: Boolean = false,
+    /** Ergebnis der letzten Update-Prüfung. */
+    val updateResult: UpdateCheckResult? = null,
     /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
     val dryingReminder: Boolean = true,
     /** Intervalle in Tagen je Materialfamilie. */
@@ -96,6 +107,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
     private val remoteRepo: InventoryRepository = RemoteInventoryRepository(settings)
+    private val updateChecker = UpdateChecker()
     private var refreshJob: Job? = null
 
     /** Repository der aktiven Tabelle (schreibend oder nur lesend). */
@@ -137,6 +149,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             showDataQuality = settings.showDataQuality,
             hiddenDataIssues = settings.hiddenDataIssues,
             scanMode = settings.scanMode,
+            scanVibration = settings.scanVibration,
+            updateCheckEnabled = settings.updateCheckEnabled,
             dryingReminder = settings.dryingReminder,
             dryingIntervals = settings.dryingIntervals,
             spoolSort = settings.spoolSort,
@@ -150,6 +164,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         if (settings.isConfigured) refresh()
+        maybeAutoCheckForUpdates()
     }
 
     fun find(id: String): Spool? =
@@ -170,6 +185,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showDataQuality = settings.showDataQuality,
         hiddenDataIssues = settings.hiddenDataIssues,
         scanMode = settings.scanMode,
+        scanVibration = settings.scanVibration,
+        updateCheckEnabled = settings.updateCheckEnabled,
         dryingReminder = settings.dryingReminder,
         dryingIntervals = settings.dryingIntervals,
         spoolSort = settings.spoolSort,
@@ -246,6 +263,67 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setScanMode(mode: ScanMode) {
         settings.scanMode = mode
         _state.update { it.copy(scanMode = mode) }
+    }
+
+    /** Stärke der Scan-Vibration ändern (leicht, mittel, stark). */
+    fun setScanVibration(strength: ScanVibration) {
+        settings.scanVibration = strength
+        _state.update { it.copy(scanVibration = strength) }
+    }
+
+    /** Update-Prüfung ein- oder ausschalten (gilt für manuell und automatisch). */
+    fun setUpdateCheckEnabled(enabled: Boolean) {
+        settings.updateCheckEnabled = enabled
+        _state.update {
+            it.copy(
+                updateCheckEnabled = enabled,
+                checkingUpdate = if (enabled) it.checkingUpdate else false,
+                updateResult = if (enabled) it.updateResult else null,
+            )
+        }
+    }
+
+    /**
+     * Prüft auf eine neuere Version. Bei der manuellen Prüfung bleibt das
+     * Ergebnis im Zustand (für den Update-Bildschirm); die automatische
+     * Prüfung meldet sich nur, wenn tatsächlich ein Update vorliegt.
+     */
+    fun checkForUpdates(manual: Boolean = true) {
+        if (!settings.updateCheckEnabled) {
+            if (manual) {
+                _state.update {
+                    it.copy(
+                        message = "Die Update-Prüfung ist in den Einstellungen deaktiviert.",
+                    )
+                }
+            }
+            return
+        }
+        if (_state.value.checkingUpdate) return
+        viewModelScope.launch {
+            _state.update { it.copy(checkingUpdate = true) }
+            val result = updateChecker.check(BuildConfig.VERSION_NAME)
+            settings.lastUpdateCheck = System.currentTimeMillis()
+            _state.update {
+                it.copy(
+                    checkingUpdate = false,
+                    updateResult = result,
+                    message = if (!manual && result is UpdateCheckResult.UpdateAvailable) {
+                        "Update verfügbar: Version ${result.latestVersion}"
+                    } else {
+                        it.message
+                    },
+                )
+            }
+        }
+    }
+
+    /** Automatische Prüfung höchstens einmal pro Tag, sofern aktiviert. */
+    private fun maybeAutoCheckForUpdates() {
+        if (!settings.updateCheckEnabled) return
+        val dayMillis = 24L * 60 * 60 * 1000
+        if (System.currentTimeMillis() - settings.lastUpdateCheck < dayMillis) return
+        checkForUpdates(manual = false)
     }
 
     /** Trocknungs-Erinnerung ein- oder ausschalten. */

@@ -25,6 +25,8 @@ data class AppBackup(
     val showDataQuality: Boolean = true,
     val hiddenDataIssues: Set<String> = emptySet(),
     val scanMode: String = ScanMode.BOTH.storageValue,
+    val scanVibration: String = ScanVibration.MEDIUM.storageValue,
+    val updateCheckEnabled: Boolean = true,
     val spoolSort: String = SpoolSort.ID.storageValue,
     val dryingReminder: Boolean = true,
     val dryingIntervals: DryingIntervals = DryingIntervals(),

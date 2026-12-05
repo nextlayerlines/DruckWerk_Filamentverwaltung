@@ -36,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.druckwerk.filament.ACTION_NEW_SPOOL
 import de.druckwerk.filament.ACTION_SCAN
+import de.druckwerk.filament.BuildConfig
 import de.druckwerk.filament.InventoryViewModel
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
@@ -294,6 +295,26 @@ fun App(
                         }
                     },
                     scanMode = state.scanMode,
+                    scanVibration = state.scanVibration,
+                    knownLocations = remember(state.spools) {
+                        knownValues(state.spools) { it.location }
+                    },
+                    knownShelves = remember(state.spools) {
+                        knownValues(state.spools) { it.shelf }
+                    },
+                    knownCompartments = remember(state.spools) {
+                        knownValues(state.spools) { it.compartment }
+                    },
+                    onSaveLocation = { id, location, shelf, compartment ->
+                        vm.updateSpool(
+                            id,
+                            mapOf(
+                                "location" to location,
+                                "shelf" to shelf,
+                                "compartment" to compartment,
+                            ),
+                        )
+                    },
                 )
             }
 
@@ -365,6 +386,7 @@ fun App(
                     dryingIntervals = state.dryingIntervals,
                     showDrying = state.dryingReminder,
                     scanMode = state.scanMode,
+                    scanVibration = state.scanVibration,
                     onCopy = { copyId ->
                         navController.navigate(
                             "create?scanned=${Uri.encode(copyId)}" +
@@ -493,6 +515,7 @@ fun App(
                     onDrying = { navController.navigate("settings/drying") },
                     onPrinters = { navController.navigate("settings/printers") },
                     onDataQuality = { navController.navigate("settings/data-quality") },
+                    onUpdates = { navController.navigate("settings/update") },
                 )
             }
 
@@ -508,6 +531,7 @@ fun App(
                         )
                     },
                     onDeleteSpool = { id -> vm.deleteSpool(id) },
+                    scanVibration = state.scanVibration,
                 )
             }
 
@@ -560,6 +584,8 @@ fun App(
                     showMultiSelect = state.showMultiSelect,
                     showDataQuality = state.showDataQuality,
                     scanMode = state.scanMode,
+                    scanVibration = state.scanVibration,
+                    updateCheckEnabled = state.updateCheckEnabled,
                     readOnly = state.readOnly,
                     onBack = { navController.popBackStack() },
                     onDetailSwipeChange = vm::setDetailSwipe,
@@ -570,6 +596,20 @@ fun App(
                     onShowMultiSelectChange = vm::setShowMultiSelect,
                     onShowDataQualityChange = vm::setShowDataQuality,
                     onScanModeChange = vm::setScanMode,
+                    onScanVibrationChange = vm::setScanVibration,
+                    onUpdateCheckEnabledChange = vm::setUpdateCheckEnabled,
+                )
+            }
+
+            composable("settings/update") {
+                UpdateScreen(
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    enabled = state.updateCheckEnabled,
+                    checking = state.checkingUpdate,
+                    result = state.updateResult,
+                    onBack = { navController.popBackStack() },
+                    onCheck = { vm.checkForUpdates(manual = true) },
+                    onEnabledChange = vm::setUpdateCheckEnabled,
                 )
             }
 

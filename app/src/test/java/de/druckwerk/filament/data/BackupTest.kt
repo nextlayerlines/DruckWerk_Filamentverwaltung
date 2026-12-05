@@ -36,6 +36,8 @@ class BackupTest {
             groupSameSpoolsWrite = false,
             groupSameSpoolsReadOnly = false,
             hiddenDataIssues = setOf("MISSING_PRICE", "MISSING_DENSITY"),
+            scanVibration = ScanVibration.STRONG.storageValue,
+            updateCheckEnabled = false,
             spoolSort = SpoolSort.REMAINING.storageValue,
         )
         val raw = json.encodeToString(backup)
@@ -60,6 +62,7 @@ class BackupTest {
         assertEquals(true, backup.showShoppingList)
         assertEquals(true, backup.groupSameSpoolsWrite)
         assertEquals(true, backup.groupSameSpoolsReadOnly)
+        assertEquals(ScanVibration.MEDIUM.storageValue, backup.scanVibration)
         assertEquals(SpoolSort.ID.storageValue, backup.spoolSort)
     }
 }

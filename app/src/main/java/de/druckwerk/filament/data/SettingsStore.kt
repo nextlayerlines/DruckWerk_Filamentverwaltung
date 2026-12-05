@@ -188,6 +188,30 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_SCAN_MODE, value.storageValue).apply()
         }
 
+    /** Stärke der Vibration beim Erkennen einer ID bzw. nach NFC-Schreiben. */
+    var scanVibration: ScanVibration
+        get() = ScanVibration.fromStorage(prefs.getString(KEY_SCAN_VIBRATION, null))
+        set(value) {
+            prefs.edit().putString(KEY_SCAN_VIBRATION, value.storageValue).apply()
+        }
+
+    /**
+     * Update-Prüfung (manuell und automatisch) anbieten. Ein Schalter
+     * deaktiviert beides.
+     */
+    var updateCheckEnabled: Boolean
+        get() = prefs.getBoolean(KEY_UPDATE_CHECK_ENABLED, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_UPDATE_CHECK_ENABLED, value).apply()
+        }
+
+    /** Zeitpunkt der letzten Update-Prüfung in Epoch-Millis; 0 = noch nie. */
+    var lastUpdateCheck: Long
+        get() = prefs.getLong(KEY_LAST_UPDATE_CHECK, 0L)
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_UPDATE_CHECK, value).apply()
+        }
+
     /** Sortierung der Spulenliste. */
     var spoolSort: SpoolSort
         get() = SpoolSort.fromStorage(prefs.getString(KEY_SPOOL_SORT, null))
@@ -256,6 +280,8 @@ class SettingsStore(context: Context) {
             showDataQuality = showDataQuality,
             hiddenDataIssues = hiddenDataIssues,
             scanMode = scanMode.storageValue,
+            scanVibration = scanVibration.storageValue,
+            updateCheckEnabled = updateCheckEnabled,
             spoolSort = spoolSort.storageValue,
             dryingReminder = dryingReminder,
             dryingIntervals = dryingIntervals,
@@ -290,6 +316,8 @@ class SettingsStore(context: Context) {
         showDataQuality = backup.showDataQuality
         hiddenDataIssues = backup.hiddenDataIssues
         scanMode = ScanMode.fromStorage(backup.scanMode)
+        scanVibration = ScanVibration.fromStorage(backup.scanVibration)
+        updateCheckEnabled = backup.updateCheckEnabled
         spoolSort = SpoolSort.fromStorage(backup.spoolSort)
         dryingReminder = backup.dryingReminder
         dryingIntervals = backup.dryingIntervals
@@ -409,6 +437,9 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_DATA_QUALITY = "show_data_quality"
         const val KEY_HIDDEN_DATA_ISSUES = "hidden_data_issues"
         const val KEY_SCAN_MODE = "scan_mode"
+        const val KEY_SCAN_VIBRATION = "scan_vibration"
+        const val KEY_UPDATE_CHECK_ENABLED = "update_check_enabled"
+        const val KEY_LAST_UPDATE_CHECK = "last_update_check"
         const val KEY_SPOOL_SORT = "spool_sort"
         const val KEY_DRYING_REMINDER = "drying_reminder"
         const val KEY_DRYING_INTERVALS = "drying_intervals"

@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
+import de.druckwerk.filament.data.ScanVibration
 import de.druckwerk.filament.nfc.NfcSpoolIo
 import de.druckwerk.filament.nfc.NfcSpoolTag
 import de.druckwerk.filament.nfc.NfcWriteResult
@@ -54,10 +56,23 @@ private sealed interface WriteState {
 fun NfcWriteDialog(
     spoolId: String,
     onDismiss: () -> Unit,
+    vibration: ScanVibration = ScanVibration.MEDIUM,
 ) {
     var state by remember(spoolId) { mutableStateOf<WriteState>(WriteState.Waiting) }
     val claimed = remember(spoolId) { AtomicBoolean(false) }
     val handler = remember { Handler(Looper.getMainLooper()) }
+    val vibrateSuccess = rememberScanVibration(vibration)
+    val vibrateFailure = rememberNfcFailureVibration(vibration)
+
+    // Erfolg und Fehler bewusst mit unterschiedlichem Muster: ein Impuls beim
+    // erfolgreichen Schreiben, zwei Impulse bei einem Fehler.
+    LaunchedEffect(state) {
+        when (state) {
+            is WriteState.Done -> vibrateSuccess()
+            is WriteState.Failed -> vibrateFailure()
+            else -> Unit
+        }
+    }
 
     // Solange der Dialog offen ist, bleibt der Reader aktiv – auch nach dem
     // Schreiben. So blendet Android die Systemmeldung „NFC-Tag erkannt“ nicht

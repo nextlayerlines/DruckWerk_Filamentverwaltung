@@ -48,14 +48,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import de.druckwerk.filament.data.ScanVibration
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 import kotlinx.coroutines.delay
@@ -81,9 +80,10 @@ fun InventorySessionScreen(
         spoolWeight: String,
     ) -> Unit,
     onDeleteSpool: (id: String) -> Unit = {},
+    scanVibration: ScanVibration = ScanVibration.MEDIUM,
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val vibrate = rememberScanVibration(scanVibration)
 
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
@@ -183,7 +183,7 @@ fun InventorySessionScreen(
                 onIds = { ids ->
                     if (!paused && ids.isNotEmpty()) {
                         scannedId = ids.first()
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        vibrate()
                     }
                 },
             )

@@ -41,8 +41,10 @@ import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Scale
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -73,10 +75,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -89,6 +89,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.druckwerk.filament.R
 import de.druckwerk.filament.data.ScanMode
+import de.druckwerk.filament.data.ScanVibration
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.scan.SpoolIdParser
 import de.druckwerk.filament.scan.SpoolScanAnalyzer
@@ -111,9 +112,14 @@ fun ScanScreen(
     onWeigh: (String) -> Unit,
     onCreateWithId: (String) -> Unit,
     scanMode: ScanMode = ScanMode.BOTH,
+    scanVibration: ScanVibration = ScanVibration.MEDIUM,
+    knownLocations: List<String> = emptyList(),
+    knownShelves: List<String> = emptyList(),
+    knownCompartments: List<String> = emptyList(),
+    onSaveLocation: (String, String, String, String) -> Unit = { _, _, _, _ -> },
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val vibrate = rememberScanVibration(scanVibration)
 
     val cameraEnabled = scanMode.usesCamera
     val nfcEnabled = scanMode.usesNfc
@@ -140,6 +146,7 @@ fun ScanScreen(
     var detected by remember { mutableStateOf<String?>(null) }
     var showManual by remember { mutableStateOf(false) }
     var createId by remember { mutableStateOf<String?>(null) }
+    var locationId by remember { mutableStateOf<String?>(null) }
 
     fun openOrCreate(id: String) {
         if (findSpool(id) != null) {
@@ -157,7 +164,7 @@ fun ScanScreen(
         if (!paused) {
             detected = id
             paused = true
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            vibrate()
         }
     }
 
@@ -170,7 +177,7 @@ fun ScanScreen(
                     if (!paused && ids.isNotEmpty()) {
                         detected = ids.first()
                         paused = true
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        vibrate()
                     }
                 },
             )
@@ -229,6 +236,7 @@ fun ScanScreen(
                     spool = spool,
                     onOpen = { openOrCreate(detectedId) },
                     onWeigh = { onWeigh(detectedId) },
+                    onLocation = { locationId = detectedId },
                     onContinue = {
                         detected = null
                         paused = false
@@ -303,6 +311,27 @@ fun ScanScreen(
                     }
                 }
             }
+        }
+    }
+
+    // Schneller Lagerort-Wechsel direkt nach dem Scan – ohne Umweg über die
+    // Spulendetails.
+    locationId?.let { id ->
+        val spool = findSpool(id)
+        if (spool != null) {
+            LocationDialog(
+                location = spool.location,
+                shelf = spool.shelf,
+                compartment = spool.compartment,
+                knownLocations = knownLocations,
+                knownShelves = knownShelves,
+                knownCompartments = knownCompartments,
+                onDismiss = { locationId = null },
+                onSave = { location, shelf, compartment ->
+                    locationId = null
+                    onSaveLocation(id, location, shelf, compartment)
+                },
+            )
         }
     }
 }
@@ -616,6 +645,7 @@ private fun DetectedCard(
     spool: Spool?,
     onOpen: () -> Unit,
     onWeigh: () -> Unit,
+    onLocation: () -> Unit,
     onContinue: () -> Unit,
     onManual: () -> Unit,
 ) {
@@ -690,6 +720,21 @@ private fun DetectedCard(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text("Gewicht erfassen")
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onLocation,
+                    modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                ) {
+                    Icon(
+                        Icons.Default.Place,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Lagerort ändern")
                 }
             }
             TextButton(onClick = onManual) {

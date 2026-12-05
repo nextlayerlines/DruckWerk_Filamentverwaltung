@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.druckwerk.filament.data.ScanMode
+import de.druckwerk.filament.data.ScanVibration
 
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
@@ -49,6 +50,8 @@ fun FeatureSettingsScreen(
     showMultiSelect: Boolean,
     showDataQuality: Boolean,
     scanMode: ScanMode = ScanMode.BOTH,
+    scanVibration: ScanVibration = ScanVibration.MEDIUM,
+    updateCheckEnabled: Boolean = true,
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onDetailSwipeChange: (Boolean) -> Unit,
@@ -59,6 +62,8 @@ fun FeatureSettingsScreen(
     onShowMultiSelectChange: (Boolean) -> Unit,
     onShowDataQualityChange: (Boolean) -> Unit,
     onScanModeChange: (ScanMode) -> Unit = {},
+    onScanVibrationChange: (ScanVibration) -> Unit = {},
+    onUpdateCheckEnabledChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val nfcReady = remember(context) { nfcSupported(context) }
@@ -201,6 +206,42 @@ fun FeatureSettingsScreen(
                 }
             }
 
+            if (!readOnly) {
+                item {
+                    FeatureChoiceCard(
+                        title = "Vibration beim Scannen",
+                        description = "Stärke der kurzen Vibration, wenn eine Spule per " +
+                            "Kamera oder NFC erkannt wird. Gilt auch beim NFC-Schreiben; " +
+                            "Erfolg und Fehler nutzen unterschiedliche Muster.",
+                    ) {
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            ScanVibration.entries.forEachIndexed { index, strength ->
+                                SegmentedButton(
+                                    selected = scanVibration == strength,
+                                    onClick = { onScanVibrationChange(strength) },
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = ScanVibration.entries.size,
+                                    ),
+                                    label = { Text(strength.label()) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                FeatureToggleCard(
+                    title = "Update-Prüfung",
+                    description = "Beim Start höchstens einmal pro Tag und manuell " +
+                        "unter Einstellungen → Updates nach einer neuen Version suchen. " +
+                        "Der Schalter gilt für beide Wege.",
+                    checked = updateCheckEnabled,
+                    onCheckedChange = onUpdateCheckEnabledChange,
+                )
+            }
+
             item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -247,6 +288,12 @@ private fun ScanMode.label(): String = when (this) {
     ScanMode.CAMERA -> "Kamera"
     ScanMode.NFC -> "NFC"
     ScanMode.BOTH -> "Beides"
+}
+
+private fun ScanVibration.label(): String = when (this) {
+    ScanVibration.LIGHT -> "Leicht"
+    ScanVibration.MEDIUM -> "Mittel"
+    ScanVibration.STRONG -> "Stark"
 }
 
 @Composable

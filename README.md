@@ -32,8 +32,8 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
-| Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt. Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
-| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
+| Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt und lösen eine kurze Vibration aus (Stärke **Leicht / Mittel / Stark** unter Einstellungen → Funktionen). Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Im Treffer-Dialog lässt sich neben **Öffnen**, **Weiter scannen** und **Gewicht erfassen** auch der **Lagerort** direkt ändern. Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
+| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Inventur** (Scan, Wiegen, Speichern – eine Spule nach der anderen), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl, Daten prüfen, **Spool-ID erfassen: Kamera/NFC/Beides**, **Scan-Vibration: Leicht/Mittel/Stark**, **Update-Prüfung** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Daten prüfen** (Qualitätshinweise der aktiven Tabelle mit Sprung in die Spule), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie) und **Was ist eingelegt?** (Druckerzuordnung mit Slot/AMS), **Updates** (installierte Version, manuelle Prüfung und Release-Link) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen) |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -62,8 +62,10 @@ Groß-/Kleinschreibung), akzeptiert weiterhin das frühere Format
 `DruckWerk - ID0041` und als Fallback auch eine nackte ID (`ID0041` oder
 `0041`). Geschrieben wird in der Detailansicht über das NFC-Symbol oben in der
 Kopfzeile neben dem Stift; der Tag bleibt danach beschreibbar und kann
-jederzeit neu beschrieben werden. Das Symbol erscheint nur, wenn NFC unter
-**Einstellungen → Funktionen** aktiv ist.
+jederzeit neu beschrieben werden. Ein erfolgreicher Schreibvorgang quittiert
+mit derselben kurzen Vibration wie ein Scan; ein Fehler meldet sich mit einem
+anderen Muster aus zwei kurzen Impulsen. Das Symbol erscheint nur, wenn NFC
+unter **Einstellungen → Funktionen** aktiv ist.
 
 Sind **mehrere schreibbare Tabellen** eingerichtet, fragt die App nach dem
 Auflegen zuerst, in welcher Tabelle die Spule gewogen werden soll. Bei genau
@@ -411,7 +413,7 @@ das beim Laden und beim Link-Test.
 
 ### Aufbau der Einstellungen
 
-Die Einstellungen sind in eine Übersicht mit vier Unterseiten gegliedert:
+Die Einstellungen sind in eine Übersicht mit mehreren Unterseiten gegliedert:
 
 - **Tabellen** – oben die Einrichtung in Kurzform, darunter je Tabelle eine
   aufklappbare Karte mit **Daten** (Name, Web-App-URL, Secret, Verbindung
@@ -423,9 +425,13 @@ Die Einstellungen sind in eine Übersicht mit vier Unterseiten gegliedert:
 - **Darstellung** – Design (Petrol & Copper / Clean Slate & Indigo / Natur / Tech & SaaS), Modus
   (System/Hell/Dunkel), Startansicht (Liste/Farbkarten), Kartengröße für den
   Doppel-Tipp, Sortierung der Liste und Fast-leer-Schwelle.
-- **Funktionen** – Wischen in Details, Einkaufsliste, Statistik sowie das
+- **Funktionen** – Wischen in Details, Einkaufsliste, Statistik, Mehrfachauswahl,
+  Daten prüfen, Spool-ID-Erfassung, Scan-Vibration, Update-Prüfung sowie das
   Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare
   und Nur-Lese-Tabellen.
+- **Updates** – installierte Version, manuelle Prüfung und Verweis auf die
+  Release-Seite; der Schalter für die automatische Prüfung liegt zusätzlich
+  unter **Funktionen**.
 - **Sicherung** – alle Tabellen und Einstellungen als JSON-Datei speichern
   oder wieder einlesen.
 
@@ -653,13 +659,33 @@ Die **Notizen**-Karte in den Spulendetails hat ein Stift-Symbol. Ein Tipp
 öffnet einen Dialog im Liquid-Glass-Stil; die Notiz wird direkt in der Tabelle
 gespeichert. In Nur-Lese-Tabellen erscheint das Stift-Symbol nicht.
 
+### Update-Prüfung
+
+Unter **Einstellungen → Updates** steht die installierte Version. Mit **Jetzt
+prüfen** fragt die App die neueste Veröffentlichung des GitHub-Repositories ab
+(`releases/latest`). Ist eine neuere Version verfügbar, zeigt sie Version,
+Versionshinweise und einen Button, der die APK bzw. die Release-Seite im
+Browser öffnet. Ein In-App-Installer ist bewusst nicht enthalten.
+
+Zusätzlich prüft die App beim Start **höchstens einmal pro Tag** automatisch
+und meldet ein gefundenes Update über die Snackbar. Der Zeitpunkt der letzten
+Prüfung wird lokal gespeichert. Unter **Einstellungen → Funktionen →
+Update-Prüfung** (oder direkt auf der Update-Seite) lässt sich beides mit einem
+Schalter deaktivieren.
+
+> **Hinweis:** Die Prüfung liest die öffentliche GitHub-API ohne Token. Solange
+> das Repository privat ist, antwortet GitHub mit HTTP 404 und die App zeigt
+> „Kein Release gefunden“. Sobald das Repository öffentlich ist, funktioniert
+> die Prüfung ohne weitere Änderung. Ohne Internet oder bei deaktivierter
+> Prüfung passiert nichts.
+
 ### Sicherung
 
 Unter **Einstellungen → Sicherung** lassen sich alle Tabellen (inklusive
 Endpoint und Secret) sowie Design, Modus, Startansicht, Kartengröße,
 Listen-Sortierung, Statistik-Sichtbarkeit, Wisch-Navigation,
-Einkaufslisten-Sichtbarkeit, das Zusammenfassen gleicher Spulen und die
-Fast-leer-Schwelle als JSON-Datei
+Einkaufslisten-Sichtbarkeit, das Zusammenfassen gleicher Spulen, die
+Update-Prüfung und die Fast-leer-Schwelle als JSON-Datei
 speichern. Beim Einlesen werden die aktuellen Einstellungen nach einer
 Bestätigung ersetzt.
 Das ist besonders beim Wechsel zwischen Debug- und Release-APK hilfreich, weil

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -106,6 +107,7 @@ import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
+import de.druckwerk.filament.data.UpdateCheckResult
 import de.druckwerk.filament.data.friendlyMessage
 import de.druckwerk.filament.ui.theme.themeSwatch
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +133,7 @@ fun SettingsScreen(
     onDrying: () -> Unit = {},
     onPrinters: () -> Unit = {},
     onDataQuality: () -> Unit = {},
+    onUpdates: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -175,6 +178,16 @@ fun SettingsScreen(
     }
     val qualitySummary = remember(state.spools, state.hiddenDataIssues) {
         dataQualitySummary(state.spools, state.hiddenDataIssues)
+    }
+    val updateSummary = when (val result = state.updateResult) {
+        is UpdateCheckResult.UpdateAvailable -> "Version ${result.latestVersion} verfügbar"
+        is UpdateCheckResult.UpToDate -> "Aktuell · Version ${result.currentVersion}"
+        is UpdateCheckResult.Failed -> "Prüfung nicht möglich"
+        null -> if (state.updateCheckEnabled) {
+            "Automatisch und manuell prüfen"
+        } else {
+            "Deaktiviert"
+        }
     }
 
     Scaffold(
@@ -286,6 +299,15 @@ fun SettingsScreen(
                         onClick = onPrinters,
                     )
                 }
+            }
+
+            item {
+                SettingsEntry(
+                    icon = Icons.Default.SystemUpdate,
+                    title = "Updates",
+                    subtitle = updateSummary,
+                    onClick = onUpdates,
+                )
             }
 
             item {
