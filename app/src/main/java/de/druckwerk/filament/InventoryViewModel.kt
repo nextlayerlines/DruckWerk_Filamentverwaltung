@@ -71,6 +71,8 @@ data class UiState(
     val checkingUpdate: Boolean = false,
     /** Ergebnis der letzten Update-Prüfung. */
     val updateResult: UpdateCheckResult? = null,
+    /** Hinweis auf ein automatisch gefundenes Update (einmalige Snackbar). */
+    val updateNotice: String? = null,
     /** Trocknungs-Erinnerung (Badge, Filter und Liste). */
     val dryingReminder: Boolean = true,
     /** Intervalle in Tagen je Materialfamilie. */
@@ -294,10 +296,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     checkingUpdate = false,
                     updateResult = result,
-                    message = if (!manual && result is UpdateCheckResult.UpdateAvailable) {
+                    updateNotice = if (!manual && result is UpdateCheckResult.UpdateAvailable) {
                         "Update verfügbar: Version ${result.latestVersion}"
                     } else {
-                        it.message
+                        it.updateNotice
                     },
                 )
             }
@@ -916,6 +918,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearError() = _state.update { it.copy(error = null) }
     fun clearMessage() = _state.update { it.copy(message = null) }
+    fun clearUpdateNotice() = _state.update { it.copy(updateNotice = null) }
     fun showMessage(text: String) = _state.update {
         it.copy(message = text, pendingUndo = null)
     }

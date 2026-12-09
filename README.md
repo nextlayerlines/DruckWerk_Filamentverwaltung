@@ -683,18 +683,17 @@ Versionshinweise und einen Button, der die APK bzw. die Release-Seite im
 Browser öffnet. Ein In-App-Installer ist bewusst nicht enthalten.
 
 Zusätzlich prüft die App beim Start **höchstens einmal pro Tag** automatisch
-und meldet ein gefundenes Update über die Snackbar. Der Zeitpunkt der letzten
-Prüfung wird lokal gespeichert. Unter **Einstellungen → Funktionen →
-Automatische Update-Prüfung** (oder direkt auf der Update-Seite) lässt sich
-**nur die automatische Prüfung** abschalten. Die manuelle Prüfung über
-**Einstellungen → Updates** bleibt immer möglich.
+und meldet ein gefundenes Update über eine **längere Snackbar** (rund zehn
+Sekunden) mit farbigem Rahmen und der Aktion **Anzeigen**, die direkt zur
+Update-Seite führt. Der Zeitpunkt der letzten Prüfung wird lokal gespeichert. Unter **Einstellungen →
+Funktionen → Automatische Update-Prüfung** (oder direkt auf der Update-Seite)
+lässt sich **nur die automatische Prüfung** abschalten. Die manuelle Prüfung
+über **Einstellungen → Updates** bleibt immer möglich.
 
-> **Hinweis:** Die Prüfung liest die öffentliche GitHub-API ohne Token. Solange
-> das Repository privat ist, antwortet GitHub mit HTTP 404 und die App zeigt
-> „Kein Release gefunden“. Sobald das Repository öffentlich ist, funktioniert
-> die Prüfung ohne weitere Änderung. Ohne Internet oder bei deaktivierter
-> automatischer Prüfung passiert beim Start nichts; manuell lässt sich die
-> Prüfung weiterhin auslösen.
+> **Hinweis:** Die Prüfung liest die öffentliche GitHub-API ohne Token. Das
+> Repository ist öffentlich, daher funktioniert sie ohne weitere Einrichtung.
+> Ohne Internet oder bei deaktivierter automatischer Prüfung passiert beim Start
+> nichts; manuell lässt sich die Prüfung weiterhin auslösen.
 
 ### Sicherung
 

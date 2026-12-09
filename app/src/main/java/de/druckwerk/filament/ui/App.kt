@@ -5,17 +5,24 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -178,7 +185,6 @@ fun App(
     LaunchedEffect(state.message) {
         val message = state.message ?: return@LaunchedEffect
         val undo = state.pendingUndo
-        vm.clearMessage()
         if (undo != null) {
             val result = snackbar.showSnackbar(
                 message = message,
@@ -186,6 +192,7 @@ fun App(
                 withDismissAction = false,
                 duration = SnackbarDuration.Long,
             )
+            vm.clearMessage()
             if (result == SnackbarResult.ActionPerformed) {
                 vm.undoDelete()
             } else {
@@ -193,6 +200,29 @@ fun App(
             }
         } else {
             snackbar.showSnackbar(message)
+            vm.clearMessage()
+        }
+    }
+
+    LaunchedEffect(state.updateNotice) {
+        val notice = state.updateNotice ?: return@LaunchedEffect
+        // Beim Kaltstart läuft die Prüfung schon, während noch das Logo zu sehen
+        // ist. Den Hinweis erst danach einblenden, sonst läuft die Anzeigedauer
+        // hinter dem Ladebildschirm ab.
+        while (state.loading && !state.initialLoadComplete) {
+            kotlinx.coroutines.delay(100)
+        }
+        val result = snackbar.showSnackbar(
+            message = notice,
+            actionLabel = "Anzeigen",
+            withDismissAction = false,
+            duration = SnackbarDuration.Long,
+        )
+        vm.clearUpdateNotice()
+        if (result == SnackbarResult.ActionPerformed) {
+            navController.navigate("settings/update") {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -704,12 +734,7 @@ fun App(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) { data ->
             // Designangepasst statt der hellen Standard-Material-Fläche.
-            Snackbar(
-                snackbarData = data,
-                shape = MaterialTheme.shapes.medium,
-                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            )
+            AppSnackbar(data)
         }
 
         AnimatedVisibility(
@@ -719,6 +744,54 @@ fun App(
             exit = fadeOut(animationSpec = tween(350)),
         ) {
             LoadingOverlay()
+        }
+    }
+}
+
+/**
+ * Eigene Snackbar-Darstellung. Der Rahmen wird hier als Teil der Fläche
+ * gezeichnet und liegt damit direkt an der sichtbaren Kante an. Bei der
+ * Standard-Snackbar von Material sitzt der Rahmen außerhalb der Innenabstände
+ * und steht dadurch sichtbar von der Fläche ab.
+ */
+@Composable
+private fun AppSnackbar(data: SnackbarData) {
+    val actionLabel = data.visuals.actionLabel
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+        ),
+        shadowElevation = 6.dp,
+    ) {
+        Row(
+            modifier = Modifier.padding(
+                start = 16.dp,
+                end = if (actionLabel != null) 4.dp else 16.dp,
+                top = 4.dp,
+                bottom = 4.dp,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = data.visuals.message,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (actionLabel != null) {
+                TextButton(
+                    onClick = { data.performAction() },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.inversePrimary,
+                    ),
+                ) {
+                    Text(text = actionLabel)
+                }
+            }
         }
     }
 }
