@@ -112,6 +112,24 @@ class SpoolGroupingTest {
     }
 
     @Test
+    fun `Sperrstatus einer Gruppe wird zusammengefasst`() {
+        val open = Spool(id = "ID0001", material = "PLA", color = "Red")
+        val locked = Spool(id = "ID0002", material = "PLA", color = "Red", locked = true)
+
+        assertEquals("", groupIdenticalSpools(listOf(open)).single().lockedLabel)
+        assertEquals(
+            "Teilweise gesperrt",
+            groupIdenticalSpools(listOf(open, locked)).single().lockedLabel,
+        )
+        assertEquals(
+            "Gesperrt",
+            groupIdenticalSpools(
+                listOf(locked, locked.copy(id = "ID0003")),
+            ).single().lockedLabel,
+        )
+    }
+
+    @Test
     fun `Gruppen lassen sich nach Restgewicht und Name sortieren`() {
         val list = listOf(
             Spool(id = "ID0001", material = "PLA", color = "White", remainingWeight = 800),

@@ -63,6 +63,18 @@ data class SpoolGroup(val spools: List<Spool>) {
     val hasPrinter: Boolean
         get() = spools.any { it.printer.isNotBlank() || it.printerSlot.isNotBlank() }
 
+    /** True, wenn mindestens eine Spule der Gruppe gesperrt ist. */
+    val hasLocked: Boolean
+        get() = spools.any { it.locked }
+
+    /** Sperrstatus der Gruppe: ganz, teilweise oder nicht gesperrt. */
+    val lockedLabel: String
+        get() = when {
+            spools.all { it.locked } -> "Gesperrt"
+            hasLocked -> "Teilweise gesperrt"
+            else -> ""
+        }
+
     /** Beschreibung für die Sprachausgabe der Farbkarte. */
     val contentDescription: String
         get() = listOfNotNull(
@@ -71,6 +83,7 @@ data class SpoolGroup(val spools: List<Spool>) {
             if (count > 1) "$count Spulen" else lead.id.takeIf { it.isNotBlank() },
             remaining?.let { "$it g Rest" },
             printerLabel.takeIf { it.isNotBlank() }?.let { "Drucker $it" },
+            lockedLabel.takeIf { it.isNotBlank() },
         ).joinToString(", ")
 }
 

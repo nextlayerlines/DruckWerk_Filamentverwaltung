@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -291,13 +292,20 @@ private fun ColorCard(
             )
         }
 
-        if (group.hasPrinter || dryingDue) {
+        if (group.hasLocked || group.hasPrinter || dryingDue) {
             Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(6.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                if (group.hasLocked) {
+                    CardBadge(
+                        icon = Icons.Default.Lock,
+                        darkOverlay = darkOverlay,
+                        alert = true,
+                    )
+                }
                 if (group.hasPrinter) {
                     CardBadge(
                         icon = Icons.Default.Print,

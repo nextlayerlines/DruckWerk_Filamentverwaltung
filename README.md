@@ -24,12 +24,13 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Filter | Schnellfilter nach Material in beiden Ansichten; **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
 | Daten prüfen | Unter **Einstellungen → Daten prüfen** findet die App fehlende oder unplausible Angaben der aktiven Tabelle: fehlender, unlesbarer oder auffälliger Preis, fehlende Dichte, Düsen-, Bett- oder Erste-Schicht-Temperaturen, Normaldruck-Geschwindigkeiten, Material, Hersteller, Farbe, Leergewicht oder Messwert, ungültige Anlage-/Trocknungsdaten sowie unplausible Füll- und Messgewichte – auch ein Messwert deutlich über der vollen Spule (Leergewicht + Füllgewicht, Toleranz wie beim Wiegen). Ein leeres Füllgewicht gilt nicht als Fehler, weil die App dann mit 1000 g rechnet. Die Zusammenfassung nennt Anzahl der Spulen und Hinweise, Filter-Chips grenzen nach Hinweisart ein, ein Tipp öffnet die betroffene Spule. Über das **Regler-Symbol** lassen sich einzelne Meldungsarten ein- und ausblenden; die Auswahl bleibt gespeichert. Es wird nichts automatisch geändert. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht sichtbar |
-| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu (beim Antippen der Textfelder werden sie geleert), die **Trocknung**-Karte zeigt **Temperatur und Dauer**, Intervall, "zuletzt getrocknet" sowie den Status und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
+| Detail | Alle Sheet-Felder, Restgewicht, Temperatur- und Geschwindigkeitsbereiche, Lagerort; **Wischen nach links/rechts** wechselt innerhalb der **Materialgruppe** zur nächsten bzw. vorherigen Spule (die Position steht unter dem Kopf, z. B. „4 von 15“); abschaltbar unter Einstellungen → Funktionen; der Preis erscheint deutsch formatiert (z. B. `12,99 €`), das Füllgewicht nur, wenn es in der Tabelle steht; der Wiege-Button sitzt als kleines Symbol in der **Gewichte**-Karte, die **Lagerort**-Karte hat einen Button zum schnellen Bearbeiten von Ort, Regal und Fach (alle drei mit Vorschlägen aus dem Bestand und freier Eingabe; beim Antippen wird das Feld geleert); die **Drucker**-Karte ordnet Drucker und Slot/AMS zu (beim Antippen der Textfelder werden sie geleert), die **Trocknung**-Karte zeigt **Temperatur und Dauer**, Intervall, "zuletzt getrocknet" sowie den Status und trägt in der Ecke ein Trockner-Symbol, das nach der Kontrollfrage „Trocknung eintragen?“ das heutige Datum setzt; das Schloss oben rechts in der Kopfkarte sperrt bzw. entsperrt die Spule (offenes Schloss = frei, geschlossenes rotes Schloss = gesperrt); beim Wiegen einer eingelegten Spule erscheint ein Hinweis auf die Druckerzuordnung; die **Notizen**-Karte lässt sich über das Stift-Symbol direkt bearbeiten; bei schreibbaren Tabellen mit NFC-Hardware beschreibt das NFC-Symbol oben in der Kopfzeile neben dem Stift einen aufgelegten Tag mit `DruckWerk(ID…)` (der Tag bleibt beschreibbar); das Symbol erscheint nur, wenn unter Einstellungen → Funktionen **Kamera / NFC / Beides** NFC einschließt |
 | Wiegen | Neues Messwert eintragen; der alte Wert wird beim Antippen des Feldes geleert, der Rest sofort berechnet. Der Dialog zeigt die leere Spule als Vergleich, die Prüfung meldet sich aber erst beim **Speichern**: unplausible Werte (unter der leeren Spule, über der vollen Spule oder höher als der bisherige Messwert) werden zur Bestätigung gemeldet; bei `0 g` fragt die App, ob die Spule gelöscht werden soll (optimistisch, mit Rollback bei Serverfehler) – über den Button in der Gewichte-Karte, per **langem Drücken** auf eine Spulenkarte/Farbkarte oder aus dem Scan-Dialog. Fehlt das Füllgewicht, rechnet die App wie beim Füllstandsbalken mit 1000 g; die Toleranz auf die volle Spule beträgt höchstens 50 g bzw. 10 % |
 | Inventur | Unter **Einstellungen → Inventur**: Spool-ID scannen, Messwert eintragen, speichern – danach ist die Kamera sofort für die nächste Spule bereit. Zähler und letzte Buchung bleiben sichtbar, die ID lässt sich auch manuell eingeben; unbekannte IDs werden abgefangen, und unplausible Werte laufen durch denselben Bestätigungsdialog wie beim Wiegen |
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker oder Kamera-Farberkennung für Farbe HEX**; im Picker lassen sich **Transparenz**, **Verläufe aus zwei oder drei Farben** und **Marmor aus Grund- und Akzentfarbe** einstellen |
-| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot, Trocknungsdatum, Trocknungstemperatur und Trocknungsdauer werden übernommen |
+| Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot, Trocknungsdatum, Trocknungstemperatur, Trocknungsdauer und Sperrstatus werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
+| Sperren | In den Spulendetails über das Schloss oben rechts in der Kopfkarte. Gesperrte Spulen tragen in der Listenansicht ein rotes Schloss-Symbol neben dem Namen und in den Farbkarten ein rotes Schloss-Badge. Der Status steht in der Sheet-Spalte `Gesperrt` und wird über CSV mitgeführt |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt und lösen eine kurze Vibration aus (Stärke **Leicht / Mittel / Stark** unter Einstellungen → Funktionen). Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Im Treffer-Dialog lässt sich neben **Öffnen**, **Weiter scannen** und **Gewicht erfassen** auch der **Lagerort** direkt ändern. Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
@@ -109,7 +110,7 @@ Basistemperatur und der Wert in Klammern als Schnellwert übernommen. Fehlt
 übernommen, fehlende IDs vergibt das Backend automatisch.
 
 Der Export schreibt den aktuellen Bestand als CSV mit Semikolon, Dezimalkomma
-und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 37
+und UTF-8-BOM (direkt für Excel geeignet). Die Datei enthält dieselben 38
 Spalten wie das Sheet und lässt sich mit dem Import wieder einlesen. Ein
 mitgelieferter Wert für `Rest (m)` wird beim Import übernommen; sobald Dichte
 und Restgewicht vorhanden sind, berechnet das Sheet den Wert über die Formel.
@@ -296,6 +297,7 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.8.2 | Neue Spalte `Gesperrt`: Spulen lassen sich in den Details sperren und werden in Liste und Farbkarten markiert |
 | 1.8.1 | „Nächste freie ID“ vergibt wieder die kleinste freie Nummer und füllt Lücken (vorher immer höchste ID + 1) |
 | 1.8.0 | Spalten `Temperatur erste Schicht (°C)`, `Trocknungstemperatur (°C)` und `Trocknungsdauer (h)` in Sheet, App und CSV |
 | 1.7.0 | Preisspalte wird als Text geführt; aus „7.04“ entstandene Datumswerte werden beim Vorbereiten wieder zu „7,04“ repariert |
@@ -316,7 +318,7 @@ Für ein neues, noch leeres Google-Sheet gibt es in der App je Tabelle den
 Bereich **Einstellungen → Tabellen → Tabelle aufklappen → Tabelle
 vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
-- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 37
+- **RAW** erhält den Titel „DruckWerk Filamentverwaltung“ in Zeile 1, die 38
   Spaltenüberschriften in Zeile 2 (fett, farbig, fixiert) und passende
   Spaltenbreiten. Die App liest und schreibt ausschließlich dieses Blatt.
 - **VIEW** wird als Leseansicht angelegt. Titel und Kopfzeile werden
@@ -326,8 +328,8 @@ vorbereiten**. Er richtet den RAW/VIEW-Ablauf ein:
 
 Vorhandene Daten werden nicht verändert. Existiert bereits eine Kopfzeile mit
 `Spool ID #`, ergänzt der Server bei älteren Sheets die neuen Temperatur-,
-`Rest (m)`-, `Füllgewicht (g)`- und Geschwindigkeits-Spalten, legt die
-Leseansicht an und blendet das Datenblatt aus. Stammen ältere Tabellen aus der
+`Rest (m)`-, `Füllgewicht (g)`-, Geschwindigkeits- und `Gesperrt`-Spalten, legt
+die Leseansicht an und blendet das Datenblatt aus. Stammen ältere Tabellen aus der
 Zeit, in der **VIEW** selbst das Datenblatt war, übernimmt der Server die
 vorhandenen Zeilen zuerst ins Datenblatt und baut **VIEW** danach neu als
 Leseansicht auf.
@@ -652,6 +654,19 @@ Karte **Gleiche Spulen** mit zwei Schaltern getrennt abschalten:
 - **Nur-Lese-Tabellen** – freigegebene Google-Sheets ohne Schreibzugriff.
 
 Spulen ohne Material, Hersteller, Farbe und HEX-Wert bleiben immer einzeln.
+
+### Sperren
+
+In den Spulendetails sitzt oben rechts in der Kopfkarte ein dezentes Schloss-Symbol: Ein
+Tipp auf das offene Schloss sperrt die Spule, ein Tipp auf das geschlossene
+rote Schloss hebt die Sperre wieder auf. In Nur-Lese-Tabellen ist das Schloss nur
+sichtbar, wenn die Spule gesperrt ist.
+
+Gesperrte Spulen tragen in der Listenansicht ein rotes Schloss-Symbol neben dem Namen
+und in den Farbkarten ein rotes Schloss-Badge. Der Status liegt in der Sheet-Spalte
+`Gesperrt` und wird beim CSV-Export als `Ja`/`Nein` mitgeführt. Gesperrte Spulen
+lassen sich weiterhin öffnen, wiegen und bearbeiten – die Sperre ist eine
+sichtbare Markierung.
 
 ### Notizen
 

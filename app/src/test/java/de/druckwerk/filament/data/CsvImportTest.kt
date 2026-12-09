@@ -171,6 +171,7 @@ class CsvImportTest {
                     lastDried = "2026-11-20",
                     dryTemp = 65,
                     dryDuration = 4.0,
+                    locked = true,
                 ),
             ),
         )
@@ -217,6 +218,7 @@ class CsvImportTest {
         assertEquals("1,27", fields["density"]?.replace('.', ','))
         assertEquals("1100", fields["fillWeight"])
         assertEquals("19,99", fields["price"])
+        assertEquals("true", fields["locked"])
         assertEquals("196,42", fields["restMeters"])
         assertEquals("P1S", fields["printer"])
         assertEquals("AMS 2", fields["printerSlot"])

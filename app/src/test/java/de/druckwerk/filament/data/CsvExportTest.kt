@@ -46,4 +46,14 @@ class CsvExportTest {
         assertTrue(csv, csv.contains(";45;"))
         assertTrue(csv, csv.contains(";6,5"))
     }
+
+    @Test
+    fun `export schreibt den Sperrstatus als Ja oder Nein`() {
+        val locked = CsvExport.build(listOf(Spool(id = "ID0001", locked = true)))
+        val open = CsvExport.build(listOf(Spool(id = "ID0002", locked = false)))
+
+        assertTrue(locked, locked.contains("Trocknungsdauer (h);Gesperrt"))
+        assertTrue(locked, locked.contains(";Ja\r\n"))
+        assertTrue(open, open.contains(";Nein\r\n"))
+    }
 }

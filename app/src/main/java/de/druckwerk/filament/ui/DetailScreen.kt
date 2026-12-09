@@ -35,6 +35,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditLocation
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Scale
@@ -113,6 +115,7 @@ fun DetailScreen(
     onSaveNote: (String) -> Unit = {},
     onSavePrinter: (printer: String, slot: String) -> Unit = { _, _ -> },
     onSaveDrying: (date: String) -> Unit = {},
+    onSaveLocked: (Boolean) -> Unit = {},
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
@@ -225,6 +228,7 @@ fun DetailScreen(
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
                 onDryingClick = { showDryingDialog = true },
+                onLockedChange = onSaveLocked,
                 dryingIntervals = dryingIntervals,
                 today = today,
                 showDrying = showDrying,
@@ -454,6 +458,7 @@ private fun DetailContent(
     onNoteClick: () -> Unit,
     onPrinterClick: () -> Unit = {},
     onDryingClick: () -> Unit = {},
+    onLockedChange: (Boolean) -> Unit = {},
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
@@ -552,22 +557,59 @@ private fun DetailContent(
                             horizontalAlignment = Alignment.End,
                             verticalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            if (sameSpools.isNotEmpty()) {
-                                OutlinedIconButton(
-                                    onClick = onShowSame,
-                                    modifier = Modifier.size(34.dp),
-                                    colors = actionColors,
-                                    border = actionBorder,
-                                ) {
-                                    Icon(
-                                        Icons.Default.Layers,
-                                        contentDescription = "Gleiche Spulen anzeigen " +
-                                            "(${sameSpools.size})",
-                                        modifier = Modifier.size(18.dp),
-                                    )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (readOnly) {
+                                    if (spool.locked) {
+                                        Icon(
+                                            Icons.Default.Lock,
+                                            contentDescription = "Gesperrt",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                } else {
+                                    IconButton(
+                                        onClick = { onLockedChange(!spool.locked) },
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (spool.locked) {
+                                                Icons.Default.Lock
+                                            } else {
+                                                Icons.Default.LockOpen
+                                            },
+                                            contentDescription = if (spool.locked) {
+                                                "Sperre aufheben"
+                                            } else {
+                                                "Spule sperren"
+                                            },
+                                            tint = if (spool.locked) {
+                                                MaterialTheme.colorScheme.error
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
                                 }
-                            } else {
-                                Spacer(Modifier.height(34.dp))
+                                if (sameSpools.isNotEmpty()) {
+                                    OutlinedIconButton(
+                                        onClick = onShowSame,
+                                        modifier = Modifier.size(34.dp),
+                                        colors = actionColors,
+                                        border = actionBorder,
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Layers,
+                                            contentDescription = "Gleiche Spulen anzeigen " +
+                                                "(${sameSpools.size})",
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
                             }
                             Text(
                                 text = formatGrams(spool.remaining),

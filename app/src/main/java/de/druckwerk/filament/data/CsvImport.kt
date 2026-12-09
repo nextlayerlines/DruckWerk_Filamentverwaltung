@@ -106,6 +106,7 @@ object CsvImport {
             "trocknungsdauerh", "trocknungsdauer", "trockendauer", "dryduration",
         ),
         "restMeters" to setOf("restm", "restmeter"),
+        "locked" to setOf("gesperrt", "sperre", "locked"),
     )
 
     fun parse(text: String): CsvImportResult {
@@ -147,6 +148,7 @@ object CsvImport {
             "density", "spoolWeight", "fillWeight", "measuredWeight", "location", "shelf",
             "compartment", "price", "source", "note", "restMeters",
             "printer", "printerSlot", "createdAt", "lastDried", "dryTemp", "dryDuration",
+            "locked",
         ).forEach { key ->
             val index = findIndex(key)
             if (index >= 0) columnOf[key] = index
@@ -241,6 +243,7 @@ object CsvImport {
                 "printerSlot" to cell("printerSlot"),
                 "createdAt" to (normalizeDateInput(cell("createdAt")) ?: cell("createdAt")),
                 "lastDried" to cell("lastDried"),
+                "locked" to parseBoolean(cell("locked")).toString(),
             )
             val density = cell("density")
             if (density.isNotBlank()) fields["density"] = density
@@ -356,6 +359,7 @@ object CsvImport {
             "density", "spoolWeight", "fillWeight", "measuredWeight", "remainingWeight",
             "restMeters", "location", "shelf", "compartment", "price", "source", "note",
             "printer", "printerSlot", "createdAt", "lastDried", "dryTemp", "dryDuration",
+            "locked",
         )
         val columnOf = keys.mapNotNull { key ->
             val index = findIndex(key)
@@ -425,6 +429,7 @@ object CsvImport {
                 lastDried = cell("lastDried"),
                 dryTemp = firstInt(cell("dryTemp")),
                 dryDuration = decimal(cell("dryDuration")),
+                locked = parseBoolean(cell("locked")),
             )
         }
 

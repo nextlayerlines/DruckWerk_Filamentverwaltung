@@ -383,6 +383,9 @@ fun App(
                     onSaveDrying = { date ->
                         vm.updateSpool(id, mapOf("lastDried" to date))
                     },
+                    onSaveLocked = { locked ->
+                        vm.updateSpool(id, mapOf("locked" to locked.toString()))
+                    },
                     dryingIntervals = state.dryingIntervals,
                     showDrying = state.dryingReminder,
                     scanMode = state.scanMode,

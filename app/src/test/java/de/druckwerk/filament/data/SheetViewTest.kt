@@ -1,6 +1,7 @@
 package de.druckwerk.filament.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -98,6 +99,22 @@ class SheetViewTest {
         assertEquals(0, result.spools.size)
         assertNotNull(result.error)
         assertTrue(result.error?.contains("keine Daten") == true)
+    }
+
+    @Test
+    fun `liest den Sperrstatus aus VIEW`() {
+        val text = listOf(
+            "Spool ID #;Material;Farbe;Gesperrt",
+            "ID0001;PLA;Schwarz;TRUE",
+            "ID0002;PLA;Weiß;FALSE",
+        ).joinToString("\r\n")
+
+        val result = CsvImport.parseSheetView(text)
+
+        assertNull(result.error)
+        assertEquals(2, result.spools.size)
+        assertTrue(result.spools[0].locked)
+        assertFalse(result.spools[1].locked)
     }
 
     @Test

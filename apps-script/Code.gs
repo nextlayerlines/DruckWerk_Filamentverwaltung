@@ -44,7 +44,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.8.1';
+const BACKEND_VERSION = '1.8.2';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -164,6 +164,7 @@ const COLUMN_SPECS = [
   { key: 'lastDried',       header: 'getrocknet am', title: 'Getrocknet am',  fallback: 34 },
   { key: 'dryTemp',         header: 'trocknungstemperatur (°c)', title: 'Trocknungstemperatur (°C)', fallback: -1 },
   { key: 'dryDuration',     header: 'trocknungsdauer (h)', title: 'Trocknungsdauer (h)', fallback: -1 },
+  { key: 'locked',          header: 'gesperrt',     title: 'Gesperrt',        fallback: -1 },
 ];
 
 /** Spaltenbreiten in derselben Reihenfolge wie COLUMN_SPECS. */
@@ -171,7 +172,7 @@ const COLUMN_WIDTHS = [
   110, 90, 110, 120, 100, 100, 80, 80, 95, 95,
   80, 80, 95, 130, 130, 130, 130, 130, 120, 100,
   90, 95, 100, 90, 90, 100, 80, 70, 110, 80,
-  80, 120, 220, 110, 110, 120, 100,
+  80, 120, 220, 110, 110, 120, 100, 90,
 ];
 
 /**
@@ -1135,6 +1136,7 @@ function rowToSpool_(row, c) {
     lastDried: c.lastDried >= 0 ? dateStr_(row[c.lastDried]) : '',
     dryTemp: c.dryTemp >= 0 ? intOrNull_(row[c.dryTemp]) : null,
     dryDuration: c.dryDuration >= 0 ? numOrNull_(row[c.dryDuration]) : null,
+    locked: c.locked >= 0 ? bool_(row[c.locked]) : false,
   };
 }
 
@@ -1197,6 +1199,11 @@ function update_(sheet, req) {
 
     if (key === 'price') {
       writePriceCell_(sheet.getRange(found.row, col + 1), raw);
+      return;
+    }
+
+    if (key === 'locked') {
+      sheet.getRange(found.row, col + 1).setValue(bool_(raw));
       return;
     }
 
@@ -1271,6 +1278,9 @@ function create_(sheet, req) {
   }
   if (fields.dryDuration !== undefined && meta.cols.dryDuration >= 0) {
     row[meta.cols.dryDuration] = numOrEmpty_(fields.dryDuration);
+  }
+  if (fields.locked !== undefined && meta.cols.locked >= 0) {
+    row[meta.cols.locked] = bool_(fields.locked);
   }
 
   // "Angelegt am" beim Erzeugen automatisch auf heute setzen, wenn leer.
@@ -1436,6 +1446,15 @@ function intOrNull_(value) {
   if (value === '' || value == null) return null;
   const n = Number(String(value).replace(',', '.'));
   return isFinite(n) ? Math.round(n) : null;
+}
+
+/** Liest typische Wahrheitswerte aus Zelle, CSV und App (TRUE, 1, Ja, x). */
+function bool_(value) {
+  if (value === true) return true;
+  if (value === false || value == null || value === '') return false;
+  const text = String(value).trim().toLowerCase();
+  return text === 'true' || text === '1' || text === 'ja' ||
+    text === 'yes' || text === 'x' || text === 'gesperrt' || text === 'wahr';
 }
 
 function intOrEmpty_(value) {

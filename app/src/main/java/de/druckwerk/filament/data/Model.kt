@@ -5,6 +5,12 @@ import kotlinx.serialization.Serializable
 /** Volumen pro Meter 1,75-mm-Filament in cm³: π · (0,175/2)² · 100 = π · 49/64. */
 val FILAMENT_CM3_PER_METER = Math.PI * 49.0 / 64.0
 
+/** Liest typische Wahrheitswerte aus Sheet und CSV (TRUE, 1, Ja, x). */
+fun parseBoolean(value: String): Boolean = when (value.trim().lowercase()) {
+    "true", "1", "ja", "yes", "x", "gesperrt", "wahr" -> true
+    else -> false
+}
+
 /**
  * Eine Filamentspule. Die Feldnamen entsprechen 1:1 den Spalten im Google-Sheet
  * (siehe apps-script/Code.gs und README.md).
@@ -55,6 +61,8 @@ data class Spool(
     val dryTemp: Int? = null,
     /** Dauer der Trocknung in Stunden (z. B. 4 oder 6,5). */
     val dryDuration: Double? = null,
+    /** Spule ist gesperrt und wird in der Übersicht mit einem Schloss markiert. */
+    val locked: Boolean = false,
 ) {
     /** Restgewicht: aus der Tabelle oder – falls die Formel (noch) nicht gerechnet hat – selbst berechnet. */
     val remaining: Int?
@@ -85,6 +93,9 @@ data class Spool(
             } else {
                 fallback
             }
+
+        fun bool(key: String, fallback: Boolean): Boolean =
+            if (fields.containsKey(key)) parseBoolean(fields[key].orEmpty()) else fallback
 
         val newMeasured = int("measuredWeight", measuredWeight)
         val newSpool = int("spoolWeight", spoolWeight)
@@ -140,6 +151,7 @@ data class Spool(
             lastDried = text("lastDried", lastDried),
             dryTemp = int("dryTemp", dryTemp),
             dryDuration = double("dryDuration", dryDuration),
+            locked = bool("locked", locked),
         )
     }
 }
@@ -184,6 +196,7 @@ fun Spool.toFields(): Map<String, String> = mapOf(
     "lastDried" to lastDried,
     "dryTemp" to dryTemp?.toString().orEmpty(),
     "dryDuration" to dryDuration?.toString().orEmpty(),
+    "locked" to locked.toString(),
 )
 
 @Serializable
