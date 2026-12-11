@@ -161,6 +161,7 @@ fun SettingsScreen(
     val featuresSummary = buildList {
         if (state.detailSwipe) add("Wischen")
         if (!readOnly && state.showShoppingList) add("Einkaufsliste")
+        if (state.showWatchlist) add("Merkliste")
         if (!readOnly && state.showStats) add("Statistik")
         if (state.groupSameSpoolsReadOnly) add("Gleiche Spulen")
         if (!readOnly && state.groupSameSpoolsWrite) add("Gleiche Spulen (schreibbar)")

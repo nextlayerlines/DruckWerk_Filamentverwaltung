@@ -51,6 +51,8 @@ data class UiState(
     val detailSwipe: Boolean = true,
     /** Einkaufsliste (Warenkorb, Einkaufsliste und Teilen) anzeigen. */
     val showShoppingList: Boolean = true,
+    /** Merkliste (Lesezeichen in Details und im Wiege-Dialog) anzeigen. */
+    val showWatchlist: Boolean = true,
     /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
     val groupSameSpoolsWrite: Boolean = true,
     /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
@@ -80,6 +82,8 @@ data class UiState(
     val spoolSort: SpoolSort = SpoolSort.ID,
     /** Erledigte Einkaufslisten-Einträge der aktiven Tabelle. */
     val shoppingDone: Set<String> = emptySet(),
+    /** Spool-IDs auf der Merkliste der aktiven Tabelle. */
+    val watchlist: List<String> = emptyList(),
     /** Zuletzt gelöschte Spule für „Rückgängig“ (nur aktive Tabelle). */
     val pendingUndo: PendingUndo? = null,
     val loading: Boolean = false,
@@ -146,6 +150,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             showStats = settings.showStats,
             detailSwipe = settings.detailSwipe,
             showShoppingList = settings.showShoppingList,
+            showWatchlist = settings.showWatchlist,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
             showMultiSelect = settings.showMultiSelect,
@@ -158,6 +163,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             dryingIntervals = settings.dryingIntervals,
             spoolSort = settings.spoolSort,
             shoppingDone = settings.shoppingDone(settings.activeProfileId),
+            watchlist = settings.watchlist(settings.activeProfileId),
             configured = settings.isConfigured,
             loading = settings.isConfigured,
             initialLoadComplete = !settings.isConfigured,
@@ -228,6 +234,24 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowShoppingList(show: Boolean) {
         settings.showShoppingList = show
         _state.update { it.copy(showShoppingList = show) }
+    }
+
+    /** Merkliste ein- oder ausblenden. */
+    fun setShowWatchlist(show: Boolean) {
+        settings.showWatchlist = show
+        _state.update { it.copy(showWatchlist = show) }
+    }
+
+    /** Spule zur Merkliste hinzufügen oder daraus entfernen. */
+    fun toggleWatchlist(spoolId: String) {
+        val updated = settings.toggleWatchlist(settings.activeProfileId, spoolId)
+        _state.update { it.copy(watchlist = updated) }
+    }
+
+    /** Merkliste der aktiven Tabelle leeren. */
+    fun clearWatchlist() {
+        settings.clearWatchlist(settings.activeProfileId)
+        _state.update { it.copy(watchlist = emptyList()) }
     }
 
     /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen oder einzeln zeigen. */

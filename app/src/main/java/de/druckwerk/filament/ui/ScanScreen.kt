@@ -719,7 +719,7 @@ private fun DetectedCard(
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("Gewicht erfassen")
+                    Text("Schnelländerung")
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(

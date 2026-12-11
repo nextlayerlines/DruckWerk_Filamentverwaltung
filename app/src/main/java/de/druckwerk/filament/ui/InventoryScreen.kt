@@ -30,7 +30,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
@@ -84,6 +87,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
 import de.druckwerk.filament.data.CsvExport
@@ -104,6 +109,9 @@ fun InventoryScreen(
     onManageTables: () -> Unit,
     onSelectProfile: (String) -> Unit,
     onShoppingList: () -> Unit = {},
+    onWatchlist: () -> Unit = {},
+    onToggleWatchlist: (String) -> Unit = {},
+    onLockedChange: (String, Boolean) -> Unit = { _, _ -> },
     onSaveWeight: (String, String, String, String, String, String) -> Unit =
         { _, _, _, _, _, _ -> },
     onDeleteSpool: (String) -> Unit = {},
@@ -114,6 +122,8 @@ fun InventoryScreen(
     readOnly: Boolean = false,
     showMultiSelect: Boolean = true,
     showShoppingList: Boolean = true,
+    showWatchlist: Boolean = true,
+    watchlist: List<String> = emptyList(),
     groupSameSpools: Boolean = true,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -130,6 +140,7 @@ fun InventoryScreen(
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBulkLocation by remember { mutableStateOf(false) }
     var showBulkDelete by remember { mutableStateOf(false) }
+    var showListChooser by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
     val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
@@ -208,6 +219,9 @@ fun InventoryScreen(
     // Geteilt werden nur die noch offenen Einträge (ohne Häkchen).
     val openShopping = remember(shopping, state.shoppingDone) {
         shopping.filterNot { it.shoppingEntryKey() in state.shoppingDone }
+    }
+    val watchlistCount = remember(state.spools, watchlist) {
+        state.spools.count { spool -> watchlist.any { it.equals(spool.id, ignoreCase = true) } }
     }
     val stats = remember(state.spools, lowThreshold) {
         inventoryStats(state.spools, lowThreshold)
@@ -328,11 +342,28 @@ fun InventoryScreen(
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
-                    if (showShoppingList) {
-                        IconButton(onClick = onShoppingList) {
+                    if (showShoppingList || showWatchlist) {
+                        IconButton(
+                            onClick = {
+                                when {
+                                    showShoppingList && showWatchlist ->
+                                        showListChooser = true
+                                    showWatchlist -> onWatchlist()
+                                    else -> onShoppingList()
+                                }
+                            },
+                        ) {
                             Icon(
-                                Icons.Default.ShoppingCart,
-                                contentDescription = "Einkaufsliste",
+                                imageVector = when {
+                                    showShoppingList && showWatchlist -> Icons.Default.Bookmarks
+                                    showWatchlist -> Icons.Default.Bookmark
+                                    else -> Icons.Default.ShoppingCart
+                                },
+                                contentDescription = when {
+                                    showShoppingList && showWatchlist -> "Listen öffnen"
+                                    showWatchlist -> "Merkliste"
+                                    else -> "Einkaufsliste"
+                                },
                             )
                         }
                     }
@@ -851,6 +882,59 @@ fun InventoryScreen(
         )
     }
 
+    if (showListChooser) {
+        Dialog(
+            onDismissRequest = { showListChooser = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            GlassDialogSurface {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Text(
+                        text = "Listen",
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Welche Liste möchtest du öffnen?",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    ListChoiceRow(
+                        icon = Icons.Default.ShoppingCart,
+                        title = "Einkaufsliste",
+                        subtitle = "${openShopping.size} offen",
+                        onClick = {
+                            showListChooser = false
+                            onShoppingList()
+                        },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    ListChoiceRow(
+                        icon = Icons.Default.Bookmark,
+                        title = "Merkliste",
+                        subtitle = "$watchlistCount " +
+                            (if (watchlistCount == 1) "Spule" else "Spulen") +
+                            " für Projekte",
+                        onClick = {
+                            showListChooser = false
+                            onWatchlist()
+                        },
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    OutlinedButton(
+                        onClick = { showListChooser = false },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                }
+            }
+        }
+    }
+
     sameGroup?.let { group ->
         SameSpoolsDialog(
             spools = group,
@@ -879,6 +963,16 @@ fun InventoryScreen(
                 weighId = null
                 onDeleteSpool(weighSpool.id)
             },
+            inWatchlist = watchlist.any { it.equals(weighSpool.id, ignoreCase = true) },
+            locked = weighSpool.locked,
+            onToggleWatchlist = { onToggleWatchlist(weighSpool.id) },
+            onToggleLocked = if (readOnly) {
+                null
+            } else {
+                { locked -> onLockedChange(weighSpool.id, locked) }
+            },
+            showWatchlist = showWatchlist,
+            quickChange = true,
         )
     }
 
@@ -977,6 +1071,49 @@ fun ColorSwatch(
     )
 }
 
+@Composable
+private fun ListChoiceRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    GlassCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = title, onClick = onClick),
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SpoolCard(
@@ -1007,7 +1144,7 @@ private fun SpoolCard(
                 onClickLabel = if (selectionMode) "Auswahl umschalten" else "Details öffnen",
                 onLongClickLabel = when {
                     selectionMode -> "Auswahl umschalten"
-                    onLongClick != null -> "Gewicht erfassen"
+                    onLongClick != null -> "Schnelländerung"
                     else -> null
                 },
                 onLongClick = if (selectionMode) onToggleSelection else onLongClick,

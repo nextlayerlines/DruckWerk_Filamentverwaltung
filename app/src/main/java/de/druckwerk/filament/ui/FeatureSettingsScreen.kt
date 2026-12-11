@@ -38,12 +38,13 @@ import de.druckwerk.filament.data.ScanVibration
 
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
- * Statistik und das Zusammenfassen gleicher Spulen).
+ * Merkliste, Statistik und das Zusammenfassen gleicher Spulen).
  */@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureSettingsScreen(
     detailSwipe: Boolean,
     showShoppingList: Boolean,
+    showWatchlist: Boolean,
     showStats: Boolean,
     groupSameSpoolsWrite: Boolean,
     groupSameSpoolsReadOnly: Boolean,
@@ -56,6 +57,7 @@ fun FeatureSettingsScreen(
     onBack: () -> Unit,
     onDetailSwipeChange: (Boolean) -> Unit,
     onShowShoppingListChange: (Boolean) -> Unit,
+    onShowWatchlistChange: (Boolean) -> Unit,
     onShowStatsChange: (Boolean) -> Unit,
     onGroupSameSpoolsWriteChange: (Boolean) -> Unit,
     onGroupSameSpoolsReadOnlyChange: (Boolean) -> Unit,
@@ -112,6 +114,17 @@ fun FeatureSettingsScreen(
                         onCheckedChange = onShowShoppingListChange,
                     )
                 }
+            }
+
+            item {
+                FeatureToggleCard(
+                    title = "Merkliste",
+                    description = "Lesezeichen in den Spulendetails und im Dialog " +
+                        "„Schnelländerung“ anzeigen. Die Merkliste hilft beim " +
+                        "Vorbereiten von Projekten und bleibt lokal auf dem Gerät.",
+                    checked = showWatchlist,
+                    onCheckedChange = onShowWatchlistChange,
+                )
             }
 
             if (!readOnly) {

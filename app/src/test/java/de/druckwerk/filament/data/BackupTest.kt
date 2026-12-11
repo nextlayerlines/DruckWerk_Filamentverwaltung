@@ -33,6 +33,7 @@ class BackupTest {
             showStats = false,
             detailSwipe = false,
             showShoppingList = false,
+            showWatchlist = false,
             groupSameSpoolsWrite = false,
             groupSameSpoolsReadOnly = false,
             hiddenDataIssues = setOf("MISSING_PRICE", "MISSING_DENSITY"),
@@ -60,6 +61,7 @@ class BackupTest {
         assertEquals(true, backup.showStats)
         assertEquals(true, backup.detailSwipe)
         assertEquals(true, backup.showShoppingList)
+        assertEquals(true, backup.showWatchlist)
         assertEquals(true, backup.groupSameSpoolsWrite)
         assertEquals(true, backup.groupSameSpoolsReadOnly)
         assertEquals(ScanVibration.MEDIUM.storageValue, backup.scanVibration)

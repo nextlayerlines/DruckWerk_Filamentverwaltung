@@ -30,6 +30,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -116,6 +118,9 @@ fun DetailScreen(
     onSavePrinter: (printer: String, slot: String) -> Unit = { _, _ -> },
     onSaveDrying: (date: String) -> Unit = {},
     onSaveLocked: (Boolean) -> Unit = {},
+    inWatchlist: Boolean = false,
+    onToggleWatchlist: () -> Unit = {},
+    showWatchlist: Boolean = true,
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
@@ -128,6 +133,11 @@ fun DetailScreen(
 ) {
     var showWeightDialog by remember(openWeightOnStart, readOnly) {
         mutableStateOf(openWeightOnStart && !readOnly)
+    }
+    // Über „Gewicht erfassen“ in der Gewichte-Karte nur das Gewicht ändern;
+    // aus Scan/NFC heraus öffnet sich die Schnelländerung.
+    var weightQuickChange by remember(openWeightOnStart) {
+        mutableStateOf(openWeightOnStart)
     }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showCopyDialog by remember { mutableStateOf(false) }
@@ -223,12 +233,18 @@ fun DetailScreen(
                 sameSpools = identicalSpools,
                 onShowSame = { showSameDialog = true },
                 onNavigate = onNavigate,
-                onWeightClick = { showWeightDialog = true },
+                onWeightClick = {
+                    weightQuickChange = false
+                    showWeightDialog = true
+                },
                 onLocationClick = { showLocationDialog = true },
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
                 onDryingClick = { showDryingDialog = true },
                 onLockedChange = onSaveLocked,
+                inWatchlist = inWatchlist,
+                onToggleWatchlist = onToggleWatchlist,
+                showWatchlist = showWatchlist,
                 dryingIntervals = dryingIntervals,
                 today = today,
                 showDrying = showDrying,
@@ -254,6 +270,12 @@ fun DetailScreen(
                 showWeightDialog = false
                 onDelete()
             },
+            inWatchlist = inWatchlist,
+            locked = spool.locked,
+            onToggleWatchlist = onToggleWatchlist,
+            onToggleLocked = if (readOnly) null else onSaveLocked,
+            showWatchlist = showWatchlist,
+            quickChange = weightQuickChange,
         )
     }
 
@@ -459,6 +481,9 @@ private fun DetailContent(
     onPrinterClick: () -> Unit = {},
     onDryingClick: () -> Unit = {},
     onLockedChange: (Boolean) -> Unit = {},
+    inWatchlist: Boolean = false,
+    onToggleWatchlist: () -> Unit = {},
+    showWatchlist: Boolean = true,
     dryingIntervals: DryingIntervals = DryingIntervals(),
     today: LocalDate = LocalDate.now(),
     showDrying: Boolean = true,
@@ -561,6 +586,31 @@ private fun DetailContent(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                if (showWatchlist) {
+                                    IconButton(
+                                        onClick = onToggleWatchlist,
+                                        modifier = Modifier.size(34.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (inWatchlist) {
+                                                Icons.Default.Bookmark
+                                            } else {
+                                                Icons.Default.BookmarkBorder
+                                            },
+                                            contentDescription = if (inWatchlist) {
+                                                "Von der Merkliste entfernen"
+                                            } else {
+                                                "Zur Merkliste hinzufügen"
+                                            },
+                                            tint = if (inWatchlist) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
                                 if (readOnly) {
                                     if (spool.locked) {
                                         Icon(
@@ -596,17 +646,16 @@ private fun DetailContent(
                                     }
                                 }
                                 if (sameSpools.isNotEmpty()) {
-                                    OutlinedIconButton(
+                                    IconButton(
                                         onClick = onShowSame,
                                         modifier = Modifier.size(34.dp),
-                                        colors = actionColors,
-                                        border = actionBorder,
                                     ) {
                                         Icon(
                                             Icons.Default.Layers,
                                             contentDescription = "Gleiche Spulen anzeigen " +
                                                 "(${sameSpools.size})",
-                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
                                         )
                                     }
                                 }
@@ -1062,6 +1111,12 @@ internal fun WeightDialog(
         spoolWeight: String,
     ) -> Unit,
     onDelete: () -> Unit = {},
+    inWatchlist: Boolean = false,
+    locked: Boolean = false,
+    onToggleWatchlist: () -> Unit = {},
+    onToggleLocked: ((Boolean) -> Unit)? = null,
+    showWatchlist: Boolean = true,
+    quickChange: Boolean = false,
 ) {
     var measured by remember { mutableStateOf(spool.measuredWeight?.toString().orEmpty()) }
     var measuredFocused by remember { mutableStateOf(false) }
@@ -1075,7 +1130,6 @@ internal fun WeightDialog(
     var location by remember { mutableStateOf(spool.location) }
     var shelf by remember { mutableStateOf(spool.shelf) }
     var compartment by remember { mutableStateOf(spool.compartment) }
-    var editLocation by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
     val isRefill = spool.spoolWeight == 0
@@ -1092,12 +1146,6 @@ internal fun WeightDialog(
     } else {
         spool
     }
-
-    fun placeLine(): String = listOfNotNull(
-        location.takeIf { it.isNotBlank() },
-        shelf.takeIf { it.isNotBlank() }?.let { "Regal $it" },
-        compartment.takeIf { it.isNotBlank() }?.let { "Fach $it" },
-    ).joinToString(" · ").ifBlank { "Kein Lagerort" }
 
     fun save() {
         onSave(
@@ -1121,7 +1169,7 @@ internal fun WeightDialog(
                     .padding(horizontal = 24.dp, vertical = 22.dp),
             ) {
                 Text(
-                    text = "Gewicht erfassen",
+                    text = if (quickChange) "Schnelländerung" else "Gewicht erfassen",
                     modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
@@ -1148,6 +1196,75 @@ internal fun WeightDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                    }
+                    if (quickChange &&
+                        (showWatchlist || onToggleLocked != null || locked)
+                    ) {
+                        Spacer(Modifier.width(6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (showWatchlist) {
+                                IconButton(
+                                    onClick = onToggleWatchlist,
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (inWatchlist) {
+                                            Icons.Default.Bookmark
+                                        } else {
+                                            Icons.Default.BookmarkBorder
+                                        },
+                                        contentDescription = if (inWatchlist) {
+                                            "Von der Merkliste entfernen"
+                                        } else {
+                                            "Zur Merkliste hinzufügen"
+                                        },
+                                        tint = if (inWatchlist) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            }
+                            if (onToggleLocked != null) {
+                                IconButton(
+                                    onClick = { onToggleLocked(!locked) },
+                                    modifier = Modifier.size(36.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (locked) {
+                                            Icons.Default.Lock
+                                        } else {
+                                            Icons.Default.LockOpen
+                                        },
+                                        contentDescription = if (locked) {
+                                            "Sperre aufheben"
+                                        } else {
+                                            "Spule sperren"
+                                        },
+                                        tint = if (locked) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            } else if (locked) {
+                                Box(
+                                    modifier = Modifier.size(36.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Default.Lock,
+                                        contentDescription = "Gesperrt",
+                                        tint = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.size(21.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
                 if (spool.printer.isNotBlank() || spool.printerSlot.isNotBlank()) {
@@ -1233,35 +1350,15 @@ internal fun WeightDialog(
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Lagerort",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = placeLine(),
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    TextButton(onClick = { editLocation = !editLocation }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(if (editLocation) "Fertig" else "Ändern")
-                    }
-                }
-                if (editLocation) {
+                if (quickChange) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "Lagerort",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.height(8.dp))
                     SuggestField(
                         value = location,
                         onValueChange = { location = it },

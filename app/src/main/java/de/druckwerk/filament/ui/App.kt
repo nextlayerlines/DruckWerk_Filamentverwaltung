@@ -248,6 +248,13 @@ fun App(
                     onManageTables = { navController.navigate("settings/tables") },
                     onSelectProfile = vm::selectProfile,
                     onShoppingList = { navController.navigate("shopping") },
+                    showWatchlist = state.showWatchlist,
+                    watchlist = state.watchlist,
+                    onWatchlist = { navController.navigate("watchlist") },
+                    onToggleWatchlist = vm::toggleWatchlist,
+                    onLockedChange = { id, locked ->
+                        vm.updateSpool(id, mapOf("locked" to locked.toString()))
+                    },
                     onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
@@ -293,6 +300,21 @@ fun App(
                         onToggleDone = vm::setShoppingDone,
                         onClearDone = vm::clearShoppingDone,
                         onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    )
+                }
+            }
+
+            composable("watchlist") {
+                if (!state.showWatchlist) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    WatchlistScreen(
+                        spools = state.spools,
+                        watchlist = state.watchlist,
+                        onBack = { navController.popBackStack() },
+                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                        onToggleWatchlist = vm::toggleWatchlist,
+                        onClear = vm::clearWatchlist,
                     )
                 }
             }
@@ -416,6 +438,9 @@ fun App(
                     onSaveLocked = { locked ->
                         vm.updateSpool(id, mapOf("locked" to locked.toString()))
                     },
+                    inWatchlist = state.watchlist.any { it.equals(id, ignoreCase = true) },
+                    onToggleWatchlist = { vm.toggleWatchlist(id) },
+                    showWatchlist = state.showWatchlist,
                     dryingIntervals = state.dryingIntervals,
                     showDrying = state.dryingReminder,
                     scanMode = state.scanMode,
@@ -611,6 +636,7 @@ fun App(
                 FeatureSettingsScreen(
                     detailSwipe = state.detailSwipe,
                     showShoppingList = state.showShoppingList,
+                    showWatchlist = state.showWatchlist,
                     showStats = state.showStats,
                     groupSameSpoolsWrite = state.groupSameSpoolsWrite,
                     groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
@@ -623,6 +649,7 @@ fun App(
                     onBack = { navController.popBackStack() },
                     onDetailSwipeChange = vm::setDetailSwipe,
                     onShowShoppingListChange = vm::setShowShoppingList,
+                    onShowWatchlistChange = vm::setShowWatchlist,
                     onShowStatsChange = vm::setShowStats,
                     onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
                     onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,

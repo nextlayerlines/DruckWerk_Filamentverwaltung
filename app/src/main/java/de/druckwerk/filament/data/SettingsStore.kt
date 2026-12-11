@@ -143,6 +143,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_SHOPPING_LIST, value).apply()
         }
 
+    /** Merkliste (Lesezeichen in Details und im Wiege-Dialog) anzeigen. */
+    var showWatchlist: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_WATCHLIST, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_WATCHLIST, value).apply()
+        }
+
     /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
     var groupSameSpoolsWrite: Boolean
         get() = prefs.getBoolean(KEY_GROUP_SAME_SPOOLS_WRITE, true)
@@ -258,6 +265,26 @@ class SettingsStore(context: Context) {
         prefs.edit().remove(KEY_SHOPPING_DONE_PREFIX + profileId).apply()
     }
 
+    /** Merkliste (Spool-IDs) einer Tabelle in der Reihenfolge des Hinzufügens. */
+    fun watchlist(profileId: String): List<String> {
+        val raw = prefs.getString(KEY_WATCHLIST_PREFIX + profileId, null) ?: return emptyList()
+        return runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
+    }
+
+    /** Fügt eine Spule zur Merkliste hinzu oder entfernt sie wieder. */
+    fun toggleWatchlist(profileId: String, spoolId: String): List<String> {
+        val updated = toggleWatchlistEntry(watchlist(profileId), spoolId)
+        prefs.edit()
+            .putString(KEY_WATCHLIST_PREFIX + profileId, json.encodeToString(updated))
+            .apply()
+        return updated
+    }
+
+    /** Leert die Merkliste einer Tabelle. */
+    fun clearWatchlist(profileId: String) {
+        prefs.edit().remove(KEY_WATCHLIST_PREFIX + profileId).apply()
+    }
+
     val isConfigured: Boolean
         get() = activeProfile?.ready == true
 
@@ -274,6 +301,7 @@ class SettingsStore(context: Context) {
             showStats = showStats,
             detailSwipe = detailSwipe,
             showShoppingList = showShoppingList,
+            showWatchlist = showWatchlist,
             groupSameSpoolsWrite = groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             showMultiSelect = showMultiSelect,
@@ -310,6 +338,7 @@ class SettingsStore(context: Context) {
         showStats = backup.showStats
         detailSwipe = backup.detailSwipe
         showShoppingList = backup.showShoppingList
+        showWatchlist = backup.showWatchlist
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         showMultiSelect = backup.showMultiSelect
@@ -431,6 +460,7 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_STATS = "show_stats"
         const val KEY_DETAIL_SWIPE = "detail_swipe"
         const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
+        const val KEY_SHOW_WATCHLIST = "show_watchlist"
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SHOW_MULTI_SELECT = "show_multi_select"
@@ -444,6 +474,7 @@ class SettingsStore(context: Context) {
         const val KEY_DRYING_REMINDER = "drying_reminder"
         const val KEY_DRYING_INTERVALS = "drying_intervals"
         const val KEY_SHOPPING_DONE_PREFIX = "shopping_done_"
+        const val KEY_WATCHLIST_PREFIX = "watchlist_"
         const val KEY_PROFILES = "table_profiles"
         const val KEY_ACTIVE_PROFILE = "active_table_profile"
         const val MIN_CARD_RESET_COLUMNS = 2

@@ -275,7 +275,7 @@ private fun ColorCard(
             )
             .combinedClickable(
                 onClickLabel = "Details öffnen",
-                onLongClickLabel = if (onLongClick != null) "Gewicht erfassen" else null,
+                onLongClickLabel = if (onLongClick != null) "Schnelländerung" else null,
                 onDoubleClick = onDoubleClick,
                 onLongClick = onLongClick,
                 onClick = onClick,
