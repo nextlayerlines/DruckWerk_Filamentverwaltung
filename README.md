@@ -654,15 +654,17 @@ rechts neben der Spulen-Info die Symbole für **Merkliste** und **Sperre**. Der 
 Das **Lesezeichen**-Symbol oben rechts öffnet die Merkliste als eigene Ansicht.
 Sie sammelt Spulen für anstehende Projekte in der Reihenfolge, in der sie
 hinzugefügt wurden. Jeder Eintrag zeigt Farbe, Name, Spool-ID, Lagerort und
-Restgewicht; ein Tipp öffnet die Spulendetails, das Lesezeichen entfernt den
-Eintrag wieder. Das **Papierkorb**-Symbol leert die Liste nach einer
-Bestätigung.
+das **Restgewicht** hervorgehoben; ein Tipp öffnet die Spulendetails, das
+Lesezeichen entfernt den Eintrag wieder. Gesperrte Spulen sind mit einem
+**roten Rahmen** und einem roten Schloss markiert. Das **Papierkorb**-Symbol
+leert die Liste nach einer Bestätigung.
 
 Hinzugefügt wird eine Spule über das **Lesezeichen** in den Spulendetails
 (links neben dem Schloss) oder rechts neben der Spulen-Info im Dialog
 **„Schnelländerung“**.
 Das Lesezeichen ist auch in Nur-Lese-Tabellen verfügbar, weil die Merkliste
-rein lokal bleibt.
+rein lokal bleibt. Ist die Spule **gesperrt**, erscheint beim Hinzufügen ein
+Hinweis mit der hinterlegten Notiz; der Eintrag landet trotzdem auf der Liste.
 
 Sind **Einkaufsliste** und **Merkliste** beide aktiv, zeigt die Kopfzeile ein
 kombiniertes Symbol; ein Tipp öffnet eine Auswahl, welche Liste geöffnet werden
@@ -704,6 +706,11 @@ und in den Farbkarten ein rotes Schloss-Badge. Der Status liegt in der Sheet-Spa
 `Gesperrt` und wird beim CSV-Export als `Ja`/`Nein` mitgeführt. Gesperrte Spulen
 lassen sich weiterhin öffnen, wiegen und bearbeiten – die Sperre ist eine
 sichtbare Markierung.
+
+Wird eine gesperrte Spule **gescannt** oder auf die **Merkliste** gesetzt,
+erscheint ein Hinweis „Spule gesperrt“ mit Spool-ID und dem hinterlegten
+**Notiztext**. So bleibt die Begründung der Sperre direkt sichtbar; die
+Aktion selbst wird nicht blockiert.
 
 ### Notizen
 

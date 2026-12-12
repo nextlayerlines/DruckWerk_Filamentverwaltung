@@ -498,6 +498,7 @@ private fun DetailContent(
         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f),
     )
     var showColorView by remember { mutableStateOf(false) }
+    var lockedNotice by remember { mutableStateOf(false) }
     val swipe = if (!swipeEnabled) {
         Modifier
     } else {
@@ -588,7 +589,11 @@ private fun DetailContent(
                             ) {
                                 if (showWatchlist) {
                                     IconButton(
-                                        onClick = onToggleWatchlist,
+                                        onClick = {
+                                            val adding = !inWatchlist
+                                            onToggleWatchlist()
+                                            if (adding && spool.locked) lockedNotice = true
+                                        },
                                         modifier = Modifier.size(34.dp),
                                     ) {
                                         Icon(
@@ -942,6 +947,14 @@ private fun DetailContent(
             onDismiss = { showColorView = false },
         )
     }
+
+    if (lockedNotice) {
+        LockedNoticeDialog(
+            spool = spool,
+            reason = LockedNoticeReason.Watchlist,
+            onDismiss = { lockedNotice = false },
+        )
+    }
 }
 
 /** Zeigt die Spulenfarbe groß und zentriert; Tippen daneben oder Zurück schließt. */
@@ -1130,6 +1143,7 @@ internal fun WeightDialog(
     var location by remember { mutableStateOf(spool.location) }
     var shelf by remember { mutableStateOf(spool.shelf) }
     var compartment by remember { mutableStateOf(spool.compartment) }
+    var lockedNotice by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<WeightCheck?>(null) }
 
     val isRefill = spool.spoolWeight == 0
@@ -1204,7 +1218,11 @@ internal fun WeightDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (showWatchlist) {
                                 IconButton(
-                                    onClick = onToggleWatchlist,
+                                    onClick = {
+                                        val adding = !inWatchlist
+                                        onToggleWatchlist()
+                                        if (adding && spool.locked) lockedNotice = true
+                                    },
                                     modifier = Modifier.size(36.dp),
                                 ) {
                                     Icon(
@@ -1424,6 +1442,14 @@ internal fun WeightDialog(
                 pendingAction = null
                 if (action is WeightCheck.Delete) onDelete() else save()
             },
+        )
+    }
+
+    if (lockedNotice) {
+        LockedNoticeDialog(
+            spool = spool,
+            reason = LockedNoticeReason.Watchlist,
+            onDismiss = { lockedNotice = false },
         )
     }
 }

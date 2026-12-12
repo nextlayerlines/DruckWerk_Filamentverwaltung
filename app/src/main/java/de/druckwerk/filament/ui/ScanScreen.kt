@@ -147,6 +147,15 @@ fun ScanScreen(
     var showManual by remember { mutableStateOf(false) }
     var createId by remember { mutableStateOf<String?>(null) }
     var locationId by remember { mutableStateOf<String?>(null) }
+    var lockedNotice by remember { mutableStateOf<Spool?>(null) }
+
+    // Hinweis auf gesperrte Spulen direkt nach der Erkennung. Der Effekt hängt
+    // an [detected], damit der Hinweis pro Scan genau einmal erscheint und bei
+    // „Weiter scannen“ für die nächste Erkennung wieder möglich ist.
+    LaunchedEffect(detected) {
+        val spool = detected?.let(findSpool)
+        if (spool?.locked == true) lockedNotice = spool
+    }
 
     fun openOrCreate(id: String) {
         if (findSpool(id) != null) {
@@ -333,6 +342,14 @@ fun ScanScreen(
                 },
             )
         }
+    }
+
+    lockedNotice?.let { spool ->
+        LockedNoticeDialog(
+            spool = spool,
+            reason = LockedNoticeReason.Scanned,
+            onDismiss = { lockedNotice = null },
+        )
     }
 }
 
