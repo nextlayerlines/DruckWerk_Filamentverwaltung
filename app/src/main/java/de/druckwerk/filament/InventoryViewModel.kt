@@ -4,9 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.druckwerk.filament.data.AppBackup
+import de.druckwerk.filament.data.BackendVersionStatus
 import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.InventoryRepository
+import de.druckwerk.filament.data.MIN_BACKEND_VERSION
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.ScanVibration
@@ -105,6 +107,8 @@ data class UiState(
     val viewConfigSaving: Boolean = false,
     val viewConfigSaved: Boolean = false,
     val viewConfigError: String? = null,
+    /** Hinweis auf ein zu altes Apps-Script-Backend (einmal je Tabelle). */
+    val backendIssue: BackendVersionStatus? = null,
     val testResult: String? = null,
     /** Tabelle, zu der Test-/Vorbereiten-Ergebnis gehört. */
     val testProfileId: String? = null,
@@ -125,6 +129,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val remoteRepo: InventoryRepository = RemoteInventoryRepository(settings)
     private val updateChecker = UpdateChecker()
     private var refreshJob: Job? = null
+
+    /** Bereits geprüfte Backend-Verbindungen (Tabelle + Endpoint + Secret). */
+    private val checkedBackends = mutableSetOf<String>()
 
     /** Repository der aktiven Tabelle (schreibend oder nur lesend). */
     private val repo: InventoryRepository
@@ -349,6 +356,47 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         if (due) checkForUpdates(manual = false)
     }
 
+    /**
+     * Prüft einmal je Sitzung, ob das verbundene Backend mindestens
+     * [MIN_BACKEND_VERSION] meldet, und zeigt bei Bedarf einen Hinweis mit
+     * Anleitung. Nach einer neuen Bereitstellung genügt ein Neustart oder ein
+     * erneuter Verbindungstest.
+     */
+    fun checkBackendVersion(profile: TableProfile? = settings.activeProfile) {
+        if (profile == null || profile.readOnly || !profile.ready) return
+        val key = backendKey(profile)
+        if (!checkedBackends.add(key)) return
+        viewModelScope.launch {
+            val result = runCatching { repoFor(profile).version() }
+            if (result.isFailure) {
+                // Netzfehler: beim nächsten Laden erneut versuchen.
+                checkedBackends.remove(key)
+                return@launch
+            }
+            if (settings.activeProfileId != profile.id) return@launch
+            evaluateBackendVersion(profile, result.getOrNull())
+        }
+    }
+
+    private fun backendKey(profile: TableProfile): String =
+        "${profile.id}|${profile.endpoint.trim()}|${profile.secret}"
+
+    /** Merkt eine zu alte Backend-Version vor bzw. entfernt den Hinweis. */
+    private fun evaluateBackendVersion(profile: TableProfile, version: String?) {
+        val status = BackendVersionStatus(profile.id, profile.name, version)
+        _state.update { current ->
+            when {
+                status.outdated -> current.copy(backendIssue = status)
+                current.backendIssue?.profileId == profile.id ->
+                    current.copy(backendIssue = null)
+                else -> current
+            }
+        }
+    }
+
+    /** Blendet den Hinweis auf ein veraltetes Backend aus. */
+    fun dismissBackendIssue() = _state.update { it.copy(backendIssue = null) }
+
     /** Trocknungs-Erinnerung ein- oder ausschalten. */
     fun setDryingReminder(enabled: Boolean) {
         settings.dryingReminder = enabled
@@ -402,11 +450,13 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun restoreBackup(raw: String): AppBackup? {
         val backup = settings.restoreFromJson(raw) ?: return null
         val configured = settings.isConfigured
+        checkedBackends.clear()
         _state.update {
             it.withSettings().copy(
                 spools = emptyList(),
                 loading = configured,
                 initialLoadComplete = it.initialLoadComplete || !configured,
+                backendIssue = null,
                 error = null,
                 message = null,
                 pendingUndo = null,
@@ -442,6 +492,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             configured = true,
                         )
                     }
+                    // Nach erfolgreichem Laden einmalig prüfen, ob die
+                    // bereitgestellte Backend-Version zur App passt.
+                    checkBackendVersion(settings.activeProfile)
                 }
                 .onFailure { e ->
                     if (e is CancellationException) return@onFailure
@@ -739,11 +792,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             endpoint = endpoint,
             secret = secret,
         )
+        // Neue Verbindungsdaten erneut prüfen lassen.
+        checkedBackends.removeAll { it.startsWith("$id|") }
         val isActive = id == settings.activeProfileId
         _state.update {
             it.withSettings().copy(
                 testResult = null,
                 testProfileId = null,
+                backendIssue = it.backendIssue?.takeIf { issue -> issue.profileId != id },
                 error = null,
                 message = null,
             )
@@ -868,6 +924,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 // Wechsel der Tabelle (auch mitten im Anlegen) reicht der
                 // Ladezustand der Übersicht.
                 initialLoadComplete = it.initialLoadComplete || !configured,
+                backendIssue = null,
                 error = null,
                 message = null,
                 pendingUndo = null,
@@ -881,12 +938,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteProfile(id: String) {
         val wasActive = id == settings.activeProfileId
         settings.deleteProfile(id)
+        checkedBackends.removeAll { it.startsWith("$id|") }
         val configured = settings.isConfigured
         _state.update {
             it.withSettings().copy(
                 spools = if (wasActive) emptyList() else it.spools,
                 loading = wasActive && configured,
                 initialLoadComplete = !(wasActive && configured),
+                backendIssue = it.backendIssue?.takeIf { issue -> issue.profileId != id },
                 error = null,
                 pendingUndo = null,
                 testResult = null,
@@ -921,6 +980,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
             runCatching { testRepo.list() to testRepo.version() }
                 .onSuccess { (list, version) ->
+                    val backend = BackendVersionStatus(profile.id, profile.name, version)
                     _state.update {
                         it.withSettings().copy(
                             testing = false,
@@ -931,11 +991,32 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                                 )
                                 if (!version.isNullOrBlank()) {
                                     append(" Backend-Version $version.")
+                                    if (backend.outdated) {
+                                        append(
+                                            " Das Backend ist veraltet – benötigt wird " +
+                                                "mindestens ${backend.required}. Bitte " +
+                                                "Apps-Script neu bereitstellen.",
+                                        )
+                                    }
                                 } else {
-                                    append(" Backend-Version unbekannt (altes Skript?).")
+                                    append(
+                                        " Backend-Version unbekannt (altes Skript?). " +
+                                            "Bitte Apps-Script neu bereitstellen.",
+                                    )
                                 }
                             },
                         )
+                    }
+                    // Ein bereits sichtbarer Hinweis verschwindet, sobald die
+                    // getestete Tabelle wieder aktuell ist.
+                    if (!backend.outdated) {
+                        _state.update { current ->
+                            if (current.backendIssue?.profileId == profile.id) {
+                                current.copy(backendIssue = null)
+                            } else {
+                                current
+                            }
+                        }
                     }
                 }
                 .onFailure { e ->
@@ -986,7 +1067,16 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     val versionInfo = result.version
                         ?.takeIf { it.isNotBlank() }
-                        ?.let { " Backend-Version $it." }
+                        ?.let { version ->
+                            val backend = BackendVersionStatus(profile.id, profile.name, version)
+                            if (backend.outdated) {
+                                " Backend-Version $version – veraltet, benötigt wird " +
+                                    "mindestens ${backend.required}. Bitte Apps-Script " +
+                                    "neu bereitstellen."
+                            } else {
+                                " Backend-Version $version."
+                            }
+                        }
                         .orEmpty()
                     _state.update {
                         it.copy(

@@ -296,6 +296,12 @@ Antwort mitgeliefert; die App zeigt sie beim **Verbindungstest** und nach
 **Tabelle vorbereiten** an. Bei jeder funktionalen Änderung die Version
 erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
+Die App prüft beim Start der aktiven, schreibbaren Tabelle, ob das Backend
+mindestens die benötigte Version meldet (derzeit **1.9.1**). Ist es älter oder
+meldet keine Version, erscheint ein Hinweis mit Anleitung zum Bereitstellen
+einer neuen Web-App-Version. Der Verbindungstest zeigt die gefundene Version
+und warnt ebenfalls bei einer veralteten Bereitstellung.
+
 | Version | Änderungen |
 | --- | --- |
 | 1.9.1 | Fehler beim Ausblenden von VIEW-Spalten behoben: `hideColumns` statt `hideColumn` (erwartet eine Spaltennummer). Enthält alle Änderungen aus 1.9.0 |
@@ -358,7 +364,8 @@ Blatt **VIEW** ausgeblendet und bleiben im öffentlichen CSV-Export leer.
 Mindestens eine Spalte muss sichtbar bleiben.
 
 Voraussetzung ist Backend **1.9.1** oder neuer (Aktionen `viewConfig` und
-`setViewConfig`); die Backend-Version zeigt der Verbindungstest an.
+`setViewConfig`); die Backend-Version zeigt der Verbindungstest an und wird
+beim Start automatisch geprüft.
 
 Unabhängig von der Spaltenauswahl werden **gesperrte Spulen nicht in VIEW
 übernommen**: Die Leseansicht filtert sie über die Spalte `Gesperrt` heraus.

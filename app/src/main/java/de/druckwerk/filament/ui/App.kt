@@ -756,6 +756,19 @@ fun App(
             )
         }
 
+        state.backendIssue?.let { issue ->
+            BackendUpdateDialog(
+                issue = issue,
+                onDismiss = vm::dismissBackendIssue,
+                onOpenTables = {
+                    vm.dismissBackendIssue()
+                    navController.navigate("settings/tables") {
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
