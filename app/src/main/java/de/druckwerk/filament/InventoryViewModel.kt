@@ -18,6 +18,7 @@ import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.UpdateCheckResult
 import de.druckwerk.filament.data.UpdateChecker
+import de.druckwerk.filament.data.ViewColumn
 import de.druckwerk.filament.data.friendlyMessage
 import de.druckwerk.filament.data.shouldAutoCheck
 import de.druckwerk.filament.data.toFields
@@ -96,6 +97,14 @@ data class UiState(
     val configured: Boolean = false,
     val testing: Boolean = false,
     val preparing: Boolean = false,
+    /** Tabelle, deren VIEW-Spalten gerade im Dialog bearbeitet werden. */
+    val viewConfigProfileId: String? = null,
+    val viewConfigColumns: List<ViewColumn> = emptyList(),
+    val viewConfigReady: Boolean = false,
+    val viewConfigLoading: Boolean = false,
+    val viewConfigSaving: Boolean = false,
+    val viewConfigSaved: Boolean = false,
+    val viewConfigError: String? = null,
     val testResult: String? = null,
     /** Tabelle, zu der Test-/Vorbereiten-Ergebnis gehört. */
     val testProfileId: String? = null,
@@ -1019,6 +1028,112 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
         }
+    }
+
+    /**
+     * Liest die sichtbaren/ausgeblendeten VIEW-Spalten immer frisch aus der
+     * Tabelle. Bewusst keine lokale Persistenz: Der Dialog arbeitet bei jedem
+     * Öffnen mit dem aktuellen Stand im Backend.
+     */
+    fun loadViewConfig(profile: TableProfile) {
+        if (profile.readOnly) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    viewConfigProfileId = profile.id,
+                    viewConfigColumns = emptyList(),
+                    viewConfigReady = false,
+                    viewConfigLoading = true,
+                    viewConfigSaving = false,
+                    viewConfigSaved = false,
+                    viewConfigError = null,
+                )
+            }
+            runCatching { repoFor(profile).viewConfig() }
+                .onSuccess { config ->
+                    _state.update { current ->
+                        if (current.viewConfigProfileId != profile.id) {
+                            current
+                        } else {
+                            current.copy(
+                                viewConfigColumns = config.columns,
+                                viewConfigReady = config.viewReady,
+                                viewConfigLoading = false,
+                            )
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { current ->
+                        if (current.viewConfigProfileId != profile.id) {
+                            current
+                        } else {
+                            current.copy(
+                                viewConfigLoading = false,
+                                viewConfigError = "Leseansicht konnte nicht " +
+                                    "geladen werden: ${e.friendlyMessage()}",
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    /** Speichert die versteckten VIEW-Spalten ausschließlich im Backend. */
+    fun saveViewConfig(profile: TableProfile, hidden: List<String>) {
+        if (profile.readOnly) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    viewConfigProfileId = profile.id,
+                    viewConfigSaving = true,
+                    viewConfigSaved = false,
+                    viewConfigError = null,
+                )
+            }
+            runCatching { repoFor(profile).setViewConfig(hidden) }
+                .onSuccess { config ->
+                    _state.update { current ->
+                        if (current.viewConfigProfileId != profile.id) {
+                            current
+                        } else {
+                            current.copy(
+                                viewConfigColumns = config.columns,
+                                viewConfigReady = config.viewReady,
+                                viewConfigSaving = false,
+                                viewConfigSaved = true,
+                                message = "Leseansicht für „${profile.name}“ gespeichert.",
+                            )
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { current ->
+                        if (current.viewConfigProfileId != profile.id) {
+                            current
+                        } else {
+                            current.copy(
+                                viewConfigSaving = false,
+                                viewConfigError = "Leseansicht konnte nicht " +
+                                    "gespeichert werden: ${e.friendlyMessage()}",
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    /** Schließt den VIEW-Dialog und verwirft den geladenen Zwischenstand. */
+    fun closeViewConfig() = _state.update {
+        it.copy(
+            viewConfigProfileId = null,
+            viewConfigColumns = emptyList(),
+            viewConfigReady = false,
+            viewConfigLoading = false,
+            viewConfigSaving = false,
+            viewConfigSaved = false,
+            viewConfigError = null,
+        )
     }
 
     /** Lädt die Spulen einer Tabelle für den CSV-Export. */

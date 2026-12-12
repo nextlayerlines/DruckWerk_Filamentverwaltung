@@ -79,6 +79,36 @@ if (-not $Empty) {
     )
 }
 
+# VIEW-Spalten für "viewConfig"/"setViewConfig". Nur im Speicher, wie alles hier.
+$viewColumns = [ordered]@{
+    id              = 'Spool ID #'
+    material        = 'Material'
+    manufacturer    = 'Hersteller'
+    color           = 'Farbe'
+    remainingWeight = 'Rest (g)'
+    location        = 'Ort'
+    note            = 'Notizen'
+    locked          = 'Gesperrt'
+}
+$hiddenViewColumns = New-Object 'System.Collections.Generic.HashSet[string]'
+
+function Get-ViewConfigResponse {
+    $columns = @()
+    foreach ($key in $viewColumns.Keys) {
+        $columns += [ordered]@{
+            key    = $key
+            title  = $viewColumns[$key]
+            hidden = $hiddenViewColumns.Contains($key)
+        }
+    }
+    return [ordered]@{
+        ok        = $true
+        columns   = $columns
+        viewReady = $true
+        version   = '1.9.0-mock'
+    }
+}
+
 function Send-Json {
     param($Response, $Object, [int]$StatusCode = 200)
     $json = $Object | ConvertTo-Json -Depth 20 -Compress
@@ -174,6 +204,9 @@ try {
             }
 
             switch ($action) {
+                'version' {
+                    Send-Json $response ([ordered]@{ ok = $true; version = '1.9.0-mock' })
+                }
                 'list' {
                     Send-Json $response ([ordered]@{ ok = $true; spools = @($spools) })
                 }
@@ -248,6 +281,28 @@ try {
                         sheet = 'Mock-Tabelle'
                         message = if ($prepared) { 'prepared' } else { 'already prepared' }
                     })
+                }
+                'viewConfig' {
+                    Send-Json $response (Get-ViewConfigResponse)
+                }
+                'setViewConfig' {
+                    $wanted = @()
+                    if ($payload.hidden) { $wanted = @($payload.hidden) }
+                    $visible = @($viewColumns.Keys | Where-Object { $_ -notin $wanted })
+                    if ($visible.Count -lt 1) {
+                        Send-Json $response ([ordered]@{
+                            ok = $false
+                            error = 'at least one column must stay visible'
+                        })
+                        continue
+                    }
+                    $hiddenViewColumns.Clear()
+                    foreach ($key in $wanted) {
+                        if ($viewColumns.Contains($key)) {
+                            [void]$hiddenViewColumns.Add($key)
+                        }
+                    }
+                    Send-Json $response (Get-ViewConfigResponse)
                 }
                 default {
                     Send-Json $response ([ordered]@{ ok = $false; error = "unknown action: $action" })

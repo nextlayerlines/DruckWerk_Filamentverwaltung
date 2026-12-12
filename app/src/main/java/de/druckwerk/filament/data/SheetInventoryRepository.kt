@@ -70,6 +70,10 @@ class SheetInventoryRepository(
 
     override suspend fun prepare(): PrepareResult = readOnly()
 
+    override suspend fun viewConfig(): ViewConfig = readOnly()
+
+    override suspend fun setViewConfig(hidden: List<String>): ViewConfig = readOnly()
+
     private fun readOnly(): Nothing =
         error("Diese Tabelle ist nur lesbar. Änderungen sind hier nicht möglich.")
 

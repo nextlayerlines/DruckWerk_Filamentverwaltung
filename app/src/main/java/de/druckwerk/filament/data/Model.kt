@@ -205,6 +205,15 @@ data class RpcRequest(
     val action: String,
     val id: String? = null,
     val fields: Map<String, String>? = null,
+    val hidden: List<String>? = null,
+)
+
+/** Eine Spalte der Leseansicht (VIEW) mit ihrem Sichtbarkeitszustand. */
+@Serializable
+data class ViewColumn(
+    val key: String,
+    val title: String,
+    val hidden: Boolean = false,
 )
 
 @Serializable
@@ -219,6 +228,15 @@ data class RpcResponse(
     val viewAdopted: Boolean? = null,
     val sheet: String? = null,
     val message: String? = null,
+    val version: String? = null,
+    val columns: List<ViewColumn> = emptyList(),
+    val viewReady: Boolean? = null,
+)
+
+/** Stand der VIEW-Spalten, wie er vom Backend gelesen wurde. */
+data class ViewConfig(
+    val columns: List<ViewColumn>,
+    val viewReady: Boolean,
     val version: String? = null,
 )
 

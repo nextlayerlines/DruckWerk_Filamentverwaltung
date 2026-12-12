@@ -30,7 +30,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Anlegen | Neue Spule über den runden **+**-Button oben rechts in der Übersicht – die Kopfzeile zeigt hinter „Neue Spule“ die aktive Tabelle und erlaubt per Tipp den direkten **Wechsel der Zieltabelle** (bereits eingegebene Daten bleiben erhalten); mit **automatisch vergebener Spool-ID** (ID0001, ID0002 …), **Pflichtfeldern** (Material, Hersteller, Farbe, Farbe HEX, Spule (g), Messwert (g)), optionalem **Füllgewicht (g)** mit automatischem Vorschlag aus vorhandenen Spulen des gleichen Herstellers, **automatisch ermittelter Dichte**, **Materialvorschlägen aus dem Bestand**, **Vorschlägen für Ort, Regal und Fach**, **Druckgeschwindigkeiten** und **Temperaturen** (beide aus vorhandenen Spulen mit gleichem Hersteller und Material) und **Farbpicker oder Kamera-Farberkennung für Farbe HEX**; im Picker lassen sich **Transparenz**, **Verläufe aus zwei oder drei Farben** und **Marmor aus Grund- und Akzentfarbe** einstellen |
 | Import | **CSV-Datei einlesen** mit Vorschau; Spool-ID, Material, Hersteller, Farbe, Temperaturen, Geschwindigkeiten, Gewichte, Ort, Preis, Bezugsquelle, Drucker, Slot, Trocknungsdatum, Trocknungstemperatur, Trocknungsdauer und Sperrstatus werden übernommen |
 | Bearbeiten | Stammdaten inklusive Druckgeschwindigkeiten ändern, mit blockierendem Fortschrittsdialog |
-| Sperren | In den Spulendetails über das Schloss oben rechts in der Kopfkarte. Gesperrte Spulen tragen in der Listenansicht ein rotes Schloss-Symbol neben dem Namen und in den Farbkarten ein rotes Schloss-Badge. Der Status steht in der Sheet-Spalte `Gesperrt` und wird über CSV mitgeführt |
+| Sperren | In den Spulendetails über das Schloss oben rechts in der Kopfkarte. Gesperrte Spulen tragen in der Listenansicht ein rotes Schloss-Symbol neben dem Namen und in den Farbkarten ein rotes Schloss-Badge. Der Status steht in der Sheet-Spalte `Gesperrt` und wird über CSV mitgeführt. Gesperrte Spulen erscheinen nicht in der Leseansicht **VIEW** und damit nicht im geteilten Nur-Lese-Link |
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt und lösen eine kurze Vibration aus (Stärke **Leicht / Mittel / Stark** unter Einstellungen → Funktionen). Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Im Treffer-Dialog lässt sich neben **Öffnen**, **Weiter scannen** und **Schnelländerung** auch der **Lagerort** direkt ändern. Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
@@ -289,7 +289,8 @@ Browser-Schnelltest (zeigt die Backend-Version):
 https://script.google.com/macros/s/<DEPLOYMENT-ID>/exec?action=version&secret=<SECRET>
 ```
 
-Unterstützte Aktionen: `version`, `list`, `update`, `create`, `delete`, `prepare`.
+Unterstützte Aktionen: `version`, `list`, `update`, `create`, `delete`, `prepare`,
+`viewConfig`, `setViewConfig`.
 Die Version steht als `BACKEND_VERSION` oben im Skript und wird in jeder
 Antwort mitgeliefert; die App zeigt sie beim **Verbindungstest** und nach
 **Tabelle vorbereiten** an. Bei jeder funktionalen Änderung die Version
@@ -297,6 +298,8 @@ erhöhen, damit sich die bereitgestellte Fassung eindeutig prüfen lässt.
 
 | Version | Änderungen |
 | --- | --- |
+| 1.9.1 | Fehler beim Ausblenden von VIEW-Spalten behoben: `hideColumns` statt `hideColumn` (erwartet eine Spaltennummer). Enthält alle Änderungen aus 1.9.0 |
+| 1.9.0 | VIEW-Spalten lassen sich in der App ein- und ausblenden (`viewConfig`, `setViewConfig`); ausgeblendete Spalten bleiben im Export leer, mindestens eine Spalte bleibt sichtbar. Gesperrte Spulen werden aus VIEW herausgefiltert. Enthält die Spalte `Gesperrt` aus 1.8.2 und legt sie bei älteren Tabellen automatisch an, sobald die Tabelle gelesen oder eine Spule gesperrt wird |
 | 1.8.2 | Neue Spalte `Gesperrt`: Spulen lassen sich in den Details sperren und werden in Liste und Farbkarten markiert |
 | 1.8.1 | „Nächste freie ID“ vergibt wieder die kleinste freie Nummer und füllt Lücken (vorher immer höchste ID + 1) |
 | 1.8.0 | Spalten `Temperatur erste Schicht (°C)`, `Trocknungstemperatur (°C)` und `Trocknungsdauer (h)` in Sheet, App und CSV |
@@ -334,12 +337,41 @@ Zeit, in der **VIEW** selbst das Datenblatt war, übernimmt der Server die
 vorhandenen Zeilen zuerst ins Datenblatt und baut **VIEW** danach neu als
 Leseansicht auf.
 
+Die Spalte `Gesperrt` wird bei älteren Tabellen zusätzlich automatisch beim
+ersten Lesen bzw. beim ersten Sperren einer Spule ergänzt; VIEW wird dabei auf
+die Filterformel umgestellt, sodass gesperrte Spulen herausfallen. Ein
+manuelles **Tabelle vorbereiten** ist dafür nicht nötig.
+
 Ein erneutes **Tabelle vorbereiten** aktualisiert die Leseansicht: neu
 hinzugekommene Spalten werden gespiegelt, und ausgeblendete Spalten bleiben im
 öffentlichen Export leer. Nach dem Ausblenden von Spalten in **VIEW** daher
 einmal **Tabelle vorbereiten** ausführen. Ist das Blatt nicht leer und hat keine Kopfzeile, bricht
 der Vorgang mit einer Meldung ab, statt Daten zu überschreiben. Eine bereits
 vorhandene Leseansicht wird nicht überschrieben.
+
+### VIEW-Spalten in der App
+
+Bei **schreibbaren Tabellen** gibt es zusätzlich **Einstellungen → Tabellen →
+Tabelle aufklappen → Leseansicht (VIEW) → Spalten auswählen**. Der Dialog zeigt
+alle vorhandenen Spalten mit einem Schalter; abgeschaltete Spalten werden im
+Blatt **VIEW** ausgeblendet und bleiben im öffentlichen CSV-Export leer.
+Mindestens eine Spalte muss sichtbar bleiben.
+
+Voraussetzung ist Backend **1.9.1** oder neuer (Aktionen `viewConfig` und
+`setViewConfig`); die Backend-Version zeigt der Verbindungstest an.
+
+Unabhängig von der Spaltenauswahl werden **gesperrte Spulen nicht in VIEW
+übernommen**: Die Leseansicht filtert sie über die Spalte `Gesperrt` heraus.
+Wird eine Spule gesperrt oder wieder freigegeben, aktualisiert sich VIEW
+automatisch. Die schreibbare App liest weiterhin das Datenblatt und zeigt
+gesperrte Spulen daher unverändert an.
+
+Die Auswahl wird **nicht auf dem Gerät gespeichert**. Bei jedem Öffnen liest die
+App den aktuellen Stand über `viewConfig` aus der Tabelle und sendet beim
+Speichern nur die Liste der ausgeblendeten Spalten an `setViewConfig`. Danach
+schreibt der Server die VIEW-Formeln neu. Für **Nur-Lese-Links** gibt es diese
+Einstellung bewusst nicht, weil dort keine Schreibrechte bestehen; dort werden
+die Spalten weiterhin im Google-Sheet ausgeblendet.
 
 ---
 
@@ -366,7 +398,7 @@ Secret; genau eine Tabelle ist aktiv. Die Daten werden lokal als JSON in den
   wird nicht neu geladen.
 - **Bearbeiten:** Jede Tabelle ist eine aufklappbare Karte mit den Bereichen
   **Daten** (Name, Web-App-URL, Secret, Verbindung testen, Speichern),
-  **Tabelle vorbereiten** und **CSV**. Änderungen an einer Tabelle wirken nur
+  **Tabelle vorbereiten**, **Leseansicht (VIEW)** und **CSV**. Änderungen an einer Tabelle wirken nur
   auf diese Tabelle – die aktive Tabelle muss dafür nicht gewechselt werden.
   Ein Verbindungstest speichert die eingegebenen Werte nicht; erst
   **Speichern** übernimmt sie.
@@ -419,7 +451,8 @@ Die Einstellungen sind in eine Übersicht mit mehreren Unterseiten gegliedert:
 
 - **Tabellen** – oben die Einrichtung in Kurzform, darunter je Tabelle eine
   aufklappbare Karte mit **Daten** (Name, Web-App-URL, Secret, Verbindung
-  testen, Speichern), **Tabelle vorbereiten** und **CSV** (Import/Export).
+  testen, Speichern), **Tabelle vorbereiten**, **Leseansicht (VIEW)** und
+  **CSV** (Import/Export).
   Neue Tabellen kommen über **+ Neu** dazu; Auswahl (Radio-Button) und Löschen
   sitzen in der Kopfzeile der jeweiligen Karte. Darunter folgt der Bereich
   **Nur-Lese-Links** für freigegebene Google-Sheets (Name, Link, Link testen,

@@ -34,7 +34,8 @@ const SHEET_NAME = '';
 const DATA_SHEET_NAME = 'RAW';
 const VIEW_SHEET_NAME = 'VIEW';
 
-// Bis zu dieser Zeile spiegelt VIEW die Daten aus RAW (per ARRAYFORMULA).
+// Bis zu dieser Zeile spiegelt VIEW die Daten aus RAW (per FILTER, ohne
+// gesperrte Spulen).
 const VIEW_FORMULA_ROWS = 10000;
 
 const HEADER_ID = 'Spool ID #';
@@ -44,7 +45,7 @@ const HEADER_ID = 'Spool ID #';
  * bereitstellen. Die App zeigt die Version beim Verbindungstest an, sodass
  * schnell erkennbar ist, ob die aktuelle Fassung läuft.
  */
-const BACKEND_VERSION = '1.8.2';
+const BACKEND_VERSION = '1.9.1';
 
 /** ---- HTTP-Einstiegspunkte ---------------------------------------- */
 
@@ -97,6 +98,8 @@ function handle(req) {
       case 'update':  return out(update_(sheet, req));
       case 'create':  return out(create_(sheet, req));
       case 'delete':  return out(delete_(sheet, req));
+      case 'viewConfig':    return out(viewConfig_(sheet));
+      case 'setViewConfig': return out(setViewConfig_(sheet, req));
       default:        return out({ ok: false, error: 'unknown action: ' + action });
     }
   } catch (err) {
@@ -347,8 +350,8 @@ function writeTableHead_(sheet) {
 
 /**
  * Erkennt, ob VIEW bereits die per Formel gespiegelte Leseansicht ist.
- * Steht in der ersten Datenzelle eine ARRAYFORMULA, sind es keine
- * eigenständigen Daten.
+ * Steht in der ersten Datenzelle eine ARRAYFORMULA (bzw. FILTER für die
+ * gefilterte Leseansicht), sind es keine eigenständigen Daten.
  */
 function isMirrorView_(view, headerRow) {
   if (headerRow < 1) return false;
@@ -357,7 +360,8 @@ function isMirrorView_(view, headerRow) {
     if (view.isColumnHiddenByUser(col)) continue;
     const formula = String(view.getRange(headerRow + 1, col).getFormula() || '');
     return formula.indexOf('ARRAYFORMULA') >= 0 ||
-      formula.indexOf('ARRAYFORMEL') >= 0;
+      formula.indexOf('ARRAYFORMEL') >= 0 ||
+      formula.indexOf('FILTER') >= 0;
   }
   return false;
 }
@@ -501,13 +505,31 @@ function copyTableHead_(source, target, headerRow) {
 }
 
 /**
- * Schreibt je Spalte eine ARRAYFORMULA, die die Werte aus dem Datenblatt
- * übernimmt. Neue Zeilen erscheinen dadurch automatisch in VIEW.
+ * Schreibweisen für die VIEW-Formeln. Je nach Tabellen-Locale werden englische
+ * oder deutsche Funktionsnamen und Komma oder Semikolon als Trennzeichen
+ * erwartet. Die passende Variante wird beim Schreiben an einer Probenspalte
+ * erkannt.
+ */
+const VIEW_FORMULA_VARIANTS = [
+  { err: 'IFERROR', sep: ',' },
+  { err: 'IFERROR', sep: ';' },
+  { err: 'WENNFEHLER', sep: ';' },
+  { err: 'WENNFEHLER', sep: ',' },
+];
+
+/**
+ * Schreibt je sichtbarer Spalte eine Formel, die die Werte aus dem Datenblatt
+ * übernimmt. Gesperrte Spulen und leere Zeilen werden herausgefiltert, sodass
+ * sie nicht in VIEW und damit nicht im geteilten Nur-Lese-Link erscheinen.
  */
 function writeViewFormulas_(view, dataSheet, headerRow) {
   const width = Math.max(dataSheet.getLastColumn(), 1);
   const ref = sheetReference_(dataSheet.getName());
   const start = headerRow + 1;
+  const meta = columnsFor_(dataSheet);
+  const idLetter = meta.cols.id >= 0 ? colLetter_(meta.cols.id + 1) : null;
+  const lockLetter =
+    meta.cols.locked >= 0 ? colLetter_(meta.cols.locked + 1) : null;
 
   // Erste sichtbare Spalte für die Erkennung der Formel-Schreibweise.
   let probe = 0;
@@ -523,10 +545,12 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
   // und Komma oder Semikolon erwartet. Die passende Variante wird an der
   // ersten sichtbaren Spalte erkannt und danach für alle Spalten verwendet.
   let variant = -1;
-  for (let i = 0; i < 4 && variant < 0; i++) {
+  for (let i = 0; i < VIEW_FORMULA_VARIANTS.length && variant < 0; i++) {
     try {
       const cell = view.getRange(start, probe);
-      cell.setFormula(viewFormula_(ref, colLetter_(probe), start, i));
+      cell.setFormula(
+        viewFormula_(ref, colLetter_(probe), start, i, idLetter, lockLetter)
+      );
       SpreadsheetApp.flush();
       if (String(cell.getDisplayValue()).charAt(0) !== '#') variant = i;
     } catch (_) {
@@ -545,29 +569,151 @@ function writeViewFormulas_(view, dataSheet, headerRow) {
       // öffentlichen Export sichtbar werden.
       cell.clearContent();
     } else {
-      cell.setFormula(viewFormula_(ref, colLetter_(col), start, variant));
+      cell.setFormula(
+        viewFormula_(ref, colLetter_(col), start, variant, idLetter, lockLetter)
+      );
     }
   }
 }
 
-/** Formel zum Spiegeln einer Spalte aus RAW in VIEW. */
-function viewFormula_(ref, letter, start, variant) {
+/**
+ * Formel zum Spiegeln einer Spalte aus RAW in VIEW. Ist die Spalte "Gesperrt"
+ * vorhanden, werden gesperrte Spulen und leere Zeilen per FILTER
+ * herausgenommen. Ohne diese Spalte (sehr alte Tabellen) wird weiterhin 1:1
+ * gespiegelt.
+ */
+function viewFormula_(ref, letter, start, variant, idLetter, lockLetter) {
   const range = ref + '!' + letter + start + ':' + letter + VIEW_FORMULA_ROWS;
-  switch (variant) {
-    case 1:
-      return '=ARRAYFORMULA(IF(' + range + '="";"";' + range + '))';
-    case 2:
-      return '=ARRAYFORMEL(WENN(' + range + '="";"";' + range + '))';
-    case 3:
-      return '=ARRAYFORMEL(WENN(' + range + '="","",' + range + '))';
-    default:
-      return '=ARRAYFORMULA(IF(' + range + '="","",' + range + '))';
+  const v = VIEW_FORMULA_VARIANTS[variant] || VIEW_FORMULA_VARIANTS[0];
+
+  if (lockLetter && idLetter) {
+    const idRange =
+      ref + '!' + idLetter + start + ':' + idLetter + VIEW_FORMULA_ROWS;
+    const lockRange =
+      ref + '!' + lockLetter + start + ':' + lockLetter + VIEW_FORMULA_ROWS;
+    // Nur Zeilen mit Spool-ID und ohne Sperre übernehmen. Der Vergleich mit
+    // FALSE ist in beiden Tabellen-Locales gültig.
+    const hasId = '(' + idRange + '<>""' + ')';
+    const unlocked = '(' + lockRange + '=FALSE)';
+    return '=' + v.err + '(FILTER(' + range + v.sep + hasId + v.sep +
+      unlocked + '))';
   }
+
+  // Ohne Spalte "Gesperrt" (sehr alte Tabellen) weiterhin 1:1 spiegeln.
+  const german = v.err === 'WENNFEHLER';
+  const arrayFn = german ? 'ARRAYFORMEL' : 'ARRAYFORMULA';
+  const ifFn = german ? 'WENN' : 'IF';
+  return '=' + arrayFn + '(' + ifFn + '(' + range + '=""' +
+    v.sep + '""' + v.sep + range + '))';
 }
 
 /** Blattname für Formeln sicher in Anführungszeichen setzen. */
 function sheetReference_(name) {
   return "'" + String(name).replace(/'/g, "''") + "'";
+}
+
+/** ---- Leseansicht (VIEW) ------------------------------------------ */
+
+/**
+ * Liefert die in der Tabelle tatsächlich vorhandenen Spalten in der
+ * Reihenfolge von COLUMN_SPECS, jeweils mit 0-basiertem Spaltenindex.
+ * Anders als resolveColumns_ verwendet diese Funktion keinen Fallback:
+ * Nur wirklich gefundene Überschriften zählen, damit keine falsche Spalte
+ * ein- oder ausgeblendet wird.
+ */
+function viewColumns_(sheet) {
+  const headerRow = findHeaderRow_(sheet);
+  if (headerRow < 1) throw new Error('header not found');
+
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(headerRow, 1, 1, width).getValues()[0];
+  const normalized = headers.map(norm_);
+  const columns = [];
+
+  COLUMN_SPECS.forEach(function (spec) {
+    let found = findHeader_(normalized, spec);
+    if (found < 0) {
+      (spec.legacy || []).forEach(function (legacy) {
+        if (found >= 0) return;
+        found = findOccurrence_(
+          normalized, norm_(legacy.header), legacy.occurrence || 1
+        );
+      });
+    }
+    if (found >= 0) {
+      columns.push({ key: spec.key, title: spec.title, index: found });
+    }
+  });
+
+  return { headerRow: headerRow, columns: columns };
+}
+
+/** Antwortdaten für die aktuelle VIEW-Konfiguration. */
+function viewConfigState_(view, columns) {
+  return columns.map(function (column) {
+    return {
+      key: column.key,
+      title: column.title,
+      hidden: view ? view.isColumnHiddenByUser(column.index + 1) : false,
+    };
+  });
+}
+
+/** Liest, welche Spalten in VIEW aktuell ausgeblendet sind. */
+function viewConfig_(sheet) {
+  const meta = viewColumns_(sheet);
+  const view = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheetByName(VIEW_SHEET_NAME);
+  const ready = view
+    ? isMirrorView_(view, findHeaderRow_(view))
+    : false;
+  return {
+    ok: true,
+    columns: viewConfigState_(view, meta.columns),
+    viewReady: ready,
+  };
+}
+
+/**
+ * Blendet die übergebenen Spalten in VIEW aus und alle übrigen ein.
+ * Anschließend werden die Formeln neu geschrieben: ausgeblendete Spalten
+ * bleiben leer, damit ihre Daten nicht über den öffentlichen Export
+ * sichtbar werden. Mindestens eine Spalte muss sichtbar bleiben.
+ */
+function setViewConfig_(sheet, req) {
+  const meta = viewColumns_(sheet);
+  const view = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheetByName(VIEW_SHEET_NAME);
+  if (!view || !isMirrorView_(view, findHeaderRow_(view))) {
+    return { ok: false, error: 'view not ready' };
+  }
+
+  const hidden = {};
+  (Array.isArray(req.hidden) ? req.hidden : []).forEach(function (key) {
+    hidden[String(key)] = true;
+  });
+
+  const visible = meta.columns.filter(function (column) {
+    return !hidden[column.key];
+  });
+  if (visible.length < 1) {
+    return { ok: false, error: 'at least one column must stay visible' };
+  }
+
+  meta.columns.forEach(function (column) {
+    const col = column.index + 1;
+    if (hidden[column.key]) view.hideColumns(col);
+    else view.showColumns(col);
+  });
+  SpreadsheetApp.flush();
+
+  writeViewFormulas_(view, sheet, meta.headerRow);
+
+  return {
+    ok: true,
+    columns: viewConfigState_(view, meta.columns),
+    viewReady: true,
+  };
 }
 
 /** Blendet die Datentabelle aus, solange mindestens ein Blatt sichtbar bleibt. */
@@ -666,6 +812,64 @@ function ensureExtendedColumns_(sheet) {
   });
 
   return changed;
+}
+
+/**
+ * Ergänzt in älteren Tabellen die Spalte "Gesperrt", falls sie noch fehlt.
+ * Ohne diese Migration würde ein Sperrstatus beim Schreiben stillschweigend
+ * verworfen, weil update_/create_ unbekannte Spalten überspringen. Die Spalte
+ * steht in COLUMN_SPECS am Ende und wird daher hinten angehängt; anschließend
+ * wird die Leseansicht aktualisiert, damit der Status auch dort (und im
+ * geteilten Nur-Lese-Link) erscheint.
+ */
+function ensureLockedColumn_(sheet) {
+  const meta = columnsFor_(sheet);
+  if (meta.cols.locked >= 0) return false;
+
+  const headerRow = meta.headerRow;
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  ensureColumnCapacity_(sheet, lastCol + 1);
+
+  sheet.getRange(headerRow, lastCol).copyTo(
+    sheet.getRange(headerRow, lastCol + 1),
+    SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+    false
+  );
+  sheet.getRange(headerRow, lastCol + 1).setValue('Gesperrt');
+  sheet.setColumnWidth(lastCol + 1, COLUMN_WIDTHS[COLUMN_WIDTHS.length - 1]);
+
+  // VIEW spiegelt die neue Spalte erst nach dem Neuschreiben der Formeln.
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss.getSheetByName(VIEW_SHEET_NAME)) ensureViewSheet_(ss, sheet);
+
+  return true;
+}
+
+/**
+ * Stellt sicher, dass VIEW gesperrte Spulen herausfiltert. Ältere
+ * Leseansichten spiegeln noch per ARRAYFORMULA und würden gesperrte Spulen
+ * anzeigen; sie werden einmalig neu aufgebaut. Die Prüfung kostet nur einen
+ * Formelabruf und läuft beim ersten Lesen nach dem Update.
+ */
+function ensureViewFilter_(sheet) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const view = ss.getSheetByName(VIEW_SHEET_NAME);
+  if (!view) return;
+
+  const headerRow = findHeaderRow_(view);
+  if (headerRow < 1) return;
+
+  const width = Math.max(view.getLastColumn(), 1);
+  for (let col = 1; col <= width; col++) {
+    if (view.isColumnHiddenByUser(col)) continue;
+    const formula = String(
+      view.getRange(headerRow + 1, col).getFormula() || ''
+    );
+    if (formula.indexOf('FILTER') >= 0) return;
+    break;
+  }
+
+  ensureViewSheet_(ss, sheet);
 }
 
 /**
@@ -1080,6 +1284,12 @@ function findOccurrence_(normalized, header, occurrence) {
 /** ---- Lesen -------------------------------------------------------- */
 
 function readAll_(sheet) {
+  // Ältere Tabellen beim ersten Zugriff um die Spalte "Gesperrt" ergänzen,
+  // damit der Sperrstatus gelesen und später gespeichert werden kann.
+  ensureLockedColumn_(sheet);
+  // Bestehende VIEW-Formeln einmalig auf das Herausfiltern gesperrter
+  // Spulen umstellen.
+  ensureViewFilter_(sheet);
   const meta = columnsFor_(sheet);
   const last = sheet.getLastRow();
   if (last <= meta.headerRow) return [];
@@ -1177,10 +1387,14 @@ function update_(sheet, req) {
   const id = str_(req.id);
   if (!id) return { ok: false, error: 'id required' };
 
+  const fields = req.fields || {};
+
+  // Sperrstatus schreiben: Spalte in älteren Tabellen zuerst anlegen.
+  if (fields.locked !== undefined) ensureLockedColumn_(sheet);
+
   const found = locate_(sheet, id);
   if (!found) return { ok: false, error: 'not found' };
 
-  const fields = req.fields || {};
   const intKeys = [
     'nozzleMin', 'nozzleMax', 'nozzleFastMin', 'nozzleFastMax',
     'bedMin', 'bedMax', 'firstLayerTemp', 'firstLayerSpeed', 'printSpeedMin', 'printSpeedMax',
@@ -1238,8 +1452,12 @@ function update_(sheet, req) {
 }
 
 function create_(sheet, req) {
-  const meta = columnsFor_(sheet);
   const fields = req.fields || {};
+
+  // Sperrstatus beim Anlegen: Spalte in älteren Tabellen zuerst anlegen.
+  if (fields.locked !== undefined) ensureLockedColumn_(sheet);
+
+  const meta = columnsFor_(sheet);
 
   let id = str_(req.id || fields.id).toUpperCase().replace(/\s+/g, '');
   if (!id) id = nextId_(sheet, meta);

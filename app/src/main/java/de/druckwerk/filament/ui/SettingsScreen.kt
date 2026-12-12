@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
@@ -26,6 +27,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
@@ -62,6 +65,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -391,6 +395,9 @@ fun TableSettingsScreen(
     onUpdateSheetProfile: (id: String, name: String, url: String) -> Unit,
     onTestSheetProfile: (TableProfile, String) -> Unit,
     onClearTest: () -> Unit,
+    onLoadViewConfig: (TableProfile) -> Unit,
+    onSaveViewConfig: (TableProfile, List<String>) -> Unit,
+    onCloseViewConfig: () -> Unit,
     onImportFor: (String, List<CsvSpool>) -> Unit,
     onLoadSpools: suspend (String) -> List<Spool>,
     onMessage: (String) -> Unit,
@@ -398,6 +405,7 @@ fun TableSettingsScreen(
     var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
     var prepareProfile by remember { mutableStateOf<TableProfile?>(null) }
     var csvProfile by remember { mutableStateOf<TableProfile?>(null) }
+    var viewConfigProfile by remember { mutableStateOf<TableProfile?>(null) }
     var profileToDelete by remember { mutableStateOf<TableProfile?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
 
@@ -558,6 +566,19 @@ fun TableSettingsScreen(
         )
     }
 
+    viewConfigProfile?.let { profile ->
+        ViewColumnDialog(
+            profile = profile,
+            state = state,
+            onDismiss = {
+                viewConfigProfile = null
+                onCloseViewConfig()
+            },
+            onReload = { onLoadViewConfig(profile) },
+            onSave = { hidden -> onSaveViewConfig(profile, hidden) },
+        )
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -680,6 +701,10 @@ fun TableSettingsScreen(
                                     onTestProfile(profile, endpoint, secret)
                                 },
                                 onPrepare = { prepareProfile = profile },
+                                onViewConfig = {
+                                    viewConfigProfile = profile
+                                    onLoadViewConfig(profile)
+                                },
                                 onCsv = { csvProfile = profile },
                                 onClearTest = onClearTest,
                             )
@@ -776,6 +801,7 @@ private fun TableCard(
     onSave: (name: String, endpoint: String, secret: String) -> Unit,
     onTest: (endpoint: String, secret: String) -> Unit,
     onPrepare: () -> Unit,
+    onViewConfig: () -> Unit,
     onCsv: () -> Unit,
     onClearTest: () -> Unit,
 ) {
@@ -856,6 +882,12 @@ private fun TableCard(
                         profile = profile,
                         busy = busy,
                         onPrepare = onPrepare,
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    TableViewModelSection(
+                        profile = profile,
+                        busy = busy,
+                        onOpen = onViewConfig,
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     TableCsvSection(
@@ -1323,6 +1355,191 @@ private fun TablePrepareSection(
         )
         Spacer(Modifier.width(6.dp))
         Text("Tabelle vorbereiten")
+    }
+}
+
+@Composable
+private fun TableViewModelSection(
+    profile: TableProfile,
+    busy: Boolean,
+    onOpen: () -> Unit,
+) {
+    val configured = profile.endpoint.isNotBlank() && profile.secret.isNotBlank()
+    Text(
+        text = "Leseansicht (VIEW)",
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+    )
+    Text(
+        text = "Legt fest, welche Spalten im Blatt VIEW und damit im geteilten " +
+            "Nur-Lese-Link sichtbar sind. Die Auswahl wird bei jedem Öffnen " +
+            "frisch aus der Tabelle gelesen und nicht auf dem Gerät gespeichert.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (!configured) {
+        Text(
+            text = "Zuerst die Verbindungsdaten oben speichern.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    OutlinedButton(
+        onClick = onOpen,
+        enabled = !busy && configured,
+    ) {
+        Icon(
+            Icons.Default.Visibility,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text("Spalten auswählen")
+    }
+}
+
+@Composable
+private fun ViewColumnDialog(
+    profile: TableProfile,
+    state: UiState,
+    onDismiss: () -> Unit,
+    onReload: () -> Unit,
+    onSave: (List<String>) -> Unit,
+) {
+    val loading = state.viewConfigLoading || state.viewConfigProfileId != profile.id
+    val saving = state.viewConfigSaving
+    val columns = state.viewConfigColumns
+    var hidden by remember(profile.id) { mutableStateOf<Set<String>>(emptySet()) }
+    var initialized by remember(profile.id) { mutableStateOf(false) }
+
+    // Aktuellen Stand aus dem Backend übernehmen, sobald er geladen ist.
+    LaunchedEffect(profile.id, columns, loading) {
+        if (!loading && !saving && state.viewConfigProfileId == profile.id) {
+            hidden = columns.filter { it.hidden }.map { it.key }.toSet()
+            initialized = true
+        }
+    }
+
+    // Nach erfolgreichem Speichern den Dialog schließen; die Bestätigung
+    // erscheint als Meldung. Beim nächsten Öffnen wird wieder frisch gelesen.
+    LaunchedEffect(state.viewConfigSaved) {
+        if (state.viewConfigSaved) onDismiss()
+    }
+
+    Dialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        GlassDialogSurface {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+            ) {
+                Text(
+                    text = "Leseansicht (VIEW)",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Abgeschaltete Spalten werden im Blatt VIEW ausgeblendet " +
+                        "und sind auch im geteilten Nur-Lese-Link nicht enthalten. " +
+                        "Mindestens eine Spalte bleibt sichtbar.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+
+                when {
+                    loading -> {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    }
+                    state.viewConfigError != null -> {
+                        Text(
+                            text = state.viewConfigError.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = onReload) {
+                            Text("Erneut laden")
+                        }
+                    }
+                    !state.viewConfigReady -> {
+                        Text(
+                            text = "Die Leseansicht ist noch nicht eingerichtet. " +
+                                "Bitte zuerst „Tabelle vorbereiten“ ausführen.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    else -> {
+                        val visibleCount = columns.count { it.key !in hidden }
+                        columns.forEach { column ->
+                            val isVisible = column.key !in hidden
+                            val isLastVisible = isVisible && visibleCount <= 1
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = column.title,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Switch(
+                                    checked = isVisible,
+                                    onCheckedChange = { checked ->
+                                        if (!checked && visibleCount <= 1) {
+                                            return@Switch
+                                        }
+                                        hidden = if (checked) {
+                                            hidden - column.key
+                                        } else {
+                                            hidden + column.key
+                                        }
+                                    },
+                                    enabled = !saving && !isLastVisible,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (saving) {
+                    Spacer(Modifier.height(10.dp))
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        enabled = !saving,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Abbrechen")
+                    }
+                    Button(
+                        onClick = {
+                            onSave(columns.filter { it.key in hidden }.map { it.key })
+                        },
+                        enabled = !loading && !saving && state.viewConfigReady &&
+                            initialized && columns.isNotEmpty(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Speichern")
+                    }
+                }
+            }
+        }
     }
 }
 

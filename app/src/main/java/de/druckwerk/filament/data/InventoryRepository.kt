@@ -22,6 +22,8 @@ interface InventoryRepository {
     suspend fun create(id: String, fields: Map<String, String>): String
     suspend fun delete(id: String)
     suspend fun prepare(): PrepareResult
+    suspend fun viewConfig(): ViewConfig
+    suspend fun setViewConfig(hidden: List<String>): ViewConfig
 }
 
 /**
@@ -120,6 +122,26 @@ class RemoteInventoryRepository(
         )
     }
 
+    override suspend fun viewConfig(): ViewConfig {
+        val response = rpc(RpcRequest(secret = "", action = "viewConfig"))
+        return ViewConfig(
+            columns = response.columns,
+            viewReady = response.viewReady == true,
+            version = response.version,
+        )
+    }
+
+    override suspend fun setViewConfig(hidden: List<String>): ViewConfig {
+        val response = rpc(
+            RpcRequest(secret = "", action = "setViewConfig", hidden = hidden),
+        )
+        return ViewConfig(
+            columns = response.columns,
+            viewReady = response.viewReady == true,
+            version = response.version,
+        )
+    }
+
     private fun friendlyServerError(error: String?): String = when (error) {
         "unauthorized" -> "Secret stimmt nicht (unauthorized). Bitte in den Einstellungen prüfen."
         "busy" -> "Die Tabelle ist gerade belegt. Bitte kurz warten und erneut versuchen."
@@ -130,7 +152,15 @@ class RemoteInventoryRepository(
         "header not found" -> "Im Sheet fehlt die Kopfzeile \"Spool ID #\". Bitte in den Einstellungen „Tabelle vorbereiten“ ausführen – dafür muss das Apps-Script aktuell bereitgestellt sein."
         "secret not configured" -> "Im Apps-Script ist noch kein Secret eingetragen."
         "sheet not empty" -> "Das Blatt ist nicht leer. Bitte ein leeres Blatt verwenden oder die Kopfzeile manuell setzen."
-        else -> error ?: "Unbekannter Serverfehler."
+        "view not found" -> "Die Leseansicht VIEW fehlt. Bitte in den Einstellungen „Tabelle vorbereiten“ ausführen."
+        "view not ready" -> "Die Leseansicht VIEW ist noch nicht eingerichtet. Bitte zuerst „Tabelle vorbereiten“ ausführen."
+        "at least one column must stay visible" -> "Mindestens eine Spalte muss sichtbar bleiben."
+        else -> if (error?.startsWith("unknown action:") == true) {
+            "Das Apps-Script ist älter als die App. Bitte den Code aus " +
+                "apps-script/Code.gs einfügen und als neue Web-App-Version bereitstellen."
+        } else {
+            error ?: "Unbekannter Serverfehler."
+        }
     }
 }
 
