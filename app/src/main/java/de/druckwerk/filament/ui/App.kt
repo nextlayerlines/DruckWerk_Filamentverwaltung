@@ -251,6 +251,9 @@ fun App(
                     showWatchlist = state.showWatchlist,
                     watchlist = state.watchlist,
                     onWatchlist = { navController.navigate("watchlist") },
+                    onInventory = { navController.navigate("settings/inventory") },
+                    onDataQuality = { navController.navigate("settings/data-quality") },
+                    onPrinters = { navController.navigate("settings/printers") },
                     onToggleWatchlist = vm::toggleWatchlist,
                     onLockedChange = { id, locked ->
                         vm.updateSpool(id, mapOf("locked" to locked.toString()))
@@ -568,11 +571,8 @@ fun App(
                     onTables = { navController.navigate("settings/tables") },
                     onAppearance = { navController.navigate("settings/appearance") },
                     onFeatures = { navController.navigate("settings/features") },
-                    onInventory = { navController.navigate("settings/inventory") },
                     onBackup = { navController.navigate("settings/backup") },
                     onDrying = { navController.navigate("settings/drying") },
-                    onPrinters = { navController.navigate("settings/printers") },
-                    onDataQuality = { navController.navigate("settings/data-quality") },
                     onUpdates = { navController.navigate("settings/update") },
                 )
             }
@@ -640,6 +640,8 @@ fun App(
                     detailSwipe = state.detailSwipe,
                     showShoppingList = state.showShoppingList,
                     showWatchlist = state.showWatchlist,
+                    showInventory = state.showInventory,
+                    showPrinters = state.showPrinters,
                     showStats = state.showStats,
                     groupSameSpoolsWrite = state.groupSameSpoolsWrite,
                     groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
@@ -653,6 +655,8 @@ fun App(
                     onDetailSwipeChange = vm::setDetailSwipe,
                     onShowShoppingListChange = vm::setShowShoppingList,
                     onShowWatchlistChange = vm::setShowWatchlist,
+                    onShowInventoryChange = vm::setShowInventory,
+                    onShowPrintersChange = vm::setShowPrinters,
                     onShowStatsChange = vm::setShowStats,
                     onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
                     onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,

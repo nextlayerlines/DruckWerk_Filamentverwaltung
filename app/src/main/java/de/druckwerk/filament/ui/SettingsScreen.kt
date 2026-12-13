@@ -35,14 +35,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
@@ -132,11 +129,8 @@ fun SettingsScreen(
     onTables: () -> Unit,
     onAppearance: () -> Unit,
     onFeatures: () -> Unit = {},
-    onInventory: () -> Unit = {},
     onBackup: () -> Unit = {},
     onDrying: () -> Unit = {},
-    onPrinters: () -> Unit = {},
-    onDataQuality: () -> Unit = {},
     onUpdates: () -> Unit = {},
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
@@ -166,6 +160,8 @@ fun SettingsScreen(
         if (state.detailSwipe) add("Wischen")
         if (!readOnly && state.showShoppingList) add("Einkaufsliste")
         if (state.showWatchlist) add("Merkliste")
+        if (!readOnly && state.showInventory) add("Inventur")
+        if (!readOnly && state.showPrinters) add("Eingelegt")
         if (!readOnly && state.showStats) add("Statistik")
         if (state.groupSameSpoolsReadOnly) add("Gleiche Spulen")
         if (!readOnly && state.groupSameSpoolsWrite) add("Gleiche Spulen (schreibbar)")
@@ -174,15 +170,6 @@ fun SettingsScreen(
         append(if (state.dryingReminder) "Erinnerung an" else "Erinnerung aus")
         append(" · PLA ${state.dryingIntervals.pla} T · ")
         append("PETG ${state.dryingIntervals.petg} T")
-    }
-    val printerSummary = run {
-        val count = state.spools.count { it.printer.isNotBlank() || it.printerSlot.isNotBlank() }
-        if (count == 0) "Keine Spule einem Drucker zugeordnet" else {
-            "$count ${if (count == 1) "Spule" else "Spulen"} eingelegt"
-        }
-    }
-    val qualitySummary = remember(state.spools, state.hiddenDataIssues) {
-        dataQualitySummary(state.spools, state.hiddenDataIssues)
     }
     val updateSummary = when (val result = state.updateResult) {
         is UpdateCheckResult.UpdateAvailable -> "Version ${result.latestVersion} verfügbar"
@@ -244,17 +231,6 @@ fun SettingsScreen(
                 )
             }
 
-            if (!readOnly) {
-                item {
-                    SettingsEntry(
-                        icon = Icons.Default.Inventory2,
-                        title = "Inventur",
-                        subtitle = "Scan, wiegen, speichern – eine Spule nach der anderen",
-                        onClick = onInventory,
-                    )
-                }
-            }
-
             item {
                 SettingsEntry(
                     icon = Icons.Default.Palette,
@@ -273,17 +249,6 @@ fun SettingsScreen(
                 )
             }
 
-            if (!readOnly && state.showDataQuality) {
-                item {
-                    SettingsEntry(
-                        icon = Icons.Default.CheckCircle,
-                        title = "Daten prüfen",
-                        subtitle = qualitySummary,
-                        onClick = onDataQuality,
-                    )
-                }
-            }
-
             if (!readOnly) {
                 item {
                     SettingsEntry(
@@ -291,17 +256,6 @@ fun SettingsScreen(
                         title = "Trocknung",
                         subtitle = dryingSummary,
                         onClick = onDrying,
-                    )
-                }
-            }
-
-            if (!readOnly) {
-                item {
-                    SettingsEntry(
-                        icon = Icons.Default.Print,
-                        title = "Was ist eingelegt?",
-                        subtitle = printerSummary,
-                        onClick = onPrinters,
                     )
                 }
             }

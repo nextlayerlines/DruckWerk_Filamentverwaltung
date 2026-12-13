@@ -31,9 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.ContentCopy
@@ -41,8 +39,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FilterCenterFocus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.IosShare
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -51,8 +51,11 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FabPosition
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.FloatingActionButton
@@ -110,6 +113,9 @@ fun InventoryScreen(
     onSelectProfile: (String) -> Unit,
     onShoppingList: () -> Unit = {},
     onWatchlist: () -> Unit = {},
+    onInventory: () -> Unit = {},
+    onDataQuality: () -> Unit = {},
+    onPrinters: () -> Unit = {},
     onToggleWatchlist: (String) -> Unit = {},
     onLockedChange: (String, Boolean) -> Unit = { _, _ -> },
     onSaveWeight: (String, String, String, String, String, String) -> Unit =
@@ -133,6 +139,7 @@ fun InventoryScreen(
     var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
     var cardColumns by rememberSaveable { mutableStateOf(0) }
     var showTablePicker by rememberSaveable { mutableStateOf(false) }
+    var showMenu by rememberSaveable { mutableStateOf(false) }
     var weighId by rememberSaveable { mutableStateOf<String?>(null) }
     var showStats by rememberSaveable { mutableStateOf(false) }
     var sameGroup by remember { mutableStateOf<List<Spool>?>(null) }
@@ -140,7 +147,6 @@ fun InventoryScreen(
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBulkLocation by remember { mutableStateOf(false) }
     var showBulkDelete by remember { mutableStateOf(false) }
-    var showListChooser by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val knownLocations = remember(state.spools) { knownValues(state.spools) { it.location } }
     val knownShelves = remember(state.spools) { knownValues(state.spools) { it.shelf } }
@@ -220,9 +226,6 @@ fun InventoryScreen(
     val openShopping = remember(shopping, state.shoppingDone) {
         shopping.filterNot { it.shoppingEntryKey() in state.shoppingDone }
     }
-    val watchlistCount = remember(state.spools, watchlist) {
-        state.spools.count { spool -> watchlist.any { it.equals(spool.id, ignoreCase = true) } }
-    }
     val stats = remember(state.spools, lowThreshold) {
         inventoryStats(state.spools, lowThreshold)
     }
@@ -264,7 +267,7 @@ fun InventoryScreen(
                     containerColor = Color.Transparent,
                 ),
                 title = {
-                    // Auf sehr schmalen Displays bleibt neben den vier Aktionen
+                    // Auf sehr schmalen Displays bleibt neben den drei Aktionen
                     // wenig Platz; dort reicht der kurze Titel.
                     BoxWithConstraints {
                         val compact = maxWidth < 170.dp
@@ -342,33 +345,36 @@ fun InventoryScreen(
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
-                    if (showShoppingList || showWatchlist) {
-                        IconButton(
-                            onClick = {
-                                when {
-                                    showShoppingList && showWatchlist ->
-                                        showListChooser = true
-                                    showWatchlist -> onWatchlist()
-                                    else -> onShoppingList()
-                                }
-                            },
-                        ) {
-                            Icon(
-                                imageVector = when {
-                                    showShoppingList && showWatchlist -> Icons.Default.Bookmarks
-                                    showWatchlist -> Icons.Default.Bookmark
-                                    else -> Icons.Default.ShoppingCart
-                                },
-                                contentDescription = when {
-                                    showShoppingList && showWatchlist -> "Listen öffnen"
-                                    showWatchlist -> "Merkliste"
-                                    else -> "Einkaufsliste"
-                                },
+                    val menuEntriesAvailable = showShoppingList || showWatchlist ||
+                        (
+                            !readOnly && (
+                                state.showInventory || state.showDataQuality ||
+                                    state.showPrinters
+                                )
                             )
+                    if (menuEntriesAvailable) {
+                        InventoryHeaderMenu(
+                            expanded = showMenu,
+                            onOpen = { showMenu = true },
+                            onDismiss = { showMenu = false },
+                            showShoppingList = showShoppingList,
+                            showWatchlist = showWatchlist,
+                            showInventory = !readOnly && state.showInventory,
+                            showDataQuality = !readOnly && state.showDataQuality,
+                            showPrinters = !readOnly && state.showPrinters,
+                            onShoppingList = onShoppingList,
+                            onWatchlist = onWatchlist,
+                            onInventory = onInventory,
+                            onDataQuality = onDataQuality,
+                            onPrinters = onPrinters,
+                            onSettings = onSettings,
+                        )
+                    } else {
+                        // Nur der Einstieg zu den Einstellungen übrig: zurück zum
+                        // Zahnrad, das direkt öffnet.
+                        IconButton(onClick = onSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                         }
-                    }
-                    IconButton(onClick = onSettings) {
-                        Icon(Icons.Default.Settings, contentDescription = "Einstellungen")
                     }
                 },
             )
@@ -882,59 +888,6 @@ fun InventoryScreen(
         )
     }
 
-    if (showListChooser) {
-        Dialog(
-            onDismissRequest = { showListChooser = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) {
-            GlassDialogSurface {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Text(
-                        text = "Listen",
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Welche Liste möchtest du öffnen?",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    ListChoiceRow(
-                        icon = Icons.Default.ShoppingCart,
-                        title = "Einkaufsliste",
-                        subtitle = "${openShopping.size} offen",
-                        onClick = {
-                            showListChooser = false
-                            onShoppingList()
-                        },
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    ListChoiceRow(
-                        icon = Icons.Default.Bookmark,
-                        title = "Merkliste",
-                        subtitle = "$watchlistCount " +
-                            (if (watchlistCount == 1) "Spule" else "Spulen") +
-                            " für Projekte",
-                        onClick = {
-                            showListChooser = false
-                            onWatchlist()
-                        },
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    OutlinedButton(
-                        onClick = { showListChooser = false },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Abbrechen")
-                    }
-                }
-            }
-        }
-    }
-
     sameGroup?.let { group ->
         SameSpoolsDialog(
             spools = group,
@@ -1069,49 +1022,6 @@ fun ColorSwatch(
                 },
             ),
     )
-}
-
-@Composable
-private fun ListChoiceRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    GlassCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = title, onClick = onClick),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -1343,6 +1253,112 @@ private fun EmptyState(
                 TextButton(onClick = onAdd) { Text("Manuell anlegen") }
             }
             TextButton(onClick = onRefresh) { Text("Neu laden") }
+        }
+    }
+}
+
+/** Drei-Punkte-Menü der Bestands-Kopfzeile im Glas-Stil. */
+@Composable
+private fun InventoryHeaderMenu(
+    expanded: Boolean,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit,
+    showShoppingList: Boolean,
+    showWatchlist: Boolean,
+    showInventory: Boolean,
+    showDataQuality: Boolean,
+    showPrinters: Boolean,
+    onShoppingList: () -> Unit,
+    onWatchlist: () -> Unit,
+    onInventory: () -> Unit,
+    onDataQuality: () -> Unit,
+    onPrinters: () -> Unit,
+    onSettings: () -> Unit,
+) {
+    Box {
+        IconButton(onClick = onOpen) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Menü")
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            shape = RoundedCornerShape(22.dp),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, glassBorderBrush()),
+        ) {
+            if (showShoppingList) {
+                DropdownMenuItem(
+                    text = { Text("Einkaufsliste") },
+                    leadingIcon = {
+                        Icon(Icons.Default.ShoppingCart, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onShoppingList()
+                    },
+                )
+            }
+            if (showWatchlist) {
+                DropdownMenuItem(
+                    text = { Text("Merkzettel") },
+                    leadingIcon = {
+                        Icon(Icons.Default.Bookmark, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onWatchlist()
+                    },
+                )
+            }
+            if (showInventory) {
+                DropdownMenuItem(
+                    text = { Text("Inventur") },
+                    leadingIcon = {
+                        Icon(Icons.Default.Inventory2, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onInventory()
+                    },
+                )
+            }
+            if (showDataQuality) {
+                DropdownMenuItem(
+                    text = { Text("Daten prüfen") },
+                    leadingIcon = {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onDataQuality()
+                    },
+                )
+            }
+            if (showPrinters) {
+                DropdownMenuItem(
+                    text = { Text("Was ist eingelegt?") },
+                    leadingIcon = {
+                        Icon(Icons.Default.Print, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onPrinters()
+                    },
+                )
+            }
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text("Einstellungen") },
+                leadingIcon = {
+                    Icon(Icons.Default.Settings, contentDescription = null)
+                },
+                onClick = {
+                    onDismiss()
+                    onSettings()
+                },
+            )
         }
     }
 }

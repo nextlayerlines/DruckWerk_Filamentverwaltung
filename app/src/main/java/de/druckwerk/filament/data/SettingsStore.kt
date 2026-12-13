@@ -150,6 +150,20 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_WATCHLIST, value).apply()
         }
 
+    /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
+    var showInventory: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_INVENTORY, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_INVENTORY, value).apply()
+        }
+
+    /** Einstieg „Was ist eingelegt?“ im Drei-Punkte-Menü anbieten. */
+    var showPrinters: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_PRINTERS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_PRINTERS, value).apply()
+        }
+
     /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
     var groupSameSpoolsWrite: Boolean
         get() = prefs.getBoolean(KEY_GROUP_SAME_SPOOLS_WRITE, true)
@@ -171,7 +185,7 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_MULTI_SELECT, value).apply()
         }
 
-    /** Einstieg „Daten prüfen“ in den Einstellungen anbieten. */
+    /** Einstieg „Daten prüfen“ im Drei-Punkte-Menü anbieten. */
     var showDataQuality: Boolean
         get() = prefs.getBoolean(KEY_SHOW_DATA_QUALITY, true)
         set(value) {
@@ -302,6 +316,8 @@ class SettingsStore(context: Context) {
             detailSwipe = detailSwipe,
             showShoppingList = showShoppingList,
             showWatchlist = showWatchlist,
+            showInventory = showInventory,
+            showPrinters = showPrinters,
             groupSameSpoolsWrite = groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = groupSameSpoolsReadOnly,
             showMultiSelect = showMultiSelect,
@@ -339,6 +355,8 @@ class SettingsStore(context: Context) {
         detailSwipe = backup.detailSwipe
         showShoppingList = backup.showShoppingList
         showWatchlist = backup.showWatchlist
+        showInventory = backup.showInventory
+        showPrinters = backup.showPrinters
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
         groupSameSpoolsReadOnly = backup.groupSameSpoolsReadOnly
         showMultiSelect = backup.showMultiSelect
@@ -461,6 +479,8 @@ class SettingsStore(context: Context) {
         const val KEY_DETAIL_SWIPE = "detail_swipe"
         const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
         const val KEY_SHOW_WATCHLIST = "show_watchlist"
+        const val KEY_SHOW_INVENTORY = "show_inventory"
+        const val KEY_SHOW_PRINTERS = "show_printers"
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"
         const val KEY_GROUP_SAME_SPOOLS_READ_ONLY = "group_same_spools_read_only"
         const val KEY_SHOW_MULTI_SELECT = "show_multi_select"

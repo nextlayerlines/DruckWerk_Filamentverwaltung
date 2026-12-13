@@ -56,6 +56,10 @@ data class UiState(
     val showShoppingList: Boolean = true,
     /** Merkliste (Lesezeichen in Details und im Wiege-Dialog) anzeigen. */
     val showWatchlist: Boolean = true,
+    /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
+    val showInventory: Boolean = true,
+    /** Einstieg „Was ist eingelegt?“ im Drei-Punkte-Menü anbieten. */
+    val showPrinters: Boolean = true,
     /** Gleiche Spulen in schreibbaren Tabellen zusammenfassen. */
     val groupSameSpoolsWrite: Boolean = true,
     /** Gleiche Spulen in Nur-Lese-Tabellen zusammenfassen. */
@@ -167,6 +171,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             detailSwipe = settings.detailSwipe,
             showShoppingList = settings.showShoppingList,
             showWatchlist = settings.showWatchlist,
+            showInventory = settings.showInventory,
+            showPrinters = settings.showPrinters,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
             groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
             showMultiSelect = settings.showMultiSelect,
@@ -204,6 +210,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showStats = settings.showStats,
         detailSwipe = settings.detailSwipe,
         showShoppingList = settings.showShoppingList,
+        showInventory = settings.showInventory,
+        showPrinters = settings.showPrinters,
         groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
         groupSameSpoolsReadOnly = settings.groupSameSpoolsReadOnly,
         showMultiSelect = settings.showMultiSelect,
@@ -256,6 +264,18 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowWatchlist(show: Boolean) {
         settings.showWatchlist = show
         _state.update { it.copy(showWatchlist = show) }
+    }
+
+    /** Einstieg „Inventur“ ein- oder ausblenden. */
+    fun setShowInventory(show: Boolean) {
+        settings.showInventory = show
+        _state.update { it.copy(showInventory = show) }
+    }
+
+    /** Einstieg „Was ist eingelegt?“ ein- oder ausblenden. */
+    fun setShowPrinters(show: Boolean) {
+        settings.showPrinters = show
+        _state.update { it.copy(showPrinters = show) }
     }
 
     /** Spule zur Merkliste hinzufügen oder daraus entfernen. */

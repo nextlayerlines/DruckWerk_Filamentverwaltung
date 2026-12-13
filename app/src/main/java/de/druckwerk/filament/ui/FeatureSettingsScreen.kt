@@ -45,6 +45,8 @@ fun FeatureSettingsScreen(
     detailSwipe: Boolean,
     showShoppingList: Boolean,
     showWatchlist: Boolean,
+    showInventory: Boolean,
+    showPrinters: Boolean,
     showStats: Boolean,
     groupSameSpoolsWrite: Boolean,
     groupSameSpoolsReadOnly: Boolean,
@@ -58,6 +60,8 @@ fun FeatureSettingsScreen(
     onDetailSwipeChange: (Boolean) -> Unit,
     onShowShoppingListChange: (Boolean) -> Unit,
     onShowWatchlistChange: (Boolean) -> Unit,
+    onShowInventoryChange: (Boolean) -> Unit,
+    onShowPrintersChange: (Boolean) -> Unit,
     onShowStatsChange: (Boolean) -> Unit,
     onGroupSameSpoolsWriteChange: (Boolean) -> Unit,
     onGroupSameSpoolsReadOnlyChange: (Boolean) -> Unit,
@@ -107,8 +111,9 @@ fun FeatureSettingsScreen(
                 item {
                     FeatureToggleCard(
                         title = "Einkaufsliste",
-                        description = "Warenkorb-Symbol, Einkaufsliste und „Einkaufsliste " +
-                            "teilen“ anzeigen. Ausgeblendet bleibt der gesamte Bestand " +
+                        description = "Eintrag „Einkaufsliste“ im Drei-Punkte-Menü " +
+                            "sowie die Einkaufsliste und „Einkaufsliste teilen“ " +
+                            "anzeigen. Ausgeblendet bleibt der gesamte Bestand " +
                             "unverändert.",
                         checked = showShoppingList,
                         onCheckedChange = onShowShoppingListChange,
@@ -119,12 +124,25 @@ fun FeatureSettingsScreen(
             item {
                 FeatureToggleCard(
                     title = "Merkliste",
-                    description = "Lesezeichen in den Spulendetails und im Dialog " +
+                    description = "Eintrag „Merkzettel“ im Drei-Punkte-Menü sowie " +
+                        "Lesezeichen in den Spulendetails und im Dialog " +
                         "„Schnelländerung“ anzeigen. Die Merkliste hilft beim " +
                         "Vorbereiten von Projekten und bleibt lokal auf dem Gerät.",
                     checked = showWatchlist,
                     onCheckedChange = onShowWatchlistChange,
                 )
+            }
+
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Inventur",
+                        description = "Eintrag „Inventur“ im Drei-Punkte-Menü anzeigen. " +
+                            "Dahinter liegt das geführte Erfassen einer Spule nach der anderen.",
+                        checked = showInventory,
+                        onCheckedChange = onShowInventoryChange,
+                    )
+                }
             }
 
             if (!readOnly) {
@@ -183,10 +201,23 @@ fun FeatureSettingsScreen(
                 item {
                     FeatureToggleCard(
                         title = "Daten prüfen",
-                        description = "Einstieg unter Einstellungen anzeigen, der fehlende " +
-                            "oder unplausible Angaben der aktiven Tabelle auflistet.",
+                        description = "Eintrag „Daten prüfen“ im Drei-Punkte-Menü anzeigen, " +
+                            "der fehlende oder unplausible Angaben der aktiven Tabelle auflistet.",
                         checked = showDataQuality,
                         onCheckedChange = onShowDataQualityChange,
+                    )
+                }
+            }
+
+            if (!readOnly) {
+                item {
+                    FeatureToggleCard(
+                        title = "Was ist eingelegt?",
+                        description = "Eintrag „Was ist eingelegt?“ im Drei-Punkte-Menü " +
+                            "anzeigen. Die Übersicht gruppiert eingelegte Spulen nach Drucker " +
+                            "und Slot.",
+                        checked = showPrinters,
+                        onCheckedChange = onShowPrintersChange,
                     )
                 }
             }
