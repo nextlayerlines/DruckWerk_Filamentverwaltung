@@ -56,6 +56,8 @@ data class UiState(
     val showShoppingList: Boolean = true,
     /** Merkliste (Lesezeichen in Details und im Wiege-Dialog) anzeigen. */
     val showWatchlist: Boolean = true,
+    /** Einstieg „Globale Suche“ im Drei-Punkte-Menü anbieten. */
+    val showGlobalSearch: Boolean = true,
     /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
     val showInventory: Boolean = true,
     /** Einstieg „Was ist eingelegt?“ im Drei-Punkte-Menü anbieten. */
@@ -171,6 +173,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             detailSwipe = settings.detailSwipe,
             showShoppingList = settings.showShoppingList,
             showWatchlist = settings.showWatchlist,
+            showGlobalSearch = settings.showGlobalSearch,
             showInventory = settings.showInventory,
             showPrinters = settings.showPrinters,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
@@ -210,6 +213,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showStats = settings.showStats,
         detailSwipe = settings.detailSwipe,
         showShoppingList = settings.showShoppingList,
+        showWatchlist = settings.showWatchlist,
+        showGlobalSearch = settings.showGlobalSearch,
         showInventory = settings.showInventory,
         showPrinters = settings.showPrinters,
         groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
@@ -264,6 +269,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun setShowWatchlist(show: Boolean) {
         settings.showWatchlist = show
         _state.update { it.copy(showWatchlist = show) }
+    }
+
+    /** Einstieg „Globale Suche“ ein- oder ausblenden. */
+    fun setShowGlobalSearch(show: Boolean) {
+        settings.showGlobalSearch = show
+        _state.update { it.copy(showGlobalSearch = show) }
     }
 
     /** Einstieg „Inventur“ ein- oder ausblenden. */

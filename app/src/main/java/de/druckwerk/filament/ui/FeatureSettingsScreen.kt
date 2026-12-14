@@ -38,13 +38,14 @@ import de.druckwerk.filament.data.ScanVibration
 
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
- * Merkliste, Statistik und das Zusammenfassen gleicher Spulen).
+ * Merkliste, Globale Suche, Statistik und das Zusammenfassen gleicher Spulen).
  */@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeatureSettingsScreen(
     detailSwipe: Boolean,
     showShoppingList: Boolean,
     showWatchlist: Boolean,
+    showGlobalSearch: Boolean,
     showInventory: Boolean,
     showPrinters: Boolean,
     showStats: Boolean,
@@ -60,6 +61,7 @@ fun FeatureSettingsScreen(
     onDetailSwipeChange: (Boolean) -> Unit,
     onShowShoppingListChange: (Boolean) -> Unit,
     onShowWatchlistChange: (Boolean) -> Unit,
+    onShowGlobalSearchChange: (Boolean) -> Unit,
     onShowInventoryChange: (Boolean) -> Unit,
     onShowPrintersChange: (Boolean) -> Unit,
     onShowStatsChange: (Boolean) -> Unit,
@@ -130,6 +132,17 @@ fun FeatureSettingsScreen(
                         "Vorbereiten von Projekten und bleibt lokal auf dem Gerät.",
                     checked = showWatchlist,
                     onCheckedChange = onShowWatchlistChange,
+                )
+            }
+
+            item {
+                FeatureToggleCard(
+                    title = "Globale Suche",
+                    description = "Eintrag „Globale Suche“ im Drei-Punkte-Menü anzeigen. " +
+                        "Damit lässt sich der Bestand einer oder mehrerer Tabellen " +
+                        "gleichzeitig nach Material, Farbe, ID, Hersteller und mehr durchsuchen.",
+                    checked = showGlobalSearch,
+                    onCheckedChange = onShowGlobalSearchChange,
                 )
             }
 

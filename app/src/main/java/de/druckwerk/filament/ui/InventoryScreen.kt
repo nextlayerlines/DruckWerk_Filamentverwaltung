@@ -113,6 +113,7 @@ fun InventoryScreen(
     onSelectProfile: (String) -> Unit,
     onShoppingList: () -> Unit = {},
     onWatchlist: () -> Unit = {},
+    onGlobalSearch: () -> Unit = {},
     onInventory: () -> Unit = {},
     onDataQuality: () -> Unit = {},
     onPrinters: () -> Unit = {},
@@ -129,6 +130,7 @@ fun InventoryScreen(
     showMultiSelect: Boolean = true,
     showShoppingList: Boolean = true,
     showWatchlist: Boolean = true,
+    showGlobalSearch: Boolean = true,
     watchlist: List<String> = emptyList(),
     groupSameSpools: Boolean = true,
 ) {
@@ -346,6 +348,7 @@ fun InventoryScreen(
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
                     val menuEntriesAvailable = showShoppingList || showWatchlist ||
+                        showGlobalSearch ||
                         (
                             !readOnly && (
                                 state.showInventory || state.showDataQuality ||
@@ -359,11 +362,13 @@ fun InventoryScreen(
                             onDismiss = { showMenu = false },
                             showShoppingList = showShoppingList,
                             showWatchlist = showWatchlist,
+                            showGlobalSearch = showGlobalSearch,
                             showInventory = !readOnly && state.showInventory,
                             showDataQuality = !readOnly && state.showDataQuality,
                             showPrinters = !readOnly && state.showPrinters,
                             onShoppingList = onShoppingList,
                             onWatchlist = onWatchlist,
+                            onGlobalSearch = onGlobalSearch,
                             onInventory = onInventory,
                             onDataQuality = onDataQuality,
                             onPrinters = onPrinters,
@@ -1265,11 +1270,13 @@ private fun InventoryHeaderMenu(
     onDismiss: () -> Unit,
     showShoppingList: Boolean,
     showWatchlist: Boolean,
+    showGlobalSearch: Boolean,
     showInventory: Boolean,
     showDataQuality: Boolean,
     showPrinters: Boolean,
     onShoppingList: () -> Unit,
     onWatchlist: () -> Unit,
+    onGlobalSearch: () -> Unit,
     onInventory: () -> Unit,
     onDataQuality: () -> Unit,
     onPrinters: () -> Unit,
@@ -1309,6 +1316,18 @@ private fun InventoryHeaderMenu(
                     onClick = {
                         onDismiss()
                         onWatchlist()
+                    },
+                )
+            }
+            if (showGlobalSearch) {
+                DropdownMenuItem(
+                    text = { Text("Globale Suche") },
+                    leadingIcon = {
+                        Icon(Icons.Default.Search, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onGlobalSearch()
                     },
                 )
             }

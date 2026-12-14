@@ -20,6 +20,7 @@ data class AppBackup(
     val detailSwipe: Boolean = true,
     val showShoppingList: Boolean = true,
     val showWatchlist: Boolean = true,
+    val showGlobalSearch: Boolean = true,
     val showInventory: Boolean = true,
     val showPrinters: Boolean = true,
     val groupSameSpoolsWrite: Boolean = true,

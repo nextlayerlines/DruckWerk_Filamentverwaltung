@@ -150,6 +150,13 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_WATCHLIST, value).apply()
         }
 
+    /** Einstieg „Globale Suche“ im Drei-Punkte-Menü anbieten. */
+    var showGlobalSearch: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_GLOBAL_SEARCH, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_GLOBAL_SEARCH, value).apply()
+        }
+
     /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
     var showInventory: Boolean
         get() = prefs.getBoolean(KEY_SHOW_INVENTORY, true)
@@ -316,6 +323,7 @@ class SettingsStore(context: Context) {
             detailSwipe = detailSwipe,
             showShoppingList = showShoppingList,
             showWatchlist = showWatchlist,
+            showGlobalSearch = showGlobalSearch,
             showInventory = showInventory,
             showPrinters = showPrinters,
             groupSameSpoolsWrite = groupSameSpoolsWrite,
@@ -355,6 +363,7 @@ class SettingsStore(context: Context) {
         detailSwipe = backup.detailSwipe
         showShoppingList = backup.showShoppingList
         showWatchlist = backup.showWatchlist
+        showGlobalSearch = backup.showGlobalSearch
         showInventory = backup.showInventory
         showPrinters = backup.showPrinters
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
@@ -479,6 +488,7 @@ class SettingsStore(context: Context) {
         const val KEY_DETAIL_SWIPE = "detail_swipe"
         const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
         const val KEY_SHOW_WATCHLIST = "show_watchlist"
+        const val KEY_SHOW_GLOBAL_SEARCH = "show_global_search"
         const val KEY_SHOW_INVENTORY = "show_inventory"
         const val KEY_SHOW_PRINTERS = "show_printers"
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"

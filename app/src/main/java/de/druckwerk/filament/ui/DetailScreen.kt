@@ -50,6 +50,7 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -60,6 +61,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -116,6 +118,9 @@ fun DetailScreen(
     onSaveLocation: (location: String, shelf: String, compartment: String) -> Unit = { _, _, _ -> },
     onSaveNote: (String) -> Unit = {},
     onSavePrinter: (printer: String, slot: String) -> Unit = { _, _ -> },
+    onSaveTemperatures: (Map<String, String>) -> Unit = {},
+    onSaveSpeeds: (Map<String, String>) -> Unit = {},
+    onSaveArticle: (Map<String, String>) -> Unit = {},
     onSaveDrying: (date: String) -> Unit = {},
     onSaveLocked: (Boolean) -> Unit = {},
     inWatchlist: Boolean = false,
@@ -147,6 +152,9 @@ fun DetailScreen(
     var showSameDialog by remember { mutableStateOf(false) }
     var showNfcDialog by remember { mutableStateOf(false) }
     var showDryingDialog by remember { mutableStateOf(false) }
+    var showTemperatureDialog by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+    var showArticleDialog by remember { mutableStateOf(false) }
     val knownLocations = remember(spools) { knownValues(spools) { it.location } }
     val knownShelves = remember(spools) { knownValues(spools) { it.shelf } }
     val knownCompartments = remember(spools) { knownValues(spools) { it.compartment } }
@@ -240,6 +248,9 @@ fun DetailScreen(
                 onLocationClick = { showLocationDialog = true },
                 onNoteClick = { showNoteDialog = true },
                 onPrinterClick = { showPrinterDialog = true },
+                onTemperatureClick = { showTemperatureDialog = true },
+                onSpeedClick = { showSpeedDialog = true },
+                onArticleClick = { showArticleDialog = true },
                 onDryingClick = { showDryingDialog = true },
                 onLockedChange = onSaveLocked,
                 inWatchlist = inWatchlist,
@@ -392,6 +403,39 @@ fun DetailScreen(
         )
     }
 
+    if (spool != null && showTemperatureDialog) {
+        TemperatureEditDialog(
+            spool = spool,
+            onDismiss = { showTemperatureDialog = false },
+            onSave = { fields ->
+                showTemperatureDialog = false
+                onSaveTemperatures(fields)
+            },
+        )
+    }
+
+    if (spool != null && showSpeedDialog) {
+        SpeedEditDialog(
+            spool = spool,
+            onDismiss = { showSpeedDialog = false },
+            onSave = { fields ->
+                showSpeedDialog = false
+                onSaveSpeeds(fields)
+            },
+        )
+    }
+
+    if (spool != null && showArticleDialog) {
+        ArticleEditDialog(
+            spool = spool,
+            onDismiss = { showArticleDialog = false },
+            onSave = { fields ->
+                showArticleDialog = false
+                onSaveArticle(fields)
+            },
+        )
+    }
+
     if (spool != null && showSameDialog) {
         SameSpoolsDialog(
             spools = identicalSpools,
@@ -465,7 +509,7 @@ fun DetailScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailContent(
     spool: Spool,
@@ -479,6 +523,9 @@ private fun DetailContent(
     onLocationClick: () -> Unit,
     onNoteClick: () -> Unit,
     onPrinterClick: () -> Unit = {},
+    onTemperatureClick: () -> Unit = {},
+    onSpeedClick: () -> Unit = {},
+    onArticleClick: () -> Unit = {},
     onDryingClick: () -> Unit = {},
     onLockedChange: (Boolean) -> Unit = {},
     inWatchlist: Boolean = false,
@@ -537,142 +584,161 @@ private fun DetailContent(
                 contentPadding = PaddingValues(0.dp),
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Row(verticalAlignment = Alignment.Top) {
-                        SpoolColorTile(
-                            hex = spool.colorHex,
-                            size = 92.dp,
-                            onClick = { showColorView = true },
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            SpoolColorTile(
+                                hex = spool.colorHex,
+                                size = 92.dp,
+                                onClick = { showColorView = true },
+                            )
+                            Spacer(Modifier.width(16.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = spool.material.ifBlank { spool.displayName },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    // Merkliste, Sperre und gleiche Spulen sitzen
+                                    // auf derselben Höhe wie die Materialbezeichnung.
+                                    CompositionLocalProvider(
+                                        LocalMinimumInteractiveComponentSize provides Dp.Unspecified,
+                                    ) {
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            if (showWatchlist) {
+                                                IconButton(
+                                                    onClick = {
+                                                        val adding = !inWatchlist
+                                                        onToggleWatchlist()
+                                                        if (adding && spool.locked) {
+                                                            lockedNotice = true
+                                                        }
+                                                    },
+                                                    modifier = Modifier.size(34.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (inWatchlist) {
+                                                            Icons.Default.Bookmark
+                                                        } else {
+                                                            Icons.Default.BookmarkBorder
+                                                        },
+                                                        contentDescription = if (inWatchlist) {
+                                                            "Von der Merkliste entfernen"
+                                                        } else {
+                                                            "Zur Merkliste hinzufügen"
+                                                        },
+                                                        tint = if (inWatchlist) {
+                                                            MaterialTheme.colorScheme.primary
+                                                        } else {
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant
+                                                        },
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                }
+                                            }
+                                            if (readOnly) {
+                                                if (spool.locked) {
+                                                    Icon(
+                                                        Icons.Default.Lock,
+                                                        contentDescription = "Gesperrt",
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            } else {
+                                                IconButton(
+                                                    onClick = {
+                                                        onLockedChange(!spool.locked)
+                                                    },
+                                                    modifier = Modifier.size(34.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (spool.locked) {
+                                                            Icons.Default.Lock
+                                                        } else {
+                                                            Icons.Default.LockOpen
+                                                        },
+                                                        contentDescription = if (spool.locked) {
+                                                            "Sperre aufheben"
+                                                        } else {
+                                                            "Spule sperren"
+                                                        },
+                                                        tint = if (spool.locked) {
+                                                            MaterialTheme.colorScheme.error
+                                                        } else {
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant
+                                                        },
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                }
+                                            }
+                                            if (sameSpools.isNotEmpty()) {
+                                                IconButton(
+                                                    onClick = onShowSame,
+                                                    modifier = Modifier.size(34.dp),
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.Layers,
+                                                        contentDescription = "Gleiche Spulen " +
+                                                            "anzeigen (${sameSpools.size})",
+                                                        tint = MaterialTheme.colorScheme
+                                                            .onSurfaceVariant,
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (spool.color.isNotBlank()) {
+                                    Text(
+                                        text = spool.color,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(end = 104.dp),
+                                    )
+                                }
+                                if (spool.manufacturer.isNotBlank()) {
+                                    Text(
+                                        text = spool.manufacturer,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(end = 104.dp),
+                                    )
+                                }
+                                Text(
+                                    text = spool.id,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(end = 104.dp),
+                                )
+                            }
+                        }
+                        Text(
+                            text = formatGrams(spool.remaining),
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            modifier = Modifier.align(Alignment.BottomEnd),
                         )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = spool.material.ifBlank { spool.displayName },
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (spool.color.isNotBlank()) {
-                                Text(
-                                    text = spool.color,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (spool.manufacturer.isNotBlank()) {
-                                Text(
-                                    text = spool.manufacturer,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = spool.id,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Column(
-                            modifier = Modifier.height(92.dp),
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (showWatchlist) {
-                                    IconButton(
-                                        onClick = {
-                                            val adding = !inWatchlist
-                                            onToggleWatchlist()
-                                            if (adding && spool.locked) lockedNotice = true
-                                        },
-                                        modifier = Modifier.size(34.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (inWatchlist) {
-                                                Icons.Default.Bookmark
-                                            } else {
-                                                Icons.Default.BookmarkBorder
-                                            },
-                                            contentDescription = if (inWatchlist) {
-                                                "Von der Merkliste entfernen"
-                                            } else {
-                                                "Zur Merkliste hinzufügen"
-                                            },
-                                            tint = if (inWatchlist) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                                if (readOnly) {
-                                    if (spool.locked) {
-                                        Icon(
-                                            Icons.Default.Lock,
-                                            contentDescription = "Gesperrt",
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                } else {
-                                    IconButton(
-                                        onClick = { onLockedChange(!spool.locked) },
-                                        modifier = Modifier.size(34.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (spool.locked) {
-                                                Icons.Default.Lock
-                                            } else {
-                                                Icons.Default.LockOpen
-                                            },
-                                            contentDescription = if (spool.locked) {
-                                                "Sperre aufheben"
-                                            } else {
-                                                "Spule sperren"
-                                            },
-                                            tint = if (spool.locked) {
-                                                MaterialTheme.colorScheme.error
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
-                                            },
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                                if (sameSpools.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = onShowSame,
-                                        modifier = Modifier.size(34.dp),
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Layers,
-                                            contentDescription = "Gleiche Spulen anzeigen " +
-                                                "(${sameSpools.size})",
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            Text(
-                                text = formatGrams(spool.remaining),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                            )
-                        }
                     }
                 }
             }
@@ -695,6 +761,22 @@ private fun DetailContent(
             DetailInfoCard(
                 title = "Drucktemperaturen",
                 readOnly = readOnly,
+                action = {
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onTemperatureClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Drucktemperaturen bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
                 rows = listOf(
                     (if (hasFast) "Düse (HS)" else "Düse") to formatNozzleTemperature(
                         spool.nozzleMin,
@@ -714,6 +796,22 @@ private fun DetailContent(
             DetailInfoCard(
                 title = "Druckgeschwindigkeiten",
                 readOnly = readOnly,
+                action = {
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onSpeedClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Druckgeschwindigkeiten bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
                 rows = listOf(
                     "Erste Schicht" to formatSpeed(spool.firstLayerSpeed),
                     (if (hasFastSpeed) "Normal (HS)" else "Normal") to formatPrintSpeed(
@@ -873,6 +971,22 @@ private fun DetailContent(
             DetailInfoCard(
                 title = "Artikel",
                 readOnly = readOnly,
+                action = {
+                    if (!readOnly) {
+                        OutlinedIconButton(
+                            onClick = onArticleClick,
+                            modifier = Modifier.size(34.dp),
+                            colors = actionColors,
+                            border = actionBorder,
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Artikel bearbeiten",
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
                 rows = buildList {
                     add("Material" to spool.material.ifBlank { "–" })
                     add("Hersteller" to spool.manufacturer.ifBlank { "–" })

@@ -249,8 +249,10 @@ fun App(
                     onSelectProfile = vm::selectProfile,
                     onShoppingList = { navController.navigate("shopping") },
                     showWatchlist = state.showWatchlist,
+                    showGlobalSearch = state.showGlobalSearch,
                     watchlist = state.watchlist,
                     onWatchlist = { navController.navigate("watchlist") },
+                    onGlobalSearch = { navController.navigate("search") },
                     onInventory = { navController.navigate("settings/inventory") },
                     onDataQuality = { navController.navigate("settings/data-quality") },
                     onPrinters = { navController.navigate("settings/printers") },
@@ -318,6 +320,25 @@ fun App(
                         onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
                         onToggleWatchlist = vm::toggleWatchlist,
                         onClear = vm::clearWatchlist,
+                    )
+                }
+            }
+
+            composable("search") {
+                if (!state.showGlobalSearch) {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                } else {
+                    GlobalSearchScreen(
+                        profiles = state.profiles,
+                        activeProfileId = state.activeProfileId,
+                        onBack = { navController.popBackStack() },
+                        loadSpools = { profileId -> vm.loadSpools(profileId) },
+                        onOpen = { profileId, spoolId ->
+                            if (profileId != state.activeProfileId) {
+                                vm.selectProfile(profileId)
+                            }
+                            navController.navigate("detail/${Uri.encode(spoolId)}")
+                        },
                     )
                 }
             }
@@ -435,6 +456,9 @@ fun App(
                             mapOf("printer" to printer, "printerSlot" to slot),
                         )
                     },
+                    onSaveTemperatures = { fields -> vm.updateSpool(id, fields) },
+                    onSaveSpeeds = { fields -> vm.updateSpool(id, fields) },
+                    onSaveArticle = { fields -> vm.updateSpool(id, fields) },
                     onSaveDrying = { date ->
                         vm.updateSpool(id, mapOf("lastDried" to date))
                     },
@@ -640,6 +664,7 @@ fun App(
                     detailSwipe = state.detailSwipe,
                     showShoppingList = state.showShoppingList,
                     showWatchlist = state.showWatchlist,
+                    showGlobalSearch = state.showGlobalSearch,
                     showInventory = state.showInventory,
                     showPrinters = state.showPrinters,
                     showStats = state.showStats,
@@ -655,6 +680,7 @@ fun App(
                     onDetailSwipeChange = vm::setDetailSwipe,
                     onShowShoppingListChange = vm::setShowShoppingList,
                     onShowWatchlistChange = vm::setShowWatchlist,
+                    onShowGlobalSearchChange = vm::setShowGlobalSearch,
                     onShowInventoryChange = vm::setShowInventory,
                     onShowPrintersChange = vm::setShowPrinters,
                     onShowStatsChange = vm::setShowStats,

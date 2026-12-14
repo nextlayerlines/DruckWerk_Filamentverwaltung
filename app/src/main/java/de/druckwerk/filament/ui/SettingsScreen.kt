@@ -160,6 +160,7 @@ fun SettingsScreen(
         if (state.detailSwipe) add("Wischen")
         if (!readOnly && state.showShoppingList) add("Einkaufsliste")
         if (state.showWatchlist) add("Merkliste")
+        if (state.showGlobalSearch) add("Globale Suche")
         if (!readOnly && state.showInventory) add("Inventur")
         if (!readOnly && state.showPrinters) add("Eingelegt")
         if (!readOnly && state.showStats) add("Statistik")
