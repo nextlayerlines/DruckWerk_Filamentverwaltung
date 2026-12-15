@@ -105,4 +105,27 @@ class InventoryStatsTest {
         assertTrue(blank.matchesMaterialFilter(NO_MATERIAL_LABEL))
         assertFalse(blank.matchesMaterialFilter("PLA"))
     }
+
+    @Test
+    fun `Mehrfachauswahl trifft jedes gewaehlte Material`() {
+        val pla = Spool(id = "ID0010", material = "PLA")
+        val petg = Spool(id = "ID0012", material = "PETG")
+        val abs = Spool(id = "ID0013", material = "ABS+")
+        val filters = listOf("PLA", "petg")
+        assertTrue(pla.matchesMaterialFilters(filters))
+        assertTrue(petg.matchesMaterialFilters(filters))
+        assertFalse(abs.matchesMaterialFilters(filters))
+    }
+
+    @Test
+    fun `Leere Mehrfachauswahl zeigt alle Spulen`() {
+        val abs = Spool(id = "ID0013", material = "ABS+")
+        assertTrue(abs.matchesMaterialFilters(emptyList()))
+    }
+
+    @Test
+    fun `Mehrfachauswahl kennt den Sonderfall ohne Material`() {
+        val blank = Spool(id = "ID0011", material = "")
+        assertTrue(blank.matchesMaterialFilters(listOf("PLA", NO_MATERIAL_LABEL)))
+    }
 }

@@ -83,7 +83,8 @@ fun TablePickerDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                orderedTableProfiles(profiles).forEach { profile ->
+                val orderedProfiles = orderedTableProfiles(profiles)
+                orderedProfiles.forEach { profile ->
                     val selectable = enabled && isProfileEnabled(profile)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -119,9 +120,13 @@ fun TablePickerDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Start,
                                 )
-                            } else if (showUnconfiguredHint && !isProfileEnabled(profile)) {
+                            } else {
                                 Text(
-                                    text = "nicht eingerichtet",
+                                    text = if (showUnconfiguredHint && !isProfileEnabled(profile)) {
+                                        "Schreibbar · nicht eingerichtet"
+                                    } else {
+                                        "Schreibbar"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Start,

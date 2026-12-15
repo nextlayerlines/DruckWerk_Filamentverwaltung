@@ -87,6 +87,15 @@ class SettingsStore(context: Context) {
             prefs.edit().putString(KEY_THEME_DESIGN, value.storageValue).apply()
         }
 
+    /** Schriftgröße der App in Prozent (80–150); 100 = Systemschrift. */
+    var uiTextScalePercent: Int
+        get() = UiTextScale.normalize(
+            prefs.getInt(KEY_UI_TEXT_SCALE, UiTextScale.DEFAULT_PERCENT),
+        )
+        set(value) {
+            prefs.edit().putInt(KEY_UI_TEXT_SCALE, UiTextScale.normalize(value)).apply()
+        }
+
     var startView: StartView
         get() = StartView.fromStorage(prefs.getString(KEY_START_VIEW, null))
         set(value) {
@@ -316,6 +325,7 @@ class SettingsStore(context: Context) {
             activeProfileId = activeProfileId,
             themeMode = themeMode.storageValue,
             themeDesign = themeDesign.storageValue,
+            uiTextScalePercent = uiTextScalePercent,
             startView = startView.storageValue,
             cardResetColumns = cardResetColumns,
             lowStockPercent = lowStockPercent,
@@ -356,6 +366,7 @@ class SettingsStore(context: Context) {
             ?: restored.first().id
         themeMode = ThemeMode.fromStorage(backup.themeMode)
         themeDesign = ThemeDesign.fromStorage(backup.themeDesign)
+        uiTextScalePercent = backup.uiTextScalePercent
         startView = StartView.fromStorage(backup.startView)
         cardResetColumns = backup.cardResetColumns
         lowStockPercent = backup.lowStockPercent
@@ -481,6 +492,7 @@ class SettingsStore(context: Context) {
         const val KEY_SECRET = "secret"
         const val KEY_THEME = "theme"
         const val KEY_THEME_DESIGN = "theme_design"
+        const val KEY_UI_TEXT_SCALE = "ui_text_scale_percent"
         const val KEY_START_VIEW = "start_view"
         const val KEY_CARD_RESET_COLUMNS = "card_reset_columns"
         const val KEY_LOW_STOCK_PERCENT = "low_stock_percent"

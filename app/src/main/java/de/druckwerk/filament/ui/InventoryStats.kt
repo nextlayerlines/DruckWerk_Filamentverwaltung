@@ -13,6 +13,13 @@ internal fun Spool.matchesMaterialFilter(filter: String?): Boolean = when {
     else -> material.equals(filter, ignoreCase = true)
 }
 
+/**
+ * True, wenn die Spule zu einem der gewählten Materialfilter gehört.
+ * Eine leere Auswahl bedeutet: kein Materialfilter, also alle Spulen.
+ */
+internal fun Spool.matchesMaterialFilters(filters: Collection<String>): Boolean =
+    filters.isEmpty() || filters.any { matchesMaterialFilter(it) }
+
 /** Kaufpreis der Spule als Zahl; null bei leerem oder unlesbarem Preis. */
 fun Spool.purchaseValue(): Double? = priceValue(price)
 

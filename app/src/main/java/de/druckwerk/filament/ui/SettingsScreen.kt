@@ -1,5 +1,7 @@
 package de.druckwerk.filament.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -10,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,6 +44,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -91,6 +95,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -109,6 +115,7 @@ import de.druckwerk.filament.data.TableProfile
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 import de.druckwerk.filament.data.UpdateCheckResult
+import de.druckwerk.filament.data.UiTextScale
 import de.druckwerk.filament.data.friendlyMessage
 import de.druckwerk.filament.ui.theme.themeSwatch
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +139,7 @@ fun SettingsScreen(
     onBackup: () -> Unit = {},
     onDrying: () -> Unit = {},
     onUpdates: () -> Unit = {},
+    uiTextScalePercent: Int = UiTextScale.DEFAULT_PERCENT,
 ) {
     val activeName = state.activeProfile?.name.orEmpty()
     val tableSummary = buildString {
@@ -154,13 +162,18 @@ fun SettingsScreen(
         )
         append(" · Start: ")
         append(if (startView == StartView.GRID) "Farbkarten" else "Liste")
+        if (uiTextScalePercent != UiTextScale.DEFAULT_PERCENT) {
+            append(" · Schrift ")
+            append(UiTextScale.label(uiTextScalePercent))
+        }
     }
     val readOnly = state.readOnly
+    val context = LocalContext.current
     val featuresSummary = buildList {
         if (state.detailSwipe) add("Wischen")
         if (!readOnly && state.showShoppingList) add("Einkaufsliste")
         if (state.showWatchlist) add("Merkliste")
-        if (state.showGlobalSearch) add("Globale Suche")
+        if (state.globalSearchEnabled) add("Globale Suche")
         if (!readOnly && state.showInventory) add("Inventur")
         if (!readOnly && state.showPrinters) add("Eingelegt")
         if (!readOnly && state.showStats) add("Statistik")
@@ -277,6 +290,44 @@ fun SettingsScreen(
                     subtitle = "Tabellen und Einstellungen als Datei sichern oder wiederherstellen",
                     onClick = onBackup,
                 )
+            }
+
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Button(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://buymeacoffee.com/nextlayerlines"),
+                                    ),
+                                )
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFFFF8E7),
+                            contentColor = Color(0xFF0D0C22),
+                        ),
+                        shape = RoundedCornerShape(24.dp),
+                        contentPadding = PaddingValues(
+                            horizontal = 22.dp,
+                            vertical = 12.dp,
+                        ),
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.bmc_logo),
+                            contentDescription = "Buy me a coffee",
+                            modifier = Modifier.height(26.dp),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
             }
 
             item { Spacer(Modifier.height(24.dp)) }
@@ -1190,6 +1241,7 @@ private fun TableDataSection(
         // Nur bei leerem Feld anbieten, damit ein vorhandenes Secret nicht
         // versehentlich überschrieben wird.
         enabled = !busy && secret.isBlank(),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
             Icons.Default.Refresh,
@@ -1206,29 +1258,74 @@ private fun TableDataSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = { onTest(endpoint, secret) },
-            enabled = !busy && endpoint.isNotBlank(),
-            modifier = Modifier.weight(1f),
-        ) {
-            Text("Verbindung testen")
-        }
-        OutlinedButton(
-            onClick = {
-                onSave(name, endpoint, secret)
-                showSaved = true
-            },
-            enabled = !busy && name.isNotBlank(),
-            modifier = Modifier.weight(1f),
-        ) {
-            Icon(
-                Icons.Default.Check,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text("Speichern")
+    val testEnabled = !busy && endpoint.isNotBlank()
+    val saveEnabled = !busy && name.isNotBlank()
+    val testContent: @Composable () -> Unit = {
+        Text(
+            text = "Verbindung testen",
+            maxLines = 1,
+            textAlign = TextAlign.Center,
+        )
+    }
+    val saveContent: @Composable () -> Unit = {
+        Icon(
+            Icons.Default.Check,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(text = "Speichern", maxLines = 1, textAlign = TextAlign.Center)
+    }
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val labelWidth = with(density) {
+        measurer.measure(
+            text = "Verbindung testen",
+            style = MaterialTheme.typography.labelLarge,
+        ).size.width.toDp()
+    }
+    BoxWithConstraints {
+        // Nebeneinander nur, wenn der lange Button-Text samt Innenabstand in
+        // eine Hälfte passt. Sonst untereinander, damit nichts umbricht.
+        val stacked = (maxWidth - 8.dp) / 2 < labelWidth + 48.dp
+        if (stacked) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { onTest(endpoint, secret) },
+                    enabled = testEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { testContent() }
+                OutlinedButton(
+                    onClick = {
+                        onSave(name, endpoint, secret)
+                        showSaved = true
+                    },
+                    enabled = saveEnabled,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { saveContent() }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = { onTest(endpoint, secret) },
+                    enabled = testEnabled,
+                    modifier = Modifier.weight(1f),
+                ) { testContent() }
+                OutlinedButton(
+                    onClick = {
+                        onSave(name, endpoint, secret)
+                        showSaved = true
+                    },
+                    enabled = saveEnabled,
+                    modifier = Modifier.weight(1f),
+                ) { saveContent() }
+            }
         }
     }
 }
@@ -1302,6 +1399,7 @@ private fun TablePrepareSection(
     OutlinedButton(
         onClick = onPrepare,
         enabled = !busy && configured,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
             Icons.Default.Build,
@@ -1343,6 +1441,7 @@ private fun TableViewModelSection(
     OutlinedButton(
         onClick = onOpen,
         enabled = !busy && configured,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
             Icons.Default.Visibility,
@@ -1518,6 +1617,7 @@ private fun TableCsvSection(
     OutlinedButton(
         onClick = onCsv,
         enabled = !busy,
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Icon(
             Icons.Default.ImportExport,
@@ -1693,6 +1793,8 @@ fun AppearanceSettingsScreen(
     cardResetColumns: Int,
     spoolSort: SpoolSort,
     lowStockPercent: Int,
+    textScalePercent: Int = UiTextScale.DEFAULT_PERCENT,
+    onTextScaleChange: (Int) -> Unit = {},
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -1798,6 +1900,85 @@ fun AppearanceSettingsScreen(
                                         )
                                     },
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                GlassCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(0.dp),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "Schriftgröße",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Größe aller Texte in der App. 100 % entspricht der " +
+                                "Systemschrift; die Systemeinstellung selbst bleibt unverändert.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    onTextScaleChange(
+                                        textScalePercent - UiTextScale.STEP_PERCENT,
+                                    )
+                                },
+                                enabled = textScalePercent > UiTextScale.MIN_PERCENT,
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.Remove,
+                                    contentDescription = "Kleiner",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                            Text(
+                                text = UiTextScale.label(textScalePercent),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    onTextScaleChange(
+                                        textScalePercent + UiTextScale.STEP_PERCENT,
+                                    )
+                                },
+                                enabled = textScalePercent < UiTextScale.MAX_PERCENT,
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.Add,
+                                    contentDescription = "Größer",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Vorschau: ABS+ · Weiß · 1000 g Rest",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        if (textScalePercent != UiTextScale.DEFAULT_PERCENT) {
+                            Spacer(Modifier.height(4.dp))
+                            TextButton(
+                                onClick = { onTextScaleChange(UiTextScale.DEFAULT_PERCENT) },
+                            ) {
+                                Text("Auf 100 % zurücksetzen")
                             }
                         }
                     }

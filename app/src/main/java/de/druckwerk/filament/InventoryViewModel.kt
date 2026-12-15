@@ -127,6 +127,14 @@ data class UiState(
     /** Wahr, wenn die aktive Tabelle ein Nur-Lese-Link ist. */
     val readOnly: Boolean
         get() = activeProfile?.readOnly == true
+
+    /** Globale Suche benötigt mindestens zwei eingerichtete Tabellen. */
+    val globalSearchAvailable: Boolean
+        get() = profiles.size > 1
+
+    /** Wahr, wenn die Globale Suche angeboten werden soll. */
+    val globalSearchEnabled: Boolean
+        get() = showGlobalSearch && globalSearchAvailable
 }
 
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
@@ -273,6 +281,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Einstieg „Globale Suche“ ein- oder ausblenden. */
     fun setShowGlobalSearch(show: Boolean) {
+        // Mit nur einer Tabelle ergibt die globale Suche keinen Sinn.
+        if (show && settings.profiles.size <= 1) return
         settings.showGlobalSearch = show
         _state.update { it.copy(showGlobalSearch = show) }
     }

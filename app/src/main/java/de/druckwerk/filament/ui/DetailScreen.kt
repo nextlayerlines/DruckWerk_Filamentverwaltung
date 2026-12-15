@@ -107,7 +107,6 @@ fun DetailScreen(
     readOnly: Boolean = false,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
-    onEdit: () -> Unit,
     onSaveWeight: (
         measured: String,
         location: String,
@@ -197,9 +196,6 @@ fun DetailScreen(
                                     contentDescription = "NFC-Tag beschreiben",
                                 )
                             }
-                        }
-                        IconButton(onClick = onEdit) {
-                            Icon(Icons.Default.Edit, contentDescription = "Bearbeiten")
                         }
                         IconButton(onClick = { showCopyDialog = true }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = "Spule kopieren")

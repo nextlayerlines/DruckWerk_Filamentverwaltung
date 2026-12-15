@@ -13,6 +13,7 @@ data class AppBackup(
     val activeProfileId: String = "",
     val themeMode: String = ThemeMode.SYSTEM.storageValue,
     val themeDesign: String = ThemeDesign.PETROL_COPPER.storageValue,
+    val uiTextScalePercent: Int = UiTextScale.DEFAULT_PERCENT,
     val startView: String = StartView.LIST.storageValue,
     val cardResetColumns: Int = 5,
     val lowStockPercent: Int = 20,

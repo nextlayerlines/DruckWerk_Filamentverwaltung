@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import de.druckwerk.filament.InventoryViewModel
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
+import de.druckwerk.filament.data.UiTextScale
 import java.time.LocalDate
 
 /** Ziel einer App-Verknüpfung oder eines NFC-Tags. */
@@ -72,6 +74,8 @@ fun App(
     themeDesign: ThemeDesign = ThemeDesign.PETROL_COPPER,
     onThemeModeChange: (ThemeMode) -> Unit = {},
     onThemeDesignChange: (ThemeDesign) -> Unit = {},
+    uiTextScalePercent: Int = UiTextScale.DEFAULT_PERCENT,
+    onUiTextScaleChange: (Int) -> Unit = {},
     initialAction: String? = null,
     pendingAction: String? = null,
     onActionHandled: () -> Unit = {},
@@ -108,6 +112,8 @@ fun App(
 
     var tableRequest by remember { mutableStateOf<LaunchRequest?>(null) }
     var showNoWritableTable by remember { mutableStateOf(false) }
+    // Tabelle, zu der die Übersicht nach der Globalen Suche zurückkehrt.
+    var searchOriginProfileId by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun navigateTo(request: LaunchRequest) {
         when (request.kind) {
@@ -249,10 +255,13 @@ fun App(
                     onSelectProfile = vm::selectProfile,
                     onShoppingList = { navController.navigate("shopping") },
                     showWatchlist = state.showWatchlist,
-                    showGlobalSearch = state.showGlobalSearch,
+                    showGlobalSearch = state.globalSearchEnabled,
                     watchlist = state.watchlist,
                     onWatchlist = { navController.navigate("watchlist") },
-                    onGlobalSearch = { navController.navigate("search") },
+                    onGlobalSearch = {
+                        searchOriginProfileId = state.activeProfileId
+                        navController.navigate("search")
+                    },
                     onInventory = { navController.navigate("settings/inventory") },
                     onDataQuality = { navController.navigate("settings/data-quality") },
                     onPrinters = { navController.navigate("settings/printers") },
@@ -325,13 +334,29 @@ fun App(
             }
 
             composable("search") {
-                if (!state.showGlobalSearch) {
+                if (!state.globalSearchEnabled) {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 } else {
+                    // Treffer aus anderen Tabellen wechseln nur für die Details
+                    // die aktive Tabelle. Beim Zurückkehren in die Suche gilt
+                    // wieder die Tabelle, aus der die Suche geöffnet wurde.
+                    LaunchedEffect(Unit) {
+                        val origin = searchOriginProfileId
+                        if (origin != null && origin != state.activeProfileId) {
+                            vm.selectProfile(origin)
+                        }
+                    }
                     GlobalSearchScreen(
                         profiles = state.profiles,
                         activeProfileId = state.activeProfileId,
-                        onBack = { navController.popBackStack() },
+                        onBack = {
+                            val origin = searchOriginProfileId
+                            if (origin != null && origin != state.activeProfileId) {
+                                vm.selectProfile(origin)
+                            }
+                            searchOriginProfileId = null
+                            navController.popBackStack()
+                        },
                         loadSpools = { profileId -> vm.loadSpools(profileId) },
                         onOpen = { profileId, spoolId ->
                             if (profileId != state.activeProfileId) {
@@ -430,7 +455,6 @@ fun App(
                         }
                     },
                     onRefresh = vm::refresh,
-                    onEdit = { navController.navigate("edit/${Uri.encode(id)}") },
                     onSaveWeight = { measured, location, shelf, compartment, spoolWeight ->
                         vm.updateSpool(
                             id,
@@ -485,9 +509,16 @@ fun App(
                     },
                     onDelete = {
                         // Sofort zurück zur Übersicht; Fehler beim Löschen
-                        // werden dort als Meldung angezeigt.
+                        // werden dort als Meldung angezeigt. Stammt die
+                        // Detailansicht aus der Globalen Suche, kehrt die
+                        // Übersicht danach zur ursprünglichen Tabelle zurück.
+                        val restore = searchOriginProfileId
+                        if (restore != null && restore != state.activeProfileId) {
+                            vm.deleteSpool(id) { vm.selectProfile(restore) }
+                        } else {
+                            vm.deleteSpool(id)
+                        }
                         backToOverview()
-                        vm.deleteSpool(id)
                     },
                     onCreateMissing = {
                         navController.navigate("create?scanned=${Uri.encode(id)}") {
@@ -590,6 +621,7 @@ fun App(
                     state = state,
                     themeMode = themeMode,
                     themeDesign = themeDesign,
+                    uiTextScalePercent = uiTextScalePercent,
                     startView = state.startView,
                     onBack = { navController.popBackStack() },
                     onTables = { navController.navigate("settings/tables") },
@@ -644,6 +676,7 @@ fun App(
                 AppearanceSettingsScreen(
                     themeMode = themeMode,
                     themeDesign = themeDesign,
+                    textScalePercent = uiTextScalePercent,
                     startView = state.startView,
                     cardResetColumns = state.cardResetColumns,
                     spoolSort = state.spoolSort,
@@ -652,6 +685,7 @@ fun App(
                     onBack = { navController.popBackStack() },
                     onThemeModeChange = onThemeModeChange,
                     onThemeDesignChange = onThemeDesignChange,
+                    onTextScaleChange = onUiTextScaleChange,
                     onStartViewChange = vm::setStartView,
                     onCardResetColumnsChange = vm::setCardResetColumns,
                     onSpoolSortChange = vm::setSpoolSort,
@@ -665,6 +699,7 @@ fun App(
                     showShoppingList = state.showShoppingList,
                     showWatchlist = state.showWatchlist,
                     showGlobalSearch = state.showGlobalSearch,
+                    globalSearchAvailable = state.globalSearchAvailable,
                     showInventory = state.showInventory,
                     showPrinters = state.showPrinters,
                     showStats = state.showStats,
@@ -751,6 +786,7 @@ fun App(
                         if (backup != null) {
                             onThemeModeChange(ThemeMode.fromStorage(backup.themeMode))
                             onThemeDesignChange(ThemeDesign.fromStorage(backup.themeDesign))
+                            onUiTextScaleChange(backup.uiTextScalePercent)
                         }
                         backup != null
                     },

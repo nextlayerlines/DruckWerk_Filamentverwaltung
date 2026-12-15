@@ -133,7 +133,7 @@ fun GlobalSearchScreen(
         } else {
             selectedProfiles.flatMap { profile ->
                 spoolsByProfile[profile.id].orEmpty()
-                    .filter { it.matchesQuery(query) }
+                    .filter { !it.locked && it.matchesQuery(query) }
                     .map { GlobalSearchHit(profile, it) }
             }
         }
@@ -244,13 +244,6 @@ fun GlobalSearchScreen(
                             }
                         }
                         Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Eine oder mehrere Tabellen auswählen. " +
-                                "Ausgewählte Tabellen werden gleichzeitig durchsucht.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(10.dp))
                         if (readyProfiles.isEmpty()) {
                             Text(
                                 text = "Keine Tabelle ist bereit. Richte zuerst eine Tabelle " +

@@ -44,7 +44,7 @@ internal fun InventoryStatsCard(
     stats: InventoryStats,
     expanded: Boolean,
     onToggle: () -> Unit,
-    selectedMaterial: String? = null,
+    selectedMaterials: List<String> = emptyList(),
     onMaterialClick: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -181,7 +181,9 @@ internal fun InventoryStatsCard(
                             MaterialBar(
                                 stat = material,
                                 maxRemaining = maxRemaining,
-                                selected = selectedMaterial.equals(material.material, ignoreCase = true),
+                                selected = selectedMaterials.any {
+                                    it.equals(material.material, ignoreCase = true)
+                                },
                                 onClick = { onMaterialClick(material.material) },
                             )
                         }

@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,6 +85,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -99,6 +103,7 @@ import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
 import de.druckwerk.filament.data.dryingDue
 import java.time.LocalDate
+import kotlinx.coroutines.withTimeoutOrNull
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +140,7 @@ fun InventoryScreen(
     groupSameSpools: Boolean = true,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var materialFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var materialFilters by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var lowOnly by rememberSaveable { mutableStateOf(false) }
     var dryingOnly by rememberSaveable { mutableStateOf(false) }
     var colorBoard by rememberSaveable { mutableStateOf(startInGrid) }
@@ -189,7 +194,7 @@ fun InventoryScreen(
     val filtered = remember(
         state.spools,
         query,
-        materialFilter,
+        materialFilters,
         lowActive,
         dryingActive,
         dryingIntervals,
@@ -199,7 +204,7 @@ fun InventoryScreen(
     ) {
         sortForList(
             state.spools.filter { spool ->
-                val matchesMaterial = spool.matchesMaterialFilter(materialFilter)
+                val matchesMaterial = spool.matchesMaterialFilters(materialFilters)
                 val matchesQuery = spool.matchesQuery(query)
                 val matchesLow = !lowActive || spool.isLowStock(lowThreshold)
                 val matchesDrying = !dryingActive || spool.dryingDue(today, dryingIntervals)
@@ -427,7 +432,14 @@ fun InventoryScreen(
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .then(
+                        if (showGlobalSearch) {
+                            Modifier.onLongPressSearch(onGlobalSearch)
+                        } else {
+                            Modifier
+                        },
+                    ),
                 singleLine = true,
                 placeholder = { Text("ID, Material, Farbe, Ort, Notiz …") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -455,9 +467,9 @@ fun InventoryScreen(
                 ) {
                     item {
                         GlassFilterChip(
-                            selected = materialFilter == null && !lowActive && !dryingActive,
+                            selected = materialFilters.isEmpty() && !lowActive && !dryingActive,
                             onClick = {
-                                materialFilter = null
+                                materialFilters = emptyList()
                                 lowOnly = false
                                 dryingOnly = false
                             },
@@ -490,13 +502,29 @@ fun InventoryScreen(
                         }
                     }
                     items(materials) { material ->
+                        val isSelected = materialFilters.any {
+                            it.equals(material, ignoreCase = true)
+                        }
                         GlassFilterChip(
-                            selected = materialFilter.equals(material, ignoreCase = true),
+                            selected = isSelected,
                             onClick = {
-                                materialFilter = if (materialFilter.equals(material, ignoreCase = true)) {
-                                    null
+                                // Tippen wählt genau dieses Material (bzw. hebt
+                                // den Filter wieder auf).
+                                materialFilters = if (isSelected) {
+                                    emptyList()
                                 } else {
-                                    material
+                                    listOf(material)
+                                }
+                            },
+                            onLongClick = {
+                                // Langes Drücken fügt das Material der Auswahl
+                                // hinzu oder entfernt es wieder.
+                                materialFilters = if (isSelected) {
+                                    materialFilters.filterNot {
+                                        it.equals(material, ignoreCase = true)
+                                    }
+                                } else {
+                                    materialFilters + material
                                 }
                             },
                             label = { Text(material) },
@@ -773,14 +801,16 @@ fun InventoryScreen(
                                 stats = stats,
                                 expanded = showStats,
                                 onToggle = { showStats = !showStats },
-                                selectedMaterial = materialFilter,
+                                selectedMaterials = materialFilters,
                                 onMaterialClick = { material ->
-                                    materialFilter =
-                                        if (materialFilter.equals(material, ignoreCase = true)) {
-                                            null
-                                        } else {
-                                            material
-                                        }
+                                    val onlyThis = materialFilters.size == 1 &&
+                                        materialFilters.first()
+                                            .equals(material, ignoreCase = true)
+                                    materialFilters = if (onlyThis) {
+                                        emptyList()
+                                    } else {
+                                        listOf(material)
+                                    }
                                 },
                             )
                         }
@@ -884,7 +914,7 @@ fun InventoryScreen(
             onDismiss = { showTablePicker = false },
             onSelect = { id ->
                 query = ""
-                materialFilter = null
+                materialFilters = emptyList()
                 lowOnly = false
                 onSelectProfile(id)
             },
@@ -1381,3 +1411,28 @@ private fun InventoryHeaderMenu(
         }
     }
 }
+
+/**
+ * Reagiert auf langes Drücken, ohne Tippen oder Texteingabe im Suchfeld zu
+ * blockieren. Die Ereignisse werden in der Initial-Phase nur beobachtet und
+ * nicht konsumiert.
+ */
+private fun Modifier.onLongPressSearch(onLongPress: () -> Unit): Modifier =
+    pointerInput(onLongPress) {
+        awaitEachGesture {
+            val down = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial,
+            )
+            val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                var pressed = true
+                while (pressed) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    pressed = change?.pressed == true
+                }
+                true
+            }
+            if (released == null) onLongPress()
+        }
+    }

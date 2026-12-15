@@ -46,6 +46,7 @@ fun FeatureSettingsScreen(
     showShoppingList: Boolean,
     showWatchlist: Boolean,
     showGlobalSearch: Boolean,
+    globalSearchAvailable: Boolean = true,
     showInventory: Boolean,
     showPrinters: Boolean,
     showStats: Boolean,
@@ -138,10 +139,17 @@ fun FeatureSettingsScreen(
             item {
                 FeatureToggleCard(
                     title = "Globale Suche",
-                    description = "Eintrag „Globale Suche“ im Drei-Punkte-Menü anzeigen. " +
-                        "Damit lässt sich der Bestand einer oder mehrerer Tabellen " +
-                        "gleichzeitig nach Material, Farbe, ID, Hersteller und mehr durchsuchen.",
-                    checked = showGlobalSearch,
+                    description = if (globalSearchAvailable) {
+                        "Eintrag „Globale Suche“ im Drei-Punkte-Menü anzeigen. " +
+                            "Damit lässt sich der Bestand mehrerer Tabellen gleichzeitig " +
+                            "nach Material, Farbe, ID, Hersteller und mehr durchsuchen."
+                    } else {
+                        "Erfordert mindestens zwei Tabellen. Richte unter " +
+                            "Einstellungen → Tabellen eine weitere Tabelle ein, um die " +
+                            "Globale Suche zu nutzen."
+                    },
+                    checked = globalSearchAvailable && showGlobalSearch,
+                    enabled = globalSearchAvailable,
                     onCheckedChange = onShowGlobalSearchChange,
                 )
             }
@@ -420,6 +428,7 @@ private fun FeatureToggleCard(
     title: String,
     description: String,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
     GlassCard(
@@ -447,6 +456,7 @@ private fun FeatureToggleCard(
             Switch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+                enabled = enabled,
             )
         }
     }
