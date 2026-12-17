@@ -293,45 +293,110 @@ fun SettingsScreen(
             }
 
             item {
-                Box(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp, bottom = 8.dp),
-                    contentAlignment = Alignment.Center,
                 ) {
-                    Button(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://buymeacoffee.com/nextlayerlines"),
-                                    ),
-                                )
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFFF8E7),
-                            contentColor = Color(0xFF0D0C22),
-                        ),
-                        shape = RoundedCornerShape(24.dp),
-                        contentPadding = PaddingValues(
-                            horizontal = 22.dp,
-                            vertical = 12.dp,
-                        ),
-                    ) {
-                        Image(
-                            painter = painterResource(R.drawable.bmc_logo),
-                            contentDescription = "Buy me a coffee",
-                            modifier = Modifier.height(26.dp),
-                            contentScale = ContentScale.Fit,
-                        )
+                    // Beide Buttons sind immer gleich breit. Nebeneinander,
+                    // sobald genug Platz ist; auf schmalen Geräten untereinander.
+                    if (maxWidth >= 340.dp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            LinkLogoButton(
+                                url = "https://buymeacoffee.com/nextlayerlines",
+                                logo = R.drawable.bmc_logo,
+                                contentDescription = "Buy me a coffee",
+                                modifier = Modifier.weight(1f),
+                            )
+                            LinkLogoButton(
+                                url = "https://makerworld.com/de/@NextLayerLines",
+                                logo = R.drawable.makerworld_logo,
+                                contentDescription = "MakerWorld",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            LinkLogoButton(
+                                url = "https://buymeacoffee.com/nextlayerlines",
+                                logo = R.drawable.bmc_logo,
+                                contentDescription = "Buy me a coffee",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            LinkLogoButton(
+                                url = "https://makerworld.com/de/@NextLayerLines",
+                                logo = R.drawable.makerworld_logo,
+                                contentDescription = "MakerWorld",
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
             }
 
             item { Spacer(Modifier.height(24.dp)) }
         }
+    }
+}
+
+/** Zentrierter Button mit Logo, der einen Link im Browser öffnet. */
+@Composable
+private fun LinkLogoButton(
+    url: String,
+    logo: Int,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val logoPainter = painterResource(logo)
+    // Breite aus Höhe und Seitenverhältnis ableiten, damit das Logo die
+    // volle Höhe füllt und nicht durch seine intrinsische Breite begrenzt wird.
+    val intrinsic = logoPainter.intrinsicSize
+    val aspectRatio = if (
+        intrinsic.width.isFinite() && intrinsic.height.isFinite() &&
+        intrinsic.width > 0f && intrinsic.height > 0f
+    ) {
+        intrinsic.width / intrinsic.height
+    } else {
+        1f
+    }
+    val logoHeight = 26.dp
+    Button(
+        modifier = modifier,
+        onClick = {
+            runCatching {
+                context.startActivity(
+                    Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse(url),
+                    ),
+                )
+            }
+        },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color(0xFFFFF8E7),
+            contentColor = Color(0xFF0D0C22),
+        ),
+        shape = RoundedCornerShape(24.dp),
+        contentPadding = PaddingValues(
+            horizontal = 22.dp,
+            vertical = 12.dp,
+        ),
+    ) {
+        Image(
+            painter = logoPainter,
+            contentDescription = contentDescription,
+            modifier = Modifier
+                .height(logoHeight)
+                .width(logoHeight * aspectRatio),
+            contentScale = ContentScale.Fit,
+        )
     }
 }
 
