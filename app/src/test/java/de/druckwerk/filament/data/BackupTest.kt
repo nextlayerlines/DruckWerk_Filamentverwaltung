@@ -34,6 +34,15 @@ class BackupTest {
             detailSwipe = false,
             showShoppingList = false,
             showWatchlist = false,
+            showBottomBar = false,
+            showBottomBarItems = false,
+            bottomBarReplacesOverflow = true,
+            bottomBarSlots = listOf(
+                BottomBarAction.WATCHLIST.storageValue,
+                "",
+                BottomBarAction.REFRESH.storageValue,
+                BottomBarAction.HOME.storageValue,
+            ),
             groupSameSpoolsWrite = false,
             groupSameSpoolsReadOnly = false,
             hiddenDataIssues = setOf("MISSING_PRICE", "MISSING_DENSITY"),
@@ -62,6 +71,10 @@ class BackupTest {
         assertEquals(true, backup.detailSwipe)
         assertEquals(true, backup.showShoppingList)
         assertEquals(true, backup.showWatchlist)
+        assertEquals(true, backup.showBottomBar)
+        assertEquals(true, backup.showBottomBarItems)
+        assertEquals(false, backup.bottomBarReplacesOverflow)
+        assertEquals(BottomBarSlots.DEFAULT, backup.bottomBarSlots)
         assertEquals(true, backup.groupSameSpoolsWrite)
         assertEquals(true, backup.groupSameSpoolsReadOnly)
         assertEquals(ScanVibration.MEDIUM.storageValue, backup.scanVibration)

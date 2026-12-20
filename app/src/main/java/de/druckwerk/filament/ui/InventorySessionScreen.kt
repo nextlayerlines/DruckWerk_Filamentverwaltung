@@ -301,6 +301,7 @@ fun InventorySessionScreen(
                     )
                 }
             }
+            Spacer(Modifier.height(LocalBottomBarInset.current))
         }
     }
 

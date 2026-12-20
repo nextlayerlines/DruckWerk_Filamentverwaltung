@@ -126,7 +126,11 @@ fun ColorBoard(
 
         LazyVerticalGrid(
             columns = GridCells.Fixed(effectiveColumns),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = 96.dp + LocalBottomBarInset.current,
+            ),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier

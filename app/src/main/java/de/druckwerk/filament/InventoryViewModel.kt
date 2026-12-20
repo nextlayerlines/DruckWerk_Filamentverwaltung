@@ -5,8 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.druckwerk.filament.data.AppBackup
 import de.druckwerk.filament.data.BackendVersionStatus
+import de.druckwerk.filament.data.BottomBarAction
+import de.druckwerk.filament.data.BottomBarSlots
 import de.druckwerk.filament.data.CsvSpool
 import de.druckwerk.filament.data.DryingIntervals
+import de.druckwerk.filament.data.InventoryCache
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.MIN_BACKEND_VERSION
 import de.druckwerk.filament.data.RemoteInventoryRepository
@@ -58,6 +61,14 @@ data class UiState(
     val showWatchlist: Boolean = true,
     /** Einstieg „Globale Suche“ im Drei-Punkte-Menü anbieten. */
     val showGlobalSearch: Boolean = true,
+    /** Untere Schnellzugriffsleiste mit fester Scan-Taste anzeigen. */
+    val showBottomBar: Boolean = true,
+    /** Die vier Menüpunkte der unteren Leiste anzeigen (Scan-Taste bleibt). */
+    val showBottomBarItems: Boolean = true,
+    /** In der unteren Leiste belegte Menüpunkte im Drei-Punkte-Menü ausblenden. */
+    val bottomBarReplacesOverflow: Boolean = false,
+    /** Belegung der vier Plätze der unteren Leiste. */
+    val bottomBarSlots: List<String> = BottomBarSlots.DEFAULT,
     /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
     val showInventory: Boolean = true,
     /** Einstieg „Was ist eingelegt?“ im Drei-Punkte-Menü anbieten. */
@@ -140,9 +151,14 @@ data class UiState(
 class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
+    private val cache = InventoryCache(app)
     private val remoteRepo: InventoryRepository = RemoteInventoryRepository(settings)
     private val updateChecker = UpdateChecker()
     private var refreshJob: Job? = null
+
+    /** Zuletzt geladener Bestand der aktiven Tabelle, sofern vorhanden. */
+    private val cachedSpools: List<Spool>? =
+        cache.load(settings.activeProfile)?.sortedForDisplay()
 
     /** Bereits geprüfte Backend-Verbindungen (Tabelle + Endpoint + Secret). */
     private val checkedBackends = mutableSetOf<String>()
@@ -172,6 +188,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(
         UiState(
+            spools = cachedSpools.orEmpty(),
             profiles = settings.profiles,
             activeProfileId = settings.activeProfileId,
             startView = settings.startView,
@@ -182,6 +199,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             showShoppingList = settings.showShoppingList,
             showWatchlist = settings.showWatchlist,
             showGlobalSearch = settings.showGlobalSearch,
+            showBottomBar = settings.showBottomBar,
+            showBottomBarItems = settings.showBottomBarItems,
+            bottomBarReplacesOverflow = settings.bottomBarReplacesOverflow,
+            bottomBarSlots = settings.bottomBarSlots,
             showInventory = settings.showInventory,
             showPrinters = settings.showPrinters,
             groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
@@ -199,7 +220,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             watchlist = settings.watchlist(settings.activeProfileId),
             configured = settings.isConfigured,
             loading = settings.isConfigured,
-            initialLoadComplete = !settings.isConfigured,
+            // Mit lokalem Zwischenstand erscheint der Bestand sofort; der
+            // Ladebildschirm bleibt nur beim ersten Start ohne Zwischenstand.
+            initialLoadComplete = !settings.isConfigured || cachedSpools != null,
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -223,6 +246,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         showShoppingList = settings.showShoppingList,
         showWatchlist = settings.showWatchlist,
         showGlobalSearch = settings.showGlobalSearch,
+        showBottomBar = settings.showBottomBar,
+        showBottomBarItems = settings.showBottomBarItems,
+        bottomBarReplacesOverflow = settings.bottomBarReplacesOverflow,
+        bottomBarSlots = settings.bottomBarSlots,
         showInventory = settings.showInventory,
         showPrinters = settings.showPrinters,
         groupSameSpoolsWrite = settings.groupSameSpoolsWrite,
@@ -285,6 +312,31 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         if (show && settings.profiles.size <= 1) return
         settings.showGlobalSearch = show
         _state.update { it.copy(showGlobalSearch = show) }
+    }
+
+    /** Untere Schnellzugriffsleiste ein- oder ausblenden. */
+    fun setShowBottomBar(show: Boolean) {
+        settings.showBottomBar = show
+        _state.update { it.copy(showBottomBar = show) }
+    }
+
+    /** Menüpunkte der unteren Leiste ein- oder ausblenden (Scan bleibt sichtbar). */
+    fun setShowBottomBarItems(show: Boolean) {
+        settings.showBottomBarItems = show
+        _state.update { it.copy(showBottomBarItems = show) }
+    }
+
+    /** Belegte Menüpunkte im Drei-Punkte-Menü ausblenden oder wieder zeigen. */
+    fun setBottomBarReplacesOverflow(replace: Boolean) {
+        settings.bottomBarReplacesOverflow = replace
+        _state.update { it.copy(bottomBarReplacesOverflow = replace) }
+    }
+
+    /** Einen Platz der unteren Leiste belegen (null = leer). */
+    fun setBottomBarSlot(index: Int, action: BottomBarAction?) {
+        val updated = BottomBarSlots.assign(_state.value.bottomBarSlots, index, action)
+        settings.bottomBarSlots = updated
+        _state.update { it.copy(bottomBarSlots = updated) }
     }
 
     /** Einstieg „Inventur“ ein- oder ausblenden. */
@@ -490,6 +542,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     /** Sicherung einlesen; null, wenn die Datei nicht passt. */
     fun restoreBackup(raw: String): AppBackup? {
         val backup = settings.restoreFromJson(raw) ?: return null
+        cache.clearAll()
         val configured = settings.isConfigured
         checkedBackends.clear()
         _state.update {
@@ -521,18 +574,21 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
             return
         }
+        val profile = settings.activeProfile
         refreshJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             runCatching { repo.list() }
                 .onSuccess { list ->
+                    val sorted = list.sortedForDisplay()
                     _state.update {
                         it.withSettings().copy(
-                            spools = list.sortedForDisplay(),
+                            spools = sorted,
                             loading = false,
                             initialLoadComplete = true,
                             configured = true,
                         )
                     }
+                    cache.save(profile, sorted)
                     // Nach erfolgreichem Laden einmalig prüfen, ob die
                     // bereitgestellte Backend-Version zur App passt.
                     checkBackendVersion(settings.activeProfile)
@@ -567,6 +623,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { repo.update(id, fields) }
                 .onSuccess {
                     _state.update { it.copy(saving = false) }
+                    cache.save(settings.activeProfile, _state.value.spools)
                     onSaved?.invoke()
                 }
                 .onFailure { e ->
@@ -608,6 +665,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update {
                     it.copy(saving = false, message = "${wanted.size} $label aktualisiert")
                 }
+                cache.save(settings.activeProfile, _state.value.spools)
             } else {
                 val reloaded = runCatching { repo.list() }.getOrNull()
                 _state.update {
@@ -616,6 +674,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         spools = reloaded?.sortedForDisplay() ?: before,
                         error = error.friendlyMessage(),
                     )
+                }
+                reloaded?.let {
+                    cache.save(settings.activeProfile, it.sortedForDisplay())
                 }
             }
         }
@@ -628,13 +689,15 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { repo.create(id, fields) }
                 .onSuccess { newId ->
                     val list = runCatching { repo.list() }.getOrDefault(_state.value.spools)
+                        .sortedForDisplay()
                     _state.update {
                         it.copy(
-                            spools = list.sortedForDisplay(),
+                            spools = list,
                             loading = false,
                             creating = false,
                         )
                     }
+                    cache.save(settings.activeProfile, list)
                     onCreated(newId)
                 }
                 .onFailure { e ->
@@ -689,11 +752,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 runCatching { repo.list() }.getOrDefault(_state.value.spools)
             } else {
                 _state.value.spools
-            }
+            }.sortedForDisplay()
             val failed = rows.size - imported
             _state.update {
                 it.copy(
-                    spools = if (isActive) list.sortedForDisplay() else it.spools,
+                    spools = if (isActive) list else it.spools,
                     importing = false,
                     loading = false,
                     initialLoadComplete = true,
@@ -708,6 +771,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     },
                 )
             }
+            if (isActive) cache.save(profile, list)
         }
     }
 
@@ -734,6 +798,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             },
                         )
                     }
+                    cache.save(settings.activeProfile, _state.value.spools)
                     onDeleted?.invoke()
                 }
                 .onFailure { e ->
@@ -765,6 +830,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             if (error == null) {
                 val label = if (wanted.size == 1) "Spule" else "Spulen"
                 _state.update { it.copy(message = "${wanted.size} $label gelöscht") }
+                cache.save(settings.activeProfile, _state.value.spools)
             } else {
                 val reloaded = runCatching { repo.list() }.getOrNull()
                 _state.update {
@@ -772,6 +838,9 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                         spools = reloaded?.sortedForDisplay() ?: before,
                         error = error.friendlyMessage(),
                     )
+                }
+                reloaded?.let {
+                    cache.save(settings.activeProfile, it.sortedForDisplay())
                 }
             }
         }
@@ -806,6 +875,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update {
                         it.copy(message = "Spule ${pending.spool.id} wiederhergestellt")
                     }
+                    cache.save(settings.activeProfile, _state.value.spools)
                 }
                 .onFailure { e ->
                     _state.update {
@@ -957,9 +1027,10 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         if (id == settings.activeProfileId) return
         settings.selectProfile(id)
         val configured = settings.isConfigured
+        val cached = cache.load(settings.activeProfile)?.sortedForDisplay()
         _state.update {
             it.withSettings().copy(
-                spools = emptyList(),
+                spools = cached.orEmpty(),
                 loading = configured,
                 // Der Start-Ladebildschirm gehört nur zum App-Start. Beim
                 // Wechsel der Tabelle (auch mitten im Anlegen) reicht der
@@ -979,13 +1050,20 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteProfile(id: String) {
         val wasActive = id == settings.activeProfileId
         settings.deleteProfile(id)
+        cache.clear(id)
         checkedBackends.removeAll { it.startsWith("$id|") }
         val configured = settings.isConfigured
+        val cached = if (wasActive) {
+            cache.load(settings.activeProfile)?.sortedForDisplay()
+        } else {
+            null
+        }
         _state.update {
             it.withSettings().copy(
-                spools = if (wasActive) emptyList() else it.spools,
+                spools = if (wasActive) cached.orEmpty() else it.spools,
                 loading = wasActive && configured,
-                initialLoadComplete = !(wasActive && configured),
+                initialLoadComplete = it.initialLoadComplete ||
+                    !(wasActive && configured) || cached != null,
                 backendIssue = it.backendIssue?.takeIf { issue -> issue.profileId != id },
                 error = null,
                 pendingUndo = null,

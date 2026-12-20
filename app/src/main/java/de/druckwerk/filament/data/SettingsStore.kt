@@ -166,6 +166,36 @@ class SettingsStore(context: Context) {
             prefs.edit().putBoolean(KEY_SHOW_GLOBAL_SEARCH, value).apply()
         }
 
+    /** Schwebende Schnellzugriffsleiste mit fester Scan-Taste anzeigen. */
+    var showBottomBar: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_BOTTOM_BAR, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_BOTTOM_BAR, value).apply()
+        }
+
+    /** Die vier Menüpunkte der unteren Leiste anzeigen; die Scan-Taste bleibt. */
+    var showBottomBarItems: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_BOTTOM_BAR_ITEMS, true)
+        set(value) {
+            prefs.edit().putBoolean(KEY_SHOW_BOTTOM_BAR_ITEMS, value).apply()
+        }
+
+    /** In der unteren Leiste belegte Menüpunkte im Drei-Punkte-Menü ausblenden. */
+    var bottomBarReplacesOverflow: Boolean
+        get() = prefs.getBoolean(KEY_BOTTOM_BAR_REPLACES_OVERFLOW, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_BOTTOM_BAR_REPLACES_OVERFLOW, value).apply()
+        }
+
+    /** Belegung der vier Plätze der unteren Leiste (leer = nicht belegt). */
+    var bottomBarSlots: List<String>
+        get() = BottomBarSlots.decode(prefs.getString(KEY_BOTTOM_BAR_SLOTS, null))
+        set(value) {
+            prefs.edit()
+                .putString(KEY_BOTTOM_BAR_SLOTS, BottomBarSlots.encode(value))
+                .apply()
+        }
+
     /** Einstieg „Inventur“ im Drei-Punkte-Menü anbieten. */
     var showInventory: Boolean
         get() = prefs.getBoolean(KEY_SHOW_INVENTORY, true)
@@ -334,6 +364,10 @@ class SettingsStore(context: Context) {
             showShoppingList = showShoppingList,
             showWatchlist = showWatchlist,
             showGlobalSearch = showGlobalSearch,
+            showBottomBar = showBottomBar,
+            showBottomBarItems = showBottomBarItems,
+            bottomBarReplacesOverflow = bottomBarReplacesOverflow,
+            bottomBarSlots = bottomBarSlots,
             showInventory = showInventory,
             showPrinters = showPrinters,
             groupSameSpoolsWrite = groupSameSpoolsWrite,
@@ -375,6 +409,10 @@ class SettingsStore(context: Context) {
         showShoppingList = backup.showShoppingList
         showWatchlist = backup.showWatchlist
         showGlobalSearch = backup.showGlobalSearch
+        showBottomBar = backup.showBottomBar
+        showBottomBarItems = backup.showBottomBarItems
+        bottomBarReplacesOverflow = backup.bottomBarReplacesOverflow
+        bottomBarSlots = backup.bottomBarSlots
         showInventory = backup.showInventory
         showPrinters = backup.showPrinters
         groupSameSpoolsWrite = backup.groupSameSpoolsWrite
@@ -501,6 +539,10 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_SHOPPING_LIST = "show_shopping_list"
         const val KEY_SHOW_WATCHLIST = "show_watchlist"
         const val KEY_SHOW_GLOBAL_SEARCH = "show_global_search"
+        const val KEY_SHOW_BOTTOM_BAR = "show_bottom_bar"
+        const val KEY_SHOW_BOTTOM_BAR_ITEMS = "show_bottom_bar_items"
+        const val KEY_BOTTOM_BAR_REPLACES_OVERFLOW = "bottom_bar_replaces_overflow"
+        const val KEY_BOTTOM_BAR_SLOTS = "bottom_bar_slots"
         const val KEY_SHOW_INVENTORY = "show_inventory"
         const val KEY_SHOW_PRINTERS = "show_printers"
         const val KEY_GROUP_SAME_SPOOLS_WRITE = "group_same_spools_write"

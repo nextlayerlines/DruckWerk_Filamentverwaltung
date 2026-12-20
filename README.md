@@ -19,7 +19,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 
 | Bereich | Funktion |
 | --- | --- |
-| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe + HEX-Wert) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; das **Drei-Punkte-Menü** oben rechts bündelt Einkaufsliste, Merkzettel, **Globale Suche**, Inventur, Daten prüfen, Was ist eingelegt? und Einstellungen; sind alle übrigen Menüfunktionen aus, führt das Zahnrad direkt zu den Einstellungen; die **Einkaufsliste** zeigt fast leere Sorten mit Häkchen zum Abhaken; die **Merkliste** sammelt Spulen für anstehende Projekte und bleibt lokal auf dem Gerät; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
+| Bestand | Liste aller Spulen, **sortierbar nach Spool-ID, Restgewicht oder Name** (Einstellungen → Darstellung → Liste), mit Suche nach ID, Material, Hersteller, Farbe, Ort und **Notiz** (englische Farben auch auf Deutsch, z. B. „schwarz“ → Black); **mehrere Begriffe werden UND-verknüpft** („pla schwarz“ findet nur PLA in Schwarz); die Suche nach `refill` oder `ohne` zeigt alle Spulen ohne Spule und lässt sich mit Material oder Farbe kombinieren; **gleiche Spulen** (Material + Hersteller + Farbe + HEX-Wert) erscheinen als eine Zeile mit summiertem Restgewicht – abschaltbar unter Einstellungen → Funktionen, getrennt für schreibbare und Nur-Lese-Tabellen; eine aufklappbare **Statistik-Karte** fasst Anzahl, Gesamtrest, **Lagerwert und Restwert**, fast leere Spulen, Refills, **Ø €/kg**, **eingelegte Spulen** und die Verteilung nach Material zusammen und filtert per Tipp auf ein Material; ein **Trocknen-Filter** („Trocknen (N)“) zeigt fällige Spulen; das **Drei-Punkte-Menü** oben rechts bündelt Einkaufsliste, Merkzettel, **Globale Suche**, Inventur, Daten prüfen, Was ist eingelegt? und Einstellungen; sind alle übrigen Menüfunktionen aus, führt das Zahnrad direkt zu den Einstellungen; die untere **Schnellzugriffsleiste** (abschaltbar unter Einstellungen → Funktionen) bietet vier frei belegbare Menüpunkte und die feste Scan-Taste in der Mitte; die **Einkaufsliste** zeigt fast leere Sorten mit Häkchen zum Abhaken; die **Merkliste** sammelt Spulen für anstehende Projekte und bleibt lokal auf dem Gerät; ein **Löschen** lässt sich über die Snackbar kurzzeitig mit „Rückgängig“ zurücknehmen |
 | Farbkarten | Umschalter oben rechts: zeigt die Spulen **nach Filamenttyp gruppiert** als quadratische Farbkarten (HEX-Farbe, **auch Verläufe, Marmor und Transparenz**, 4–5 pro Reihe) mit dezentem Füllstandsbalken (Bezug: Füllgewicht der Spule, sonst 1 kg); **gleiche Spulen** werden zu einer Karte mit **×N**-Zähler und summiertem Restgewicht zusammengefasst (abschaltbar unter Einstellungen → Funktionen); innerhalb einer Gruppe **nach Farbverlauf sortiert** (Farbton, danach Grautöne von dunkel nach hell); **Zwei-Finger-Zoom** ändert die Kartengröße (2–8 pro Reihe), **Doppel-Tipp** auf eine Karte oder freie Fläche setzt auf die eingestellte Größe zurück (Standard 5 pro Reihe, einstellbar unter Einstellungen → Darstellung); **Tippen** öffnet die Details (bei mehreren gleichen Spulen die Auswahl), **langes Drücken** den Gewichtsdialog |
 | Filter | Schnellfilter nach Material in beiden Ansichten – **Tippen** wählt ein Material, **langes Drücken** fügt weitere hinzu (Mehrfachauswahl); **Fast leer** (Rest höchstens der eingestellten Schwelle, Standard 20 %; 10/20/30 % unter Einstellungen → Darstellung) gibt es nur in der Listenansicht – dort lässt sich die gefilterte Liste per **Teilen**-Symbol über das Android-Teilen-Menü (WhatsApp, Mail usw.) versenden |
 | Mehrfachauswahl | Über das **Auswahl-Symbol** oben rechts in der Listenansicht mehrere Spulen markieren (Tippen oder langes Drücken). Die Aktionsleiste ändert gemeinsam **Ort/Regal/Fach**, setzt **„heute getrocknet“**, teilt die Auswahl als CSV oder löscht sie nach Bestätigung. Gruppierte gleiche Spulen werden als ganze Gruppe markiert; **Alle/Keine** bezieht sich auf die gefilterte Liste, **Fertig** beendet den Modus. Abschaltbar unter Einstellungen → Funktionen; in Nur-Lese-Tabellen nicht verfügbar |
@@ -35,7 +35,7 @@ gelesen. Alternativ ist die manuelle Eingabe möglich.
 | Kopieren | Über das Kopier-Symbol in der Detailansicht oder beim Bearbeiten; alle Daten werden übernommen, das Anlagedatum jedoch nicht (die Kopie erhält das heutige Datum), die Kopie erhält die **nächste freie ID** oder eine **eigene ID** (mit Prüfung auf bereits vergebene IDs) |
 | Löschen | Mit Bestätigungsdialog; die App kehrt danach sofort zur Übersicht zurück und quittiert das Löschen mit einer Meldung |
 | Scannen | Kamera erkennt Spool-ID als Barcode oder Text, **nur innerhalb des sichtbaren Rahmens** und erst nach stabiler Erkennung; Treffer werden zur Bestätigung angezeigt und lösen eine kurze Vibration aus (Stärke **Leicht / Mittel / Stark** unter Einstellungen → Funktionen). Alternativ liest ein **NFC-Tag** die ID im selben Bildschirm; die Erfassungsart **Kamera / NFC / Beides** steht unter Einstellungen → Funktionen (nur in schreibbaren Tabellen). Im Treffer-Dialog lässt sich neben **Öffnen**, **Weiter scannen** und **Schnelländerung** auch der **Lagerort** direkt ändern. Ohne NFC-Hardware oder bei ausgeschaltetem NFC erscheint ein Hinweis, die manuelle Eingabe bleibt verfügbar |
-| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Schriftgröße der App** 80–150 %, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Merkliste, **Globale Suche**, Inventur, Statistik, Mehrfachauswahl, Daten prüfen, Was ist eingelegt?, **Spool-ID erfassen: Kamera/NFC/Beides**, **Scan-Vibration: Leicht/Mittel/Stark**, **Automatische Update-Prüfung** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie), **Updates** (installierte Version, manuelle Prüfung und Release-Link) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen); **Inventur**, **Daten prüfen** und **Was ist eingelegt?** liegen im Drei-Punkte-Menü des Bestands; ganz unten führen zwei gleich breite Buttons zu **Buy me a coffee** (`buymeacoffee.com/nextlayerlines`) und **MakerWorld** (`makerworld.com/de/@NextLayerLines`) – nebeneinander, wenn der Platz reicht, sonst untereinander |
+| Einstellungen | **Tabellen** (aufklappbare Karten je Tabelle mit **Daten** inkl. Verbindungstest, **Tabelle vorbereiten** und **CSV**-Import/-Export sowie ein Bereich für **Nur-Lese-Links** auf freigegebene Sheets), **Darstellung** (Design **Petrol & Copper**, **Clean Slate & Indigo**, **Natur** oder **Tech & SaaS**, Hell/Dunkel/System, **Schriftgröße der App** 80–150 %, **Startansicht** Liste oder Farbkarten, Kartengröße für den Doppel-Tipp, **Listen-Sortierung**, **Fast-leer-Schwelle**), **Funktionen** (Wischen in Details, Einkaufsliste, Merkliste, **Globale Suche**, Inventur, Statistik, Mehrfachauswahl, Daten prüfen, Was ist eingelegt?, **Schnellzugriff unten** mit fester Scan-Taste und ein-/ausblendbaren, frei belegbaren Menüplätzen, **Spool-ID erfassen: Kamera/NFC/Beides**, **Scan-Vibration: Leicht/Mittel/Stark**, **Automatische Update-Prüfung** sowie das Zusammenfassen gleicher Spulen in einer Karte mit Schaltern für schreibbare und Nur-Lese-Tabellen), **Trocknung** (Erinnerung an/aus und Intervalle je Materialfamilie), **Updates** (installierte Version, manuelle Prüfung und Release-Link) sowie **Sicherung** (Tabellen und Einstellungen als JSON-Datei sichern bzw. wiederherstellen); **Inventur**, **Daten prüfen** und **Was ist eingelegt?** liegen im Drei-Punkte-Menü des Bestands; ganz unten führen zwei gleich breite Buttons zu **Buy me a coffee** (`buymeacoffee.com/nextlayerlines`) und **MakerWorld** (`makerworld.com/de/@NextLayerLines`) – nebeneinander, wenn der Platz reicht, sonst untereinander |
 | Darstellung | Vier Designs mit je eigenem Hell- und Dunkelmodus (System, Hell, Dunkel) sowie **Schriftgröße der App** (80–150 %) |
 
 Das Feld **Rest (g)** ist im Sheet eine Formel (`=S3-Q3`, also Messwert minus
@@ -472,7 +472,9 @@ Die Einstellungen sind in eine Übersicht mit mehreren Unterseiten gegliedert:
   Doppel-Tipp, Sortierung der Liste und Fast-leer-Schwelle.
 - **Funktionen** – Wischen in Details, Einkaufsliste, Merkliste, Inventur,
   Statistik, Mehrfachauswahl, Daten prüfen, Was ist eingelegt?,
-  Spool-ID-Erfassung, Scan-Vibration,
+  Spool-ID-Erfassung, Scan-Vibration, Untere Leiste (Schnellzugriff unten mit
+  fester Scan-Taste und vier frei belegbaren Menüplätzen; Leiste und Menüpunkte
+  lassen sich separat ein- und ausblenden),
   Update-Prüfung sowie das Zusammenfassen gleicher Spulen in einer Karte mit
   Schaltern für schreibbare und Nur-Lese-Tabellen.
 - **Updates** – installierte Version, manuelle Prüfung und Verweis auf die
@@ -698,6 +700,41 @@ schreibbare Tabelle voraussetzen, werden ausgeblendet. Bleibt nur
 **Einstellungen** übrig, zeigt die Kopfzeile wieder das **Zahnrad**, das die
 Einstellungen direkt öffnet.
 
+### Schnellzugriff unten
+
+Am unteren Rand liegt eine schwebende **Glasleiste** mit einer festen runden,
+deckenden **Scan-Taste in der Mitte**. Links und rechts davon stehen je zwei
+frei belegbare Plätze; leere Plätze bleiben als Abstand erhalten, damit die
+Scan-Taste mittig bleibt. Die schmale Leiste liegt über dem Inhalt, der bis
+unter das transluzente Glas durchscheint; scrollbare Seiten halten unten genug
+Platz für die Leiste frei. Sie erscheint auf der Bestandsübersicht, der
+Einkaufsliste, dem Merkzettel, der Globalen Suche, der Inventur,
+„Daten prüfen“ und „Was ist eingelegt?“. Auf der Einstellungen-Übersicht,
+Detail-, Bearbeiten-, Scan- und den übrigen Einstellungs-Unterseiten ist sie
+ausgeblendet.
+
+Belegbar sind **Bestand**, **Einkaufsliste**, **Merkzettel**, **Globale Suche**,
+**Inventur**, **Daten prüfen**, **Was ist eingelegt?**, **Einstellungen**,
+**Aktualisieren** (lädt den Bestand neu) oder **Leer**; der Standard sind
+Bestand und Einkaufsliste links sowie Globale Suche und Einstellungen rechts.
+Die Belegung wählt man unter **Einstellungen → Funktionen → Untere Leiste**
+(Links außen, Links innen, Rechts innen, Rechts außen). Wird
+ein bereits belegter Menüpunkt erneut gewählt, tauschen die beiden Plätze. Die
+zur aktuellen Seite gehörende Taste ist farbig hervorgehoben. Menüpunkte, deren
+Funktion abgeschaltet ist oder die eine schreibbare Tabelle voraussetzen, werden
+nicht angeboten bzw. ausgeblendet.
+
+Ist die Leiste eingeschaltet, entfällt auf der Bestandsübersicht der bisherige
+runde **Scan-Button** oben; die Scan-Taste sitzt stattdessen fest in der unteren
+Leiste (in Nur-Lese-Tabellen mit derselben Tabellenauswahl wie bisher). In der
+Karte **Untere Leiste** schaltet **Schnellzugriff unten** die Leiste ab; dann
+erscheint der bisherige Scan-Button wieder. Mit **Menüpunkte anzeigen** werden
+die vier Menüplätze ausgeblendet, sodass nur die Scan-Taste sichtbar bleibt.
+Mit **Drei-Punkte-Menü ersetzen** entfallen die in der unteren Leiste belegten
+Menüpunkte im Drei-Punkte-Menü der Bestandsübersicht; nicht belegte Menüpunkte
+bleiben dort erreichbar. Die Einstellungen und die Belegung sind in der
+**Sicherung** enthalten.
+
 ### Globale Suche
 
 Der Eintrag **Globale Suche** durchsucht **mehrere Tabellen gleichzeitig**;
@@ -859,11 +896,15 @@ Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo, bei
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und
 kann durch ein anderes transparentes WebP/PNG ersetzt werden.
 
-Beim App-Start zeigt die App einen vollflächigen Ladebildschirm mit dem
-zentrierten nLL-Logo und einem dezenten Farbschein in der Akzentfarbe des
-Designs. Das Logo verschwindet, sobald die Spulenliste zum ersten Mal geladen
-wurde – auch wenn das Laden fehlschlägt. Spätere Aktualisierungen zeigen nur
-noch den schmalen Fortschrittsbalken. Beim Start über eine App-Verknüpfung
+Beim App-Start zeigt die App beim ersten Laden bzw. ohne lokalen Zwischenstand
+einen vollflächigen Ladebildschirm mit dem zentrierten nLL-Logo und einem
+dezenten Farbschein in der Akzentfarbe des Designs. Das Logo verschwindet,
+sobald die Spulenliste zum ersten Mal geladen wurde – auch wenn das Laden
+fehlschlägt. Der zuletzt erfolgreich geladene Bestand wird je Tabelle lokal
+gespeichert (ohne Zugangsdaten); bei weiteren Starts erscheint er sofort,
+während im Hintergrund frisch geladen wird. Dann zeigt die App nur den
+schmalen Fortschrittsbalken. Schlägt das Laden fehl, bleibt der gespeicherte
+Bestand mit Fehlermeldung sichtbar. Beim Start über eine App-Verknüpfung
 entfällt der Ladebildschirm, damit die gewählte Aktion sofort erscheint. Die
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr
 transparenter Kanal dient als Maske und wird mit der Primärfarbe des Designs

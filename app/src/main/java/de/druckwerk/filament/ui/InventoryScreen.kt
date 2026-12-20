@@ -98,6 +98,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.druckwerk.filament.R
 import de.druckwerk.filament.UiState
+import de.druckwerk.filament.data.BottomBarAction
 import de.druckwerk.filament.data.CsvExport
 import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.Spool
@@ -136,6 +137,8 @@ fun InventoryScreen(
     showShoppingList: Boolean = true,
     showWatchlist: Boolean = true,
     showGlobalSearch: Boolean = true,
+    showBottomBar: Boolean = false,
+    replacedInOverflow: Set<BottomBarAction> = emptySet(),
     watchlist: List<String> = emptyList(),
     groupSameSpools: Boolean = true,
 ) {
@@ -352,25 +355,35 @@ fun InventoryScreen(
                     IconButton(onClick = onRefresh, enabled = !state.loading) {
                         Icon(Icons.Default.Refresh, contentDescription = "Aktualisieren")
                     }
-                    val menuEntriesAvailable = showShoppingList || showWatchlist ||
-                        showGlobalSearch ||
-                        (
-                            !readOnly && (
-                                state.showInventory || state.showDataQuality ||
-                                    state.showPrinters
-                                )
-                            )
+                    // Menüpunkte, die in der unteren Leiste liegen und die
+                    // Option „Drei-Punkte-Menü ersetzen“ aktiv ist, entfallen hier.
+                    val menuShoppingList = showShoppingList &&
+                        BottomBarAction.SHOPPING_LIST !in replacedInOverflow
+                    val menuWatchlist = showWatchlist &&
+                        BottomBarAction.WATCHLIST !in replacedInOverflow
+                    val menuGlobalSearch = showGlobalSearch &&
+                        BottomBarAction.GLOBAL_SEARCH !in replacedInOverflow
+                    val menuInventory = !readOnly && state.showInventory &&
+                        BottomBarAction.INVENTORY !in replacedInOverflow
+                    val menuDataQuality = !readOnly && state.showDataQuality &&
+                        BottomBarAction.DATA_QUALITY !in replacedInOverflow
+                    val menuPrinters = !readOnly && state.showPrinters &&
+                        BottomBarAction.PRINTERS !in replacedInOverflow
+                    val menuSettings = BottomBarAction.SETTINGS !in replacedInOverflow
+                    val menuEntriesAvailable = menuShoppingList || menuWatchlist ||
+                        menuGlobalSearch || menuInventory || menuDataQuality || menuPrinters
                     if (menuEntriesAvailable) {
                         InventoryHeaderMenu(
                             expanded = showMenu,
                             onOpen = { showMenu = true },
                             onDismiss = { showMenu = false },
-                            showShoppingList = showShoppingList,
-                            showWatchlist = showWatchlist,
-                            showGlobalSearch = showGlobalSearch,
-                            showInventory = !readOnly && state.showInventory,
-                            showDataQuality = !readOnly && state.showDataQuality,
-                            showPrinters = !readOnly && state.showPrinters,
+                            showShoppingList = menuShoppingList,
+                            showWatchlist = menuWatchlist,
+                            showGlobalSearch = menuGlobalSearch,
+                            showInventory = menuInventory,
+                            showDataQuality = menuDataQuality,
+                            showPrinters = menuPrinters,
+                            showSettings = menuSettings,
                             onShoppingList = onShoppingList,
                             onWatchlist = onWatchlist,
                             onGlobalSearch = onGlobalSearch,
@@ -379,7 +392,7 @@ fun InventoryScreen(
                             onPrinters = onPrinters,
                             onSettings = onSettings,
                         )
-                    } else {
+                    } else if (menuSettings) {
                         // Nur der Einstieg zu den Einstellungen übrig: zurück zum
                         // Zahnrad, das direkt öffnet.
                         IconButton(onClick = onSettings) {
@@ -390,7 +403,7 @@ fun InventoryScreen(
             )
         },
         floatingActionButton = {
-            if (!readOnly) {
+            if (!readOnly && !showBottomBar) {
                 FloatingActionButton(
                     onClick = onScan,
                     shape = CircleShape,
@@ -790,7 +803,11 @@ fun InventoryScreen(
                 // LazyColumn. So lässt sich auch eine ausgeklappte Statistik
                 // mit vielen Materialien vollständig durchscrollen.
                 LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        bottom = 96.dp + LocalBottomBarInset.current,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f),
                 ) {
@@ -1304,6 +1321,7 @@ private fun InventoryHeaderMenu(
     showInventory: Boolean,
     showDataQuality: Boolean,
     showPrinters: Boolean,
+    showSettings: Boolean,
     onShoppingList: () -> Unit,
     onWatchlist: () -> Unit,
     onGlobalSearch: () -> Unit,
@@ -1397,17 +1415,19 @@ private fun InventoryHeaderMenu(
                     },
                 )
             }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text("Einstellungen") },
-                leadingIcon = {
-                    Icon(Icons.Default.Settings, contentDescription = null)
-                },
-                onClick = {
-                    onDismiss()
-                    onSettings()
-                },
-            )
+            if (showSettings) {
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text("Einstellungen") },
+                    leadingIcon = {
+                        Icon(Icons.Default.Settings, contentDescription = null)
+                    },
+                    onClick = {
+                        onDismiss()
+                        onSettings()
+                    },
+                )
+            }
         }
     }
 }

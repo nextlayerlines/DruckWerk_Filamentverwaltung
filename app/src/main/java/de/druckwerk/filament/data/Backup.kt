@@ -22,6 +22,14 @@ data class AppBackup(
     val showShoppingList: Boolean = true,
     val showWatchlist: Boolean = true,
     val showGlobalSearch: Boolean = true,
+    /** Schwebende Schnellzugriffsleiste mit fester Scan-Taste anzeigen. */
+    val showBottomBar: Boolean = true,
+    /** Menüpunkte der unteren Leiste anzeigen; die Scan-Taste bleibt immer sichtbar. */
+    val showBottomBarItems: Boolean = true,
+    /** Die in der unteren Leiste belegten Menüpunkte im Drei-Punkte-Menü ausblenden. */
+    val bottomBarReplacesOverflow: Boolean = false,
+    /** Belegung der vier Plätze der unteren Leiste. */
+    val bottomBarSlots: List<String> = BottomBarSlots.DEFAULT,
     val showInventory: Boolean = true,
     val showPrinters: Boolean = true,
     val groupSameSpoolsWrite: Boolean = true,

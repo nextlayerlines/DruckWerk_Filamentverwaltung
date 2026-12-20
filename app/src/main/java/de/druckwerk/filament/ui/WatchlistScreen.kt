@@ -114,7 +114,11 @@ fun WatchlistScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                bottom = 32.dp + LocalBottomBarInset.current,
+            ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item {

@@ -9,12 +9,16 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -24,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -40,16 +46,21 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.druckwerk.filament.ACTION_NEW_SPOOL
 import de.druckwerk.filament.ACTION_SCAN
 import de.druckwerk.filament.BuildConfig
 import de.druckwerk.filament.InventoryViewModel
+import de.druckwerk.filament.data.BottomBarAction
+import de.druckwerk.filament.data.BottomBarSlots
 import de.druckwerk.filament.data.StartView
 import de.druckwerk.filament.data.ThemeDesign
 import de.druckwerk.filament.data.ThemeMode
 import de.druckwerk.filament.data.UiTextScale
+import de.druckwerk.filament.data.availableBottomBarActions
+import de.druckwerk.filament.data.bottomBarReplacedOverflowActions
 import java.time.LocalDate
 
 /** Ziel einer App-Verknüpfung oder eines NFC-Tags. */
@@ -109,6 +120,8 @@ fun App(
         }
     }
     val startedInAction = hasInitialLaunch
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route
 
     var tableRequest by remember { mutableStateOf<LaunchRequest?>(null) }
     var showNoWritableTable by remember { mutableStateOf(false) }
@@ -151,6 +164,69 @@ fun App(
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
             }
+        }
+    }
+
+    // Aktionen der unteren Schnellzugriffsleiste (feste Scan-Taste in der Mitte).
+    val availableBarActions = availableBottomBarActions(
+        readOnly = state.readOnly,
+        showShoppingList = state.showShoppingList,
+        showWatchlist = state.showWatchlist,
+        globalSearchAvailable = state.globalSearchAvailable,
+        showGlobalSearch = state.showGlobalSearch,
+        showInventory = state.showInventory,
+        showDataQuality = state.showDataQuality,
+        showPrinters = state.showPrinters,
+    )
+    // Menüpunkte, die in der unteren Leiste liegen und deshalb im
+    // Drei-Punkte-Menü ausgeblendet werden (nur wenn die Option aktiv ist).
+    val replacedOverflowActions = bottomBarReplacedOverflowActions(
+        showBottomBar = state.showBottomBar,
+        showBottomBarItems = state.showBottomBarItems,
+        replaceOverflow = state.bottomBarReplacesOverflow,
+        bottomBarSlots = state.bottomBarSlots,
+        availableActions = availableBarActions,
+    )
+
+    fun handleBottomBarAction(action: BottomBarAction) {
+        if (action !in availableBarActions) return
+        if (action == BottomBarAction.REFRESH) {
+            vm.refresh()
+            return
+        }
+        if (action == BottomBarAction.HOME) {
+            if (currentRoute == "inventory") return
+            searchOriginProfileId = null
+            backToOverview()
+            return
+        }
+        if (action != BottomBarAction.GLOBAL_SEARCH) {
+            searchOriginProfileId = null
+        } else {
+            searchOriginProfileId = state.activeProfileId
+        }
+        val route = when (action) {
+            BottomBarAction.SHOPPING_LIST -> "shopping"
+            BottomBarAction.WATCHLIST -> "watchlist"
+            BottomBarAction.GLOBAL_SEARCH -> "search"
+            BottomBarAction.INVENTORY -> "settings/inventory"
+            BottomBarAction.DATA_QUALITY -> "settings/data-quality"
+            BottomBarAction.PRINTERS -> "settings/printers"
+            BottomBarAction.SETTINGS -> "settings"
+            else -> return
+        }
+        if (currentRoute == route) return
+        navController.navigate(route) {
+            popUpTo("inventory") { inclusive = false }
+            launchSingleTop = true
+        }
+    }
+
+    fun scanFromBottomBar() {
+        if (state.readOnly) {
+            startLaunch(LaunchRequest(LaunchKind.SCAN))
+        } else {
+            navController.navigate("scan")
         }
     }
 
@@ -232,6 +308,12 @@ fun App(
         }
     }
 
+    val bottomBarVisible = state.showBottomBar && showBottomBarOnRoute(currentRoute)
+    val bottomBarSlots = List(BottomBarSlots.COUNT) { index ->
+        val action = BottomBarAction.fromStorage(state.bottomBarSlots.getOrNull(index))
+        action?.takeIf { it in availableBarActions }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -241,557 +323,602 @@ fun App(
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             },
     ) {
-        NavHost(navController = navController, startDestination = startDestination) {
-
-            composable("inventory") {
-                InventoryScreen(
-                    state = state,
-                    onRefresh = vm::refresh,
-                    onScan = { navController.navigate("scan") },
-                    onAdd = { navController.navigate("create") },
-                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                    onSettings = { navController.navigate("settings") },
-                    onManageTables = { navController.navigate("settings/tables") },
-                    onSelectProfile = vm::selectProfile,
-                    onShoppingList = { navController.navigate("shopping") },
-                    showWatchlist = state.showWatchlist,
-                    showGlobalSearch = state.globalSearchEnabled,
-                    watchlist = state.watchlist,
-                    onWatchlist = { navController.navigate("watchlist") },
-                    onGlobalSearch = {
-                        searchOriginProfileId = state.activeProfileId
-                        navController.navigate("search")
-                    },
-                    onInventory = { navController.navigate("settings/inventory") },
-                    onDataQuality = { navController.navigate("settings/data-quality") },
-                    onPrinters = { navController.navigate("settings/printers") },
-                    onToggleWatchlist = vm::toggleWatchlist,
-                    onLockedChange = { id, locked ->
-                        vm.updateSpool(id, mapOf("locked" to locked.toString()))
-                    },
-                    onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
-                        vm.updateSpool(
-                            id,
-                            weightFields(measured, location, shelf, compartment, spoolWeight),
-                        )
-                    },
-                    onDeleteSpool = { id -> vm.deleteSpool(id) },
-                    onBulkLocation = { ids, location, shelf, compartment ->
-                        vm.updateSpools(
-                            ids,
-                            mapOf(
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
-                        )
-                    },
-                    onBulkDried = { ids ->
-                        vm.updateSpools(ids, mapOf("lastDried" to LocalDate.now().toString()))
-                    },
-                    onBulkDelete = { ids -> vm.deleteSpools(ids) },
-                    startInGrid = state.startView == StartView.GRID,
-                    readOnly = state.readOnly,
-                    showMultiSelect = state.showMultiSelect,
-                    showShoppingList = state.showShoppingList,
-                    groupSameSpools = if (state.readOnly) {
-                        state.groupSameSpoolsReadOnly
-                    } else {
-                        state.groupSameSpoolsWrite
-                    },
-                )
-            }
-
-            composable("shopping") {
-                if (!state.showShoppingList) {
-                    LaunchedEffect(Unit) { navController.popBackStack() }
-                } else {
-                    ShoppingListScreen(
-                        spools = state.spools,
-                        lowStockPercent = state.lowStockPercent,
-                        doneKeys = state.shoppingDone,
-                        onBack = { navController.popBackStack() },
-                        onToggleDone = vm::setShoppingDone,
-                        onClearDone = vm::clearShoppingDone,
-                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (bottomBarVisible) {
+                    AppBottomBar(
+                        slots = bottomBarSlots,
+                        activeAction = bottomBarActionForRoute(currentRoute),
+                        onAction = ::handleBottomBarAction,
+                        onScan = ::scanFromBottomBar,
+                        showItems = state.showBottomBarItems,
                     )
                 }
+            },
+        ) { padding ->
+            // Der Inhalt läuft bis unter die Glasleiste, damit er durch das
+            // transluzente Menü schimmert. Nur oben wird Platz freigehalten;
+            // die Höhe der Leiste geben wir scrollbaren Seiten als Reserve.
+            val barInset = if (bottomBarVisible) padding.calculateBottomPadding() else 0.dp
+            val navModifier = if (bottomBarVisible) {
+                Modifier
+                    .padding(top = padding.calculateTopPadding())
+                    .consumeWindowInsets(WindowInsets.navigationBars)
+            } else {
+                Modifier.padding(padding)
             }
+            CompositionLocalProvider(LocalBottomBarInset provides barInset) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startDestination,
+                    modifier = navModifier,
+                ) {
 
-            composable("watchlist") {
-                if (!state.showWatchlist) {
-                    LaunchedEffect(Unit) { navController.popBackStack() }
-                } else {
-                    WatchlistScreen(
-                        spools = state.spools,
+                composable("inventory") {
+                    InventoryScreen(
+                        state = state,
+                        onRefresh = vm::refresh,
+                        onScan = { navController.navigate("scan") },
+                        onAdd = { navController.navigate("create") },
+                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                        onSettings = { navController.navigate("settings") },
+                        onManageTables = { navController.navigate("settings/tables") },
+                        onSelectProfile = vm::selectProfile,
+                        onShoppingList = { navController.navigate("shopping") },
+                        showWatchlist = state.showWatchlist,
+                        showGlobalSearch = state.globalSearchEnabled,
+                        showBottomBar = state.showBottomBar,
+                        replacedInOverflow = replacedOverflowActions,
                         watchlist = state.watchlist,
-                        onBack = { navController.popBackStack() },
-                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                        onWatchlist = { navController.navigate("watchlist") },
+                        onGlobalSearch = {
+                            searchOriginProfileId = state.activeProfileId
+                            navController.navigate("search")
+                        },
+                        onInventory = { navController.navigate("settings/inventory") },
+                        onDataQuality = { navController.navigate("settings/data-quality") },
+                        onPrinters = { navController.navigate("settings/printers") },
                         onToggleWatchlist = vm::toggleWatchlist,
-                        onClear = vm::clearWatchlist,
+                        onLockedChange = { id, locked ->
+                            vm.updateSpool(id, mapOf("locked" to locked.toString()))
+                        },
+                        onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
+                            vm.updateSpool(
+                                id,
+                                weightFields(measured, location, shelf, compartment, spoolWeight),
+                            )
+                        },
+                        onDeleteSpool = { id -> vm.deleteSpool(id) },
+                        onBulkLocation = { ids, location, shelf, compartment ->
+                            vm.updateSpools(
+                                ids,
+                                mapOf(
+                                    "location" to location,
+                                    "shelf" to shelf,
+                                    "compartment" to compartment,
+                                ),
+                            )
+                        },
+                        onBulkDried = { ids ->
+                            vm.updateSpools(ids, mapOf("lastDried" to LocalDate.now().toString()))
+                        },
+                        onBulkDelete = { ids -> vm.deleteSpools(ids) },
+                        startInGrid = state.startView == StartView.GRID,
+                        readOnly = state.readOnly,
+                        showMultiSelect = state.showMultiSelect,
+                        showShoppingList = state.showShoppingList,
+                        groupSameSpools = if (state.readOnly) {
+                            state.groupSameSpoolsReadOnly
+                        } else {
+                            state.groupSameSpoolsWrite
+                        },
                     )
                 }
-            }
 
-            composable("search") {
-                if (!state.globalSearchEnabled) {
-                    LaunchedEffect(Unit) { navController.popBackStack() }
-                } else {
-                    // Treffer aus anderen Tabellen wechseln nur für die Details
-                    // die aktive Tabelle. Beim Zurückkehren in die Suche gilt
-                    // wieder die Tabelle, aus der die Suche geöffnet wurde.
-                    LaunchedEffect(Unit) {
-                        val origin = searchOriginProfileId
-                        if (origin != null && origin != state.activeProfileId) {
-                            vm.selectProfile(origin)
-                        }
+                composable("shopping") {
+                    if (!state.showShoppingList) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        ShoppingListScreen(
+                            spools = state.spools,
+                            lowStockPercent = state.lowStockPercent,
+                            doneKeys = state.shoppingDone,
+                            onBack = { navController.popBackStack() },
+                            onToggleDone = vm::setShoppingDone,
+                            onClearDone = vm::clearShoppingDone,
+                            onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                        )
                     }
-                    GlobalSearchScreen(
-                        profiles = state.profiles,
-                        activeProfileId = state.activeProfileId,
-                        onBack = {
+                }
+
+                composable("watchlist") {
+                    if (!state.showWatchlist) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        WatchlistScreen(
+                            spools = state.spools,
+                            watchlist = state.watchlist,
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                            onToggleWatchlist = vm::toggleWatchlist,
+                            onClear = vm::clearWatchlist,
+                        )
+                    }
+                }
+
+                composable("search") {
+                    if (!state.globalSearchEnabled) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        // Treffer aus anderen Tabellen wechseln nur für die Details
+                        // die aktive Tabelle. Beim Zurückkehren in die Suche gilt
+                        // wieder die Tabelle, aus der die Suche geöffnet wurde.
+                        LaunchedEffect(Unit) {
                             val origin = searchOriginProfileId
                             if (origin != null && origin != state.activeProfileId) {
                                 vm.selectProfile(origin)
                             }
-                            searchOriginProfileId = null
-                            navController.popBackStack()
-                        },
-                        loadSpools = { profileId -> vm.loadSpools(profileId) },
-                        onOpen = { profileId, spoolId ->
-                            if (profileId != state.activeProfileId) {
-                                vm.selectProfile(profileId)
-                            }
-                            navController.navigate("detail/${Uri.encode(spoolId)}")
-                        },
-                    )
+                        }
+                        GlobalSearchScreen(
+                            profiles = state.profiles,
+                            activeProfileId = state.activeProfileId,
+                            onBack = {
+                                val origin = searchOriginProfileId
+                                if (origin != null && origin != state.activeProfileId) {
+                                    vm.selectProfile(origin)
+                                }
+                                searchOriginProfileId = null
+                                navController.popBackStack()
+                            },
+                            loadSpools = { profileId -> vm.loadSpools(profileId) },
+                            onOpen = { profileId, spoolId ->
+                                if (profileId != state.activeProfileId) {
+                                    vm.selectProfile(profileId)
+                                }
+                                navController.navigate("detail/${Uri.encode(spoolId)}")
+                            },
+                        )
+                    }
                 }
-            }
 
-            composable("scan") {
-                ScanScreen(
-                    onBack = { backToOverview() },
-                    findSpool = { id -> state.spools.firstOrNull { it.id.equals(id, true) } },
-                    knownIds = state.spools.map { it.id }.toSet(),
-                    onScanned = { id ->
-                        val exists = state.spools.any { it.id.equals(id, true) }
-                        if (exists) {
-                            navController.navigate("detail/${Uri.encode(id)}") {
+                composable("scan") {
+                    ScanScreen(
+                        onBack = { backToOverview() },
+                        findSpool = { id -> state.spools.firstOrNull { it.id.equals(id, true) } },
+                        knownIds = state.spools.map { it.id }.toSet(),
+                        onScanned = { id ->
+                            val exists = state.spools.any { it.id.equals(id, true) }
+                            if (exists) {
+                                navController.navigate("detail/${Uri.encode(id)}") {
+                                    popUpTo("scan") { inclusive = true }
+                                }
+                            } else {
+                                navController.navigate("create?scanned=${Uri.encode(id)}") {
+                                    popUpTo("scan") { inclusive = true }
+                                }
+                            }
+                        },
+                        onWeigh = { id ->
+                            navController.navigate("detail/${Uri.encode(id)}?weigh=true") {
                                 popUpTo("scan") { inclusive = true }
                             }
-                        } else {
+                        },
+                        onCreateWithId = { id ->
                             navController.navigate("create?scanned=${Uri.encode(id)}") {
                                 popUpTo("scan") { inclusive = true }
                             }
-                        }
-                    },
-                    onWeigh = { id ->
-                        navController.navigate("detail/${Uri.encode(id)}?weigh=true") {
-                            popUpTo("scan") { inclusive = true }
-                        }
-                    },
-                    onCreateWithId = { id ->
-                        navController.navigate("create?scanned=${Uri.encode(id)}") {
-                            popUpTo("scan") { inclusive = true }
-                        }
-                    },
-                    scanMode = state.scanMode,
-                    scanVibration = state.scanVibration,
-                    knownLocations = remember(state.spools) {
-                        knownValues(state.spools) { it.location }
-                    },
-                    knownShelves = remember(state.spools) {
-                        knownValues(state.spools) { it.shelf }
-                    },
-                    knownCompartments = remember(state.spools) {
-                        knownValues(state.spools) { it.compartment }
-                    },
-                    onSaveLocation = { id, location, shelf, compartment ->
-                        vm.updateSpool(
-                            id,
-                            mapOf(
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
-                        )
-                    },
-                )
-            }
+                        },
+                        scanMode = state.scanMode,
+                        scanVibration = state.scanVibration,
+                        knownLocations = remember(state.spools) {
+                            knownValues(state.spools) { it.location }
+                        },
+                        knownShelves = remember(state.spools) {
+                            knownValues(state.spools) { it.shelf }
+                        },
+                        knownCompartments = remember(state.spools) {
+                            knownValues(state.spools) { it.compartment }
+                        },
+                        onSaveLocation = { id, location, shelf, compartment ->
+                            vm.updateSpool(
+                                id,
+                                mapOf(
+                                    "location" to location,
+                                    "shelf" to shelf,
+                                    "compartment" to compartment,
+                                ),
+                            )
+                        },
+                    )
+                }
 
-            composable(
-                route = "detail/{id}?weigh={weigh}",
-                arguments = listOf(
-                    navArgument("id") { type = NavType.StringType },
-                    navArgument("weigh") {
-                        type = NavType.BoolType
-                        defaultValue = false
-                    },
-                ),
-            ) { entry ->
-                val id = entry.arguments?.getString("id").orEmpty()
-                val weigh = entry.arguments?.getBoolean("weigh") ?: false
-                val spool = state.spools.firstOrNull { it.id.equals(id, true) }
-                DetailScreen(
-                    spool = spool,
-                    loading = state.loading,
-                    openWeightOnStart = weigh,
-                    spools = state.spools,
-                    detailSwipe = state.detailSwipe,
-                    groupSameSpools = if (state.readOnly) {
-                        state.groupSameSpoolsReadOnly
-                    } else {
-                        state.groupSameSpoolsWrite
-                    },
-                    readOnly = state.readOnly,
-                    onBack = {
-                        // Zurück zur vorherigen Ansicht (Übersicht oder
-                        // Einkaufsliste); notfalls die Übersicht anlegen.
-                        if (!navController.popBackStack()) {
-                            navController.navigate("inventory") {
-                                popUpTo(0) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                        }
-                    },
-                    onRefresh = vm::refresh,
-                    onSaveWeight = { measured, location, shelf, compartment, spoolWeight ->
-                        vm.updateSpool(
-                            id,
-                            weightFields(measured, location, shelf, compartment, spoolWeight),
-                        )
-                    },
-                    onSaveLocation = { location, shelf, compartment ->
-                        vm.updateSpool(
-                            id,
-                            mapOf(
-                                "location" to location,
-                                "shelf" to shelf,
-                                "compartment" to compartment,
-                            ),
-                        )
-                    },
-                    onSaveNote = { note ->
-                        vm.updateSpool(id, mapOf("note" to note))
-                    },
-                    onSavePrinter = { printer, slot ->
-                        vm.updateSpool(
-                            id,
-                            mapOf("printer" to printer, "printerSlot" to slot),
-                        )
-                    },
-                    onSaveTemperatures = { fields -> vm.updateSpool(id, fields) },
-                    onSaveSpeeds = { fields -> vm.updateSpool(id, fields) },
-                    onSaveArticle = { fields -> vm.updateSpool(id, fields) },
-                    onSaveDrying = { date ->
-                        vm.updateSpool(id, mapOf("lastDried" to date))
-                    },
-                    onSaveLocked = { locked ->
-                        vm.updateSpool(id, mapOf("locked" to locked.toString()))
-                    },
-                    inWatchlist = state.watchlist.any { it.equals(id, ignoreCase = true) },
-                    onToggleWatchlist = { vm.toggleWatchlist(id) },
-                    showWatchlist = state.showWatchlist,
-                    dryingIntervals = state.dryingIntervals,
-                    showDrying = state.dryingReminder,
-                    scanMode = state.scanMode,
-                    scanVibration = state.scanVibration,
-                    onCopy = { copyId ->
-                        navController.navigate(
-                            "create?scanned=${Uri.encode(copyId)}" +
-                                "&copy=${Uri.encode(id)}",
-                        )
-                    },
-                    onNavigate = { nextId ->
-                        navController.navigate("detail/${Uri.encode(nextId)}") {
-                            popUpTo(entry.destination.id) { inclusive = true }
-                        }
-                    },
-                    onDelete = {
-                        // Sofort zurück zur Übersicht; Fehler beim Löschen
-                        // werden dort als Meldung angezeigt. Stammt die
-                        // Detailansicht aus der Globalen Suche, kehrt die
-                        // Übersicht danach zur ursprünglichen Tabelle zurück.
-                        val restore = searchOriginProfileId
-                        if (restore != null && restore != state.activeProfileId) {
-                            vm.deleteSpool(id) { vm.selectProfile(restore) }
+                composable(
+                    route = "detail/{id}?weigh={weigh}",
+                    arguments = listOf(
+                        navArgument("id") { type = NavType.StringType },
+                        navArgument("weigh") {
+                            type = NavType.BoolType
+                            defaultValue = false
+                        },
+                    ),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    val weigh = entry.arguments?.getBoolean("weigh") ?: false
+                    val spool = state.spools.firstOrNull { it.id.equals(id, true) }
+                    DetailScreen(
+                        spool = spool,
+                        loading = state.loading,
+                        openWeightOnStart = weigh,
+                        spools = state.spools,
+                        detailSwipe = state.detailSwipe,
+                        groupSameSpools = if (state.readOnly) {
+                            state.groupSameSpoolsReadOnly
                         } else {
-                            vm.deleteSpool(id)
-                        }
-                        backToOverview()
-                    },
-                    onCreateMissing = {
-                        navController.navigate("create?scanned=${Uri.encode(id)}") {
-                            popUpTo("inventory")
-                        }
-                    },
-                )
-            }
-
-            composable(
-                route = "edit/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType }),
-            ) { entry ->
-                val id = entry.arguments?.getString("id").orEmpty()
-                val spool = state.spools.firstOrNull { it.id.equals(id, true) }
-                if (spool == null) {
-                    LaunchedEffect(Unit) { navController.popBackStack() }
-                } else {
-                    EditSpoolScreen(
-                        existing = spool,
-                        initialId = spool.id,
-                        isNew = false,
-                        busy = state.saving,
-                        onBack = { navController.popBackStack() },
+                            state.groupSameSpoolsWrite
+                        },
+                        readOnly = state.readOnly,
+                        onBack = {
+                            // Zurück zur vorherigen Ansicht (Übersicht oder
+                            // Einkaufsliste); notfalls die Übersicht anlegen.
+                            if (!navController.popBackStack()) {
+                                navController.navigate("inventory") {
+                                    popUpTo(0) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onRefresh = vm::refresh,
+                        onSaveWeight = { measured, location, shelf, compartment, spoolWeight ->
+                            vm.updateSpool(
+                                id,
+                                weightFields(measured, location, shelf, compartment, spoolWeight),
+                            )
+                        },
+                        onSaveLocation = { location, shelf, compartment ->
+                            vm.updateSpool(
+                                id,
+                                mapOf(
+                                    "location" to location,
+                                    "shelf" to shelf,
+                                    "compartment" to compartment,
+                                ),
+                            )
+                        },
+                        onSaveNote = { note ->
+                            vm.updateSpool(id, mapOf("note" to note))
+                        },
+                        onSavePrinter = { printer, slot ->
+                            vm.updateSpool(
+                                id,
+                                mapOf("printer" to printer, "printerSlot" to slot),
+                            )
+                        },
+                        onSaveTemperatures = { fields -> vm.updateSpool(id, fields) },
+                        onSaveSpeeds = { fields -> vm.updateSpool(id, fields) },
+                        onSaveArticle = { fields -> vm.updateSpool(id, fields) },
+                        onSaveDrying = { date ->
+                            vm.updateSpool(id, mapOf("lastDried" to date))
+                        },
+                        onSaveLocked = { locked ->
+                            vm.updateSpool(id, mapOf("locked" to locked.toString()))
+                        },
+                        inWatchlist = state.watchlist.any { it.equals(id, ignoreCase = true) },
+                        onToggleWatchlist = { vm.toggleWatchlist(id) },
+                        showWatchlist = state.showWatchlist,
+                        dryingIntervals = state.dryingIntervals,
+                        showDrying = state.dryingReminder,
+                        scanMode = state.scanMode,
+                        scanVibration = state.scanVibration,
                         onCopy = { copyId ->
                             navController.navigate(
                                 "create?scanned=${Uri.encode(copyId)}" +
-                                    "&copy=${Uri.encode(spool.id)}",
-                            ) {
-                                // Die Kopie ist ein eigener Vorgang; die
-                                // Bearbeiten-Seite nicht im Verlauf behalten.
-                                popUpTo("edit/{id}") { inclusive = true }
+                                    "&copy=${Uri.encode(id)}",
+                            )
+                        },
+                        onNavigate = { nextId ->
+                            navController.navigate("detail/${Uri.encode(nextId)}") {
+                                popUpTo(entry.destination.id) { inclusive = true }
                             }
                         },
-                        onSave = { _, fields ->
-                            vm.updateSpool(spool.id, fields) { navController.popBackStack() }
+                        onDelete = {
+                            // Sofort zurück zur Übersicht; Fehler beim Löschen
+                            // werden dort als Meldung angezeigt. Stammt die
+                            // Detailansicht aus der Globalen Suche, kehrt die
+                            // Übersicht danach zur ursprünglichen Tabelle zurück.
+                            val restore = searchOriginProfileId
+                            if (restore != null && restore != state.activeProfileId) {
+                                vm.deleteSpool(id) { vm.selectProfile(restore) }
+                            } else {
+                                vm.deleteSpool(id)
+                            }
+                            backToOverview()
+                        },
+                        onCreateMissing = {
+                            navController.navigate("create?scanned=${Uri.encode(id)}") {
+                                popUpTo("inventory")
+                            }
                         },
                     )
                 }
-            }
 
-            composable(
-                route = "create?scanned={scanned}&copy={copy}",
-                arguments = listOf(
-                    navArgument("scanned") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                    navArgument("copy") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                ),
-            ) { entry ->
-                val scanned = entry.arguments?.getString("scanned").orEmpty()
-                val copyId = entry.arguments?.getString("copy").orEmpty()
-                val copyFrom = state.spools.firstOrNull {
-                    copyId.isNotBlank() && it.id.equals(copyId, true)
+                composable(
+                    route = "edit/{id}",
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry ->
+                    val id = entry.arguments?.getString("id").orEmpty()
+                    val spool = state.spools.firstOrNull { it.id.equals(id, true) }
+                    if (spool == null) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        EditSpoolScreen(
+                            existing = spool,
+                            initialId = spool.id,
+                            isNew = false,
+                            busy = state.saving,
+                            onBack = { navController.popBackStack() },
+                            onCopy = { copyId ->
+                                navController.navigate(
+                                    "create?scanned=${Uri.encode(copyId)}" +
+                                        "&copy=${Uri.encode(spool.id)}",
+                                ) {
+                                    // Die Kopie ist ein eigener Vorgang; die
+                                    // Bearbeiten-Seite nicht im Verlauf behalten.
+                                    popUpTo("edit/{id}") { inclusive = true }
+                                }
+                            },
+                            onSave = { _, fields ->
+                                vm.updateSpool(spool.id, fields) { navController.popBackStack() }
+                            },
+                        )
+                    }
                 }
-                EditSpoolScreen(
-                    existing = null,
-                    initialId = scanned,
-                    isNew = true,
-                    copyFrom = copyFrom,
-                    busy = state.creating,
-                    spools = state.spools,
-                    tableName = state.activeProfile?.name,
-                    profiles = state.profiles,
-                    activeProfileId = state.activeProfileId,
-                    onSelectTable = vm::selectProfile,
-                    onBack = {
-                        if (copyFrom != null) {
-                            navController.popBackStack()
-                        } else {
-                            backToOverview()
-                        }
-                    },
-                    onSave = { id, fields ->
-                        vm.createSpool(id, fields) { newId ->
-                            if (startedInAction) {
-                                // Beim Shortcut-Start fehlt die Übersicht im
-                                // Verlauf; als Basis unter das Detail legen.
-                                navController.navigate("inventory") {
-                                    popUpTo(0) { inclusive = true }
+
+                composable(
+                    route = "create?scanned={scanned}&copy={copy}",
+                    arguments = listOf(
+                        navArgument("scanned") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("copy") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    val scanned = entry.arguments?.getString("scanned").orEmpty()
+                    val copyId = entry.arguments?.getString("copy").orEmpty()
+                    val copyFrom = state.spools.firstOrNull {
+                        copyId.isNotBlank() && it.id.equals(copyId, true)
+                    }
+                    EditSpoolScreen(
+                        existing = null,
+                        initialId = scanned,
+                        isNew = true,
+                        copyFrom = copyFrom,
+                        busy = state.creating,
+                        spools = state.spools,
+                        tableName = state.activeProfile?.name,
+                        profiles = state.profiles,
+                        activeProfileId = state.activeProfileId,
+                        onSelectTable = vm::selectProfile,
+                        onBack = {
+                            if (copyFrom != null) {
+                                navController.popBackStack()
+                            } else {
+                                backToOverview()
+                            }
+                        },
+                        onSave = { id, fields ->
+                            vm.createSpool(id, fields) { newId ->
+                                if (startedInAction) {
+                                    // Beim Shortcut-Start fehlt die Übersicht im
+                                    // Verlauf; als Basis unter das Detail legen.
+                                    navController.navigate("inventory") {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                }
+                                navController.navigate("detail/${Uri.encode(newId)}") {
+                                    // Das Formular nicht im Zurück-Verlauf lassen.
+                                    popUpTo("create?scanned={scanned}&copy={copy}") { inclusive = true }
                                 }
                             }
-                            navController.navigate("detail/${Uri.encode(newId)}") {
-                                // Das Formular nicht im Zurück-Verlauf lassen.
-                                popUpTo("create?scanned={scanned}&copy={copy}") { inclusive = true }
-                            }
-                        }
-                    },
-                )
-            }
-
-            composable("settings") {
-                SettingsScreen(
-                    state = state,
-                    themeMode = themeMode,
-                    themeDesign = themeDesign,
-                    uiTextScalePercent = uiTextScalePercent,
-                    startView = state.startView,
-                    onBack = { navController.popBackStack() },
-                    onTables = { navController.navigate("settings/tables") },
-                    onAppearance = { navController.navigate("settings/appearance") },
-                    onFeatures = { navController.navigate("settings/features") },
-                    onBackup = { navController.navigate("settings/backup") },
-                    onDrying = { navController.navigate("settings/drying") },
-                    onUpdates = { navController.navigate("settings/update") },
-                )
-            }
-
-            composable("settings/inventory") {
-                InventorySessionScreen(
-                    spools = state.spools,
-                    readOnly = state.readOnly,
-                    onBack = { navController.popBackStack() },
-                    onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
-                        vm.updateSpool(
-                            id,
-                            weightFields(measured, location, shelf, compartment, spoolWeight),
-                        )
-                    },
-                    onDeleteSpool = { id -> vm.deleteSpool(id) },
-                    scanVibration = state.scanVibration,
-                )
-            }
-
-            composable("settings/tables") {
-                TableSettingsScreen(
-                    state = state,
-                    onBack = { navController.popBackStack() },
-                    onSaveProfile = vm::updateProfileSettings,
-                    onTestProfile = vm::testProfile,
-                    onPrepareProfile = vm::prepareProfile,
-                    onAddProfile = vm::addProfile,
-                    onSelectProfile = vm::selectProfile,
-                    onDeleteProfile = vm::deleteProfile,
-                    onAddSheetProfile = vm::addSheetProfile,
-                    onUpdateSheetProfile = vm::updateSheetProfile,
-                    onTestSheetProfile = vm::testSheetProfile,
-                    onClearTest = vm::clearTestResult,
-                    onLoadViewConfig = vm::loadViewConfig,
-                    onSaveViewConfig = vm::saveViewConfig,
-                    onCloseViewConfig = vm::closeViewConfig,
-                    onImportFor = vm::importSpools,
-                    onLoadSpools = vm::loadSpools,
-                    onMessage = vm::showMessage,
-                )
-            }
-
-            composable("settings/appearance") {
-                AppearanceSettingsScreen(
-                    themeMode = themeMode,
-                    themeDesign = themeDesign,
-                    textScalePercent = uiTextScalePercent,
-                    startView = state.startView,
-                    cardResetColumns = state.cardResetColumns,
-                    spoolSort = state.spoolSort,
-                    lowStockPercent = state.lowStockPercent,
-                    readOnly = state.readOnly,
-                    onBack = { navController.popBackStack() },
-                    onThemeModeChange = onThemeModeChange,
-                    onThemeDesignChange = onThemeDesignChange,
-                    onTextScaleChange = onUiTextScaleChange,
-                    onStartViewChange = vm::setStartView,
-                    onCardResetColumnsChange = vm::setCardResetColumns,
-                    onSpoolSortChange = vm::setSpoolSort,
-                    onLowStockPercentChange = vm::setLowStockPercent,
-                )
-            }
-
-            composable("settings/features") {
-                FeatureSettingsScreen(
-                    detailSwipe = state.detailSwipe,
-                    showShoppingList = state.showShoppingList,
-                    showWatchlist = state.showWatchlist,
-                    showGlobalSearch = state.showGlobalSearch,
-                    globalSearchAvailable = state.globalSearchAvailable,
-                    showInventory = state.showInventory,
-                    showPrinters = state.showPrinters,
-                    showStats = state.showStats,
-                    groupSameSpoolsWrite = state.groupSameSpoolsWrite,
-                    groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
-                    showMultiSelect = state.showMultiSelect,
-                    showDataQuality = state.showDataQuality,
-                    scanMode = state.scanMode,
-                    scanVibration = state.scanVibration,
-                    updateCheckEnabled = state.updateCheckEnabled,
-                    readOnly = state.readOnly,
-                    onBack = { navController.popBackStack() },
-                    onDetailSwipeChange = vm::setDetailSwipe,
-                    onShowShoppingListChange = vm::setShowShoppingList,
-                    onShowWatchlistChange = vm::setShowWatchlist,
-                    onShowGlobalSearchChange = vm::setShowGlobalSearch,
-                    onShowInventoryChange = vm::setShowInventory,
-                    onShowPrintersChange = vm::setShowPrinters,
-                    onShowStatsChange = vm::setShowStats,
-                    onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
-                    onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
-                    onShowMultiSelectChange = vm::setShowMultiSelect,
-                    onShowDataQualityChange = vm::setShowDataQuality,
-                    onScanModeChange = vm::setScanMode,
-                    onScanVibrationChange = vm::setScanVibration,
-                    onUpdateCheckEnabledChange = vm::setUpdateCheckEnabled,
-                )
-            }
-
-            composable("settings/update") {
-                UpdateScreen(
-                    currentVersion = BuildConfig.VERSION_NAME,
-                    enabled = state.updateCheckEnabled,
-                    checking = state.checkingUpdate,
-                    result = state.updateResult,
-                    onBack = { navController.popBackStack() },
-                    onCheck = { vm.checkForUpdates(manual = true) },
-                    onEnabledChange = vm::setUpdateCheckEnabled,
-                )
-            }
-
-            composable("settings/drying") {
-                DryingSettingsScreen(
-                    reminder = state.dryingReminder,
-                    intervals = state.dryingIntervals,
-                    spools = state.spools,
-                    onBack = { navController.popBackStack() },
-                    onReminderChange = vm::setDryingReminder,
-                    onDaysChange = vm::setDryingDays,
-                    onOpenSpool = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                )
-            }
-
-            composable("settings/printers") {
-                PrinterOverviewScreen(
-                    spools = state.spools,
-                    onBack = { navController.popBackStack() },
-                    onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                )
-            }
-
-            composable("settings/data-quality") {
-                if (state.readOnly || !state.showDataQuality) {
-                    LaunchedEffect(Unit) { navController.popBackStack() }
-                } else {
-                    DataQualityScreen(
-                        spools = state.spools,
-                        hiddenIssues = state.hiddenDataIssues,
-                        onBack = { navController.popBackStack() },
-                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
-                        onIssueEnabledChange = { type, enabled ->
-                            vm.setDataIssueEnabled(type.name, enabled)
                         },
                     )
                 }
-            }
 
-            composable("settings/backup") {
-                BackupSettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    createBackup = vm::backupJson,
-                    onRestore = { raw ->
-                        val backup = vm.restoreBackup(raw)
-                        if (backup != null) {
-                            onThemeModeChange(ThemeMode.fromStorage(backup.themeMode))
-                            onThemeDesignChange(ThemeDesign.fromStorage(backup.themeDesign))
-                            onUiTextScaleChange(backup.uiTextScalePercent)
-                        }
-                        backup != null
-                    },
-                    onMessage = vm::showMessage,
-                )
+                composable("settings") {
+                    SettingsScreen(
+                        state = state,
+                        themeMode = themeMode,
+                        themeDesign = themeDesign,
+                        uiTextScalePercent = uiTextScalePercent,
+                        startView = state.startView,
+                        onBack = { navController.popBackStack() },
+                        onTables = { navController.navigate("settings/tables") },
+                        onAppearance = { navController.navigate("settings/appearance") },
+                        onFeatures = { navController.navigate("settings/features") },
+                        onBackup = { navController.navigate("settings/backup") },
+                        onDrying = { navController.navigate("settings/drying") },
+                        onUpdates = { navController.navigate("settings/update") },
+                    )
+                }
+
+                composable("settings/inventory") {
+                    InventorySessionScreen(
+                        spools = state.spools,
+                        readOnly = state.readOnly,
+                        onBack = { navController.popBackStack() },
+                        onSaveWeight = { id, measured, location, shelf, compartment, spoolWeight ->
+                            vm.updateSpool(
+                                id,
+                                weightFields(measured, location, shelf, compartment, spoolWeight),
+                            )
+                        },
+                        onDeleteSpool = { id -> vm.deleteSpool(id) },
+                        scanVibration = state.scanVibration,
+                    )
+                }
+
+                composable("settings/tables") {
+                    TableSettingsScreen(
+                        state = state,
+                        onBack = { navController.popBackStack() },
+                        onSaveProfile = vm::updateProfileSettings,
+                        onTestProfile = vm::testProfile,
+                        onPrepareProfile = vm::prepareProfile,
+                        onAddProfile = vm::addProfile,
+                        onSelectProfile = vm::selectProfile,
+                        onDeleteProfile = vm::deleteProfile,
+                        onAddSheetProfile = vm::addSheetProfile,
+                        onUpdateSheetProfile = vm::updateSheetProfile,
+                        onTestSheetProfile = vm::testSheetProfile,
+                        onClearTest = vm::clearTestResult,
+                        onLoadViewConfig = vm::loadViewConfig,
+                        onSaveViewConfig = vm::saveViewConfig,
+                        onCloseViewConfig = vm::closeViewConfig,
+                        onImportFor = vm::importSpools,
+                        onLoadSpools = vm::loadSpools,
+                        onMessage = vm::showMessage,
+                    )
+                }
+
+                composable("settings/appearance") {
+                    AppearanceSettingsScreen(
+                        themeMode = themeMode,
+                        themeDesign = themeDesign,
+                        textScalePercent = uiTextScalePercent,
+                        startView = state.startView,
+                        cardResetColumns = state.cardResetColumns,
+                        spoolSort = state.spoolSort,
+                        lowStockPercent = state.lowStockPercent,
+                        readOnly = state.readOnly,
+                        onBack = { navController.popBackStack() },
+                        onThemeModeChange = onThemeModeChange,
+                        onThemeDesignChange = onThemeDesignChange,
+                        onTextScaleChange = onUiTextScaleChange,
+                        onStartViewChange = vm::setStartView,
+                        onCardResetColumnsChange = vm::setCardResetColumns,
+                        onSpoolSortChange = vm::setSpoolSort,
+                        onLowStockPercentChange = vm::setLowStockPercent,
+                    )
+                }
+
+                composable("settings/features") {
+                    FeatureSettingsScreen(
+                        detailSwipe = state.detailSwipe,
+                        showShoppingList = state.showShoppingList,
+                        showWatchlist = state.showWatchlist,
+                        showGlobalSearch = state.showGlobalSearch,
+                        globalSearchAvailable = state.globalSearchAvailable,
+                        showInventory = state.showInventory,
+                        showPrinters = state.showPrinters,
+                        showStats = state.showStats,
+                        groupSameSpoolsWrite = state.groupSameSpoolsWrite,
+                        groupSameSpoolsReadOnly = state.groupSameSpoolsReadOnly,
+                        showMultiSelect = state.showMultiSelect,
+                        showDataQuality = state.showDataQuality,
+                        showBottomBar = state.showBottomBar,
+                        showBottomBarItems = state.showBottomBarItems,
+                        bottomBarReplacesOverflow = state.bottomBarReplacesOverflow,
+                        bottomBarSlots = state.bottomBarSlots,
+                        scanMode = state.scanMode,
+                        scanVibration = state.scanVibration,
+                        updateCheckEnabled = state.updateCheckEnabled,
+                        readOnly = state.readOnly,
+                        onBack = { navController.popBackStack() },
+                        onDetailSwipeChange = vm::setDetailSwipe,
+                        onShowShoppingListChange = vm::setShowShoppingList,
+                        onShowWatchlistChange = vm::setShowWatchlist,
+                        onShowGlobalSearchChange = vm::setShowGlobalSearch,
+                        onShowInventoryChange = vm::setShowInventory,
+                        onShowPrintersChange = vm::setShowPrinters,
+                        onShowStatsChange = vm::setShowStats,
+                        onGroupSameSpoolsWriteChange = vm::setGroupSameSpoolsWrite,
+                        onGroupSameSpoolsReadOnlyChange = vm::setGroupSameSpoolsReadOnly,
+                        onShowMultiSelectChange = vm::setShowMultiSelect,
+                        onShowDataQualityChange = vm::setShowDataQuality,
+                        onShowBottomBarChange = vm::setShowBottomBar,
+                        onShowBottomBarItemsChange = vm::setShowBottomBarItems,
+                        onBottomBarReplacesOverflowChange = vm::setBottomBarReplacesOverflow,
+                        onBottomBarSlotChange = vm::setBottomBarSlot,
+                        onScanModeChange = vm::setScanMode,
+                        onScanVibrationChange = vm::setScanVibration,
+                        onUpdateCheckEnabledChange = vm::setUpdateCheckEnabled,
+                    )
+                }
+
+                composable("settings/update") {
+                    UpdateScreen(
+                        currentVersion = BuildConfig.VERSION_NAME,
+                        enabled = state.updateCheckEnabled,
+                        checking = state.checkingUpdate,
+                        result = state.updateResult,
+                        onBack = { navController.popBackStack() },
+                        onCheck = { vm.checkForUpdates(manual = true) },
+                        onEnabledChange = vm::setUpdateCheckEnabled,
+                    )
+                }
+
+                composable("settings/drying") {
+                    DryingSettingsScreen(
+                        reminder = state.dryingReminder,
+                        intervals = state.dryingIntervals,
+                        spools = state.spools,
+                        onBack = { navController.popBackStack() },
+                        onReminderChange = vm::setDryingReminder,
+                        onDaysChange = vm::setDryingDays,
+                        onOpenSpool = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    )
+                }
+
+                composable("settings/printers") {
+                    PrinterOverviewScreen(
+                        spools = state.spools,
+                        onBack = { navController.popBackStack() },
+                        onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                    )
+                }
+
+                composable("settings/data-quality") {
+                    if (state.readOnly || !state.showDataQuality) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        DataQualityScreen(
+                            spools = state.spools,
+                            hiddenIssues = state.hiddenDataIssues,
+                            onBack = { navController.popBackStack() },
+                            onOpen = { id -> navController.navigate("detail/${Uri.encode(id)}") },
+                            onIssueEnabledChange = { type, enabled ->
+                                vm.setDataIssueEnabled(type.name, enabled)
+                            },
+                        )
+                    }
+                }
+
+                composable("settings/backup") {
+                    BackupSettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        createBackup = vm::backupJson,
+                        onRestore = { raw ->
+                            val backup = vm.restoreBackup(raw)
+                            if (backup != null) {
+                                onThemeModeChange(ThemeMode.fromStorage(backup.themeMode))
+                                onThemeDesignChange(ThemeDesign.fromStorage(backup.themeDesign))
+                                onUiTextScaleChange(backup.uiTextScalePercent)
+                            }
+                            backup != null
+                        },
+                        onMessage = vm::showMessage,
+                    )
+                }
+            }
             }
         }
 

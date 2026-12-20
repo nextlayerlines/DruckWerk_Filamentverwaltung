@@ -1,6 +1,9 @@
 package de.druckwerk.filament.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,8 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,15 +35,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.druckwerk.filament.data.BottomBarAction
+import de.druckwerk.filament.data.BottomBarSlots
 import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.ScanVibration
+import de.druckwerk.filament.data.availableBottomBarActions
 
 /**
  * Unterseite: Funktionen der App ein- und ausschalten (Wischen, Einkaufsliste,
@@ -54,6 +70,10 @@ fun FeatureSettingsScreen(
     groupSameSpoolsReadOnly: Boolean,
     showMultiSelect: Boolean,
     showDataQuality: Boolean,
+    showBottomBar: Boolean = true,
+    showBottomBarItems: Boolean = true,
+    bottomBarReplacesOverflow: Boolean = false,
+    bottomBarSlots: List<String> = BottomBarSlots.DEFAULT,
     scanMode: ScanMode = ScanMode.BOTH,
     scanVibration: ScanVibration = ScanVibration.MEDIUM,
     updateCheckEnabled: Boolean = true,
@@ -70,12 +90,37 @@ fun FeatureSettingsScreen(
     onGroupSameSpoolsReadOnlyChange: (Boolean) -> Unit,
     onShowMultiSelectChange: (Boolean) -> Unit,
     onShowDataQualityChange: (Boolean) -> Unit,
+    onShowBottomBarChange: (Boolean) -> Unit = {},
+    onShowBottomBarItemsChange: (Boolean) -> Unit = {},
+    onBottomBarReplacesOverflowChange: (Boolean) -> Unit = {},
+    onBottomBarSlotChange: (Int, BottomBarAction?) -> Unit = { _, _ -> },
     onScanModeChange: (ScanMode) -> Unit = {},
     onScanVibrationChange: (ScanVibration) -> Unit = {},
     onUpdateCheckEnabledChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     val nfcReady = remember(context) { nfcSupported(context) }
+    val availableBarActions = remember(
+        readOnly,
+        showShoppingList,
+        showWatchlist,
+        showGlobalSearch,
+        globalSearchAvailable,
+        showInventory,
+        showDataQuality,
+        showPrinters,
+    ) {
+        availableBottomBarActions(
+            readOnly = readOnly,
+            showShoppingList = showShoppingList,
+            showWatchlist = showWatchlist,
+            globalSearchAvailable = globalSearchAvailable,
+            showGlobalSearch = showGlobalSearch,
+            showInventory = showInventory,
+            showDataQuality = showDataQuality,
+            showPrinters = showPrinters,
+        )
+    }
     Scaffold(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
@@ -243,6 +288,82 @@ fun FeatureSettingsScreen(
                 }
             }
 
+            item {
+                FeatureChoiceCard(
+                    title = "Untere Leiste",
+                    description = "Schnellzugriff am unteren Rand mit fester Scan-Taste " +
+                        "in der Mitte und vier frei belegbaren Menüpunkten.",
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FeatureToggleRow(
+                            title = "Schnellzugriff unten",
+                            description = "Schwebende Glasleiste am unteren Rand mit " +
+                                "fester Scan-Taste in der Mitte zeigen. Ausgeschaltet " +
+                                "erscheint der bisherige Scan-Button wieder oben.",
+                            checked = showBottomBar,
+                            onCheckedChange = onShowBottomBarChange,
+                        )
+                        if (showBottomBar) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant
+                                    .copy(alpha = 0.35f),
+                            )
+                            FeatureToggleRow(
+                                title = "Menüpunkte anzeigen",
+                                description = "Ausgeschaltet sind die vier Plätze " +
+                                    "ausgeblendet und nur die Scan-Taste in der Mitte ist " +
+                                    "sichtbar; die Belegung bleibt gespeichert.",
+                                checked = showBottomBarItems,
+                                onCheckedChange = onShowBottomBarItemsChange,
+                            )
+                            if (showBottomBarItems) {
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                        .copy(alpha = 0.35f),
+                                )
+                                val positionLabels = listOf(
+                                    "Links außen",
+                                    "Links innen",
+                                    "Rechts innen",
+                                    "Rechts außen",
+                                )
+                                positionLabels.forEachIndexed { index, title ->
+                                    BottomBarSlotPickerRow(
+                                        title = title,
+                                        action = BottomBarAction.fromStorage(
+                                            bottomBarSlots.getOrNull(index),
+                                        ),
+                                        availableActions = availableBarActions,
+                                        onSelect = { action ->
+                                            onBottomBarSlotChange(index, action)
+                                        },
+                                    )
+                                    if (index < positionLabels.lastIndex) {
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant
+                                                .copy(alpha = 0.35f),
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(
+                                    color = MaterialTheme.colorScheme.outlineVariant
+                                        .copy(alpha = 0.35f),
+                                )
+                                FeatureToggleRow(
+                                    title = "Drei-Punkte-Menü ersetzen",
+                                    description = "Die in der unteren Leiste " +
+                                        "belegten Menüpunkte im Drei-Punkte-Menü " +
+                                        "ausblenden. Nicht belegte Menüpunkte bleiben " +
+                                        "dort erreichbar.",
+                                    checked = bottomBarReplacesOverflow,
+                                    onCheckedChange = onBottomBarReplacesOverflowChange,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (!readOnly) {
                 item {
                     FeatureChoiceCard(
@@ -343,6 +464,99 @@ private fun FeatureChoiceCard(
                     text = note,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomBarSlotPickerRow(
+    title: String,
+    action: BottomBarAction?,
+    availableActions: List<BottomBarAction>,
+    onSelect: (BottomBarAction?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val hidden = action != null && action !in availableActions
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { expanded = true }
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = when {
+                        action == null -> "Leer"
+                        hidden -> "${action.label()} (ausgeblendet)"
+                        else -> action.label()
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = if (action == null || hidden) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                contentDescription = "Menüpunkt wählen",
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, glassBorderBrush()),
+        ) {
+            DropdownMenuItem(
+                text = { Text("Leer") },
+                leadingIcon = {
+                    Icon(Icons.Default.Clear, contentDescription = null)
+                },
+                trailingIcon = if (action == null) {
+                    {
+                        Icon(Icons.Default.Check, contentDescription = null)
+                    }
+                } else {
+                    null
+                },
+                onClick = {
+                    expanded = false
+                    onSelect(null)
+                },
+            )
+            availableActions.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(option.label()) },
+                    leadingIcon = {
+                        Icon(option.icon(), contentDescription = null)
+                    },
+                    trailingIcon = if (action == option) {
+                        {
+                            Icon(Icons.Default.Check, contentDescription = null)
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(option)
+                    },
                 )
             }
         }

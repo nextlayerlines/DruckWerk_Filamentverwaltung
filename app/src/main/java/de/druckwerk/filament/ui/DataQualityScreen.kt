@@ -107,7 +107,12 @@ fun DataQualityScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = 16.dp,
+                bottom = 16.dp + LocalBottomBarInset.current,
+            ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
