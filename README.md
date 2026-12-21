@@ -896,20 +896,23 @@ Copper** dunkles Petrol bzw. Mint, bei **Clean Slate & Indigo** Indigo, bei
 Datei liegt unter `app/src/main/res/drawable-nodpi/logo_nextlayer.webp` und
 kann durch ein anderes transparentes WebP/PNG ersetzt werden.
 
-Beim App-Start zeigt die App beim ersten Laden bzw. ohne lokalen Zwischenstand
-einen vollflächigen Ladebildschirm mit dem zentrierten nLL-Logo und einem
-dezenten Farbschein in der Akzentfarbe des Designs. Das Logo verschwindet,
-sobald die Spulenliste zum ersten Mal geladen wurde – auch wenn das Laden
-fehlschlägt. Der zuletzt erfolgreich geladene Bestand wird je Tabelle lokal
-gespeichert (ohne Zugangsdaten); bei weiteren Starts erscheint er sofort,
-während im Hintergrund frisch geladen wird. Dann zeigt die App nur den
-schmalen Fortschrittsbalken. Schlägt das Laden fehl, bleibt der gespeicherte
-Bestand mit Fehlermeldung sichtbar. Beim Start über eine App-Verknüpfung
-entfällt der Ladebildschirm, damit die gewählte Aktion sofort erscheint. Die
-Datei liegt unter `app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr
-transparenter Kanal dient als Maske und wird mit der Primärfarbe des Designs
-eingefärbt – eigene Bildvarianten pro Design sind deshalb nicht nötig.
-Unter dem Logo steht zentriert die Version (z. B. `Version 1.2.1 · Build 5`); bei
+Beim App-Start zeigt die App mindestens eine Sekunde lang einen vollflächigen
+Ladebildschirm mit dem großen NextLayerLines-/DruckWerk-Logo, einem dezenten
+Farbschein in der Akzentfarbe des Designs und der Version darunter. Ohne
+lokalen Zwischenstand bleibt das Logo sichtbar, bis die Spulenliste zum ersten
+Mal geladen wurde – auch wenn das Laden fehlschlägt. Die Datei liegt unter
+`app/src/main/res/drawable-nodpi/logo_loading.webp`; ihr transparenter Kanal
+dient als Maske und wird mit der Primärfarbe des Designs eingefärbt – eigene
+Bildvarianten pro Design sind deshalb nicht nötig.
+
+Der zuletzt erfolgreich geladene Bestand wird je Tabelle lokal gespeichert
+(ohne Zugangsdaten). Bei weiteren Starts erscheint er nach dem Ladebildschirm
+sofort, während im Hintergrund frisch geladen wird (schmaler
+Fortschrittsbalken). Schlägt das Laden fehl, bleibt der gespeicherte Bestand
+mit Fehlermeldung sichtbar. Beim Start über eine App-Verknüpfung entfällt der
+Ladebildschirm, damit die gewählte Aktion sofort erscheint.
+
+Unter dem großen Logo steht zentriert die Version (z. B. `Version 1.2.1 · Build 5`); bei
 Debug-Builds kommt `Debug` und der kurze Commit-Hash hinzu, bei uncommitteten
 Änderungen mit `-dirty` (z. B. `Version 1.2.1 · Build 5 · Debug · e96ea89-dirty`).
 

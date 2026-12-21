@@ -120,6 +120,16 @@ fun App(
         }
     }
     val startedInAction = hasInitialLaunch
+    // Der normale Ladebildschirm bleibt beim Kaltstart mindestens eine
+    // Sekunde sichtbar, auch wenn der Bestand aus dem lokalen Zwischenstand
+    // sofort verfügbar ist.
+    var splashMinimumElapsed by remember { mutableStateOf(startedInAction) }
+    LaunchedEffect(Unit) {
+        if (!splashMinimumElapsed) {
+            kotlinx.coroutines.delay(1000)
+            splashMinimumElapsed = true
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -291,7 +301,10 @@ fun App(
         // Beim Kaltstart läuft die Prüfung schon, während noch das Logo zu sehen
         // ist. Den Hinweis erst danach einblenden, sonst läuft die Anzeigedauer
         // hinter dem Ladebildschirm ab.
-        while (state.loading && !state.initialLoadComplete) {
+        while (
+            (state.loading && !state.initialLoadComplete) ||
+            (!startedInAction && !splashMinimumElapsed)
+        ) {
             kotlinx.coroutines.delay(100)
         }
         val result = snackbar.showSnackbar(
@@ -974,8 +987,13 @@ fun App(
         }
 
         AnimatedVisibility(
-            // Beim Shortcut-Start direkt zur Aktion, ohne Logo-Startbildschirm.
-            visible = state.loading && !state.initialLoadComplete && !startedInAction,
+            // Beim Shortcut-Start direkt zur Aktion, ohne Ladebildschirm.
+            // Sonst mindestens eine Sekunde Ladebildschirm und länger, solange
+            // der Bestand noch nicht geladen ist.
+            visible = !startedInAction && (
+                !splashMinimumElapsed ||
+                    (state.loading && !state.initialLoadComplete)
+                ),
             enter = EnterTransition.None,
             exit = fadeOut(animationSpec = tween(350)),
         ) {
