@@ -1,6 +1,9 @@
 package de.druckwerk.filament
 
 import android.app.Application
+import android.net.ConnectivityManager
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.druckwerk.filament.data.AppBackup
@@ -12,6 +15,7 @@ import de.druckwerk.filament.data.DryingIntervals
 import de.druckwerk.filament.data.InventoryCache
 import de.druckwerk.filament.data.InventoryRepository
 import de.druckwerk.filament.data.MIN_BACKEND_VERSION
+import de.druckwerk.filament.data.NetworkMonitor
 import de.druckwerk.filament.data.RemoteInventoryRepository
 import de.druckwerk.filament.data.ScanMode
 import de.druckwerk.filament.data.ScanVibration
@@ -34,6 +38,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.net.UnknownHostException
 
 /**
  * Zuletzt gelöschte Spule samt Tabelle, damit das Löschen kurzzeitig
@@ -129,15 +134,19 @@ data class UiState(
     val testResult: String? = null,
     /** Tabelle, zu der Test-/Vorbereiten-Ergebnis gehört. */
     val testProfileId: String? = null,
+    /** Keine Internetverbindung; zwischengespeicherte Tabelle ist nur lesbar. */
+    val offline: Boolean = false,
+    /** Hinweis auf fehlende Internetverbindung anzeigen. */
+    val offlineNotice: Boolean = false,
     val error: String? = null,
     val message: String? = null,
 ) {
     val activeProfile: TableProfile?
         get() = profiles.firstOrNull { it.id == activeProfileId } ?: profiles.firstOrNull()
 
-    /** Wahr, wenn die aktive Tabelle ein Nur-Lese-Link ist. */
+    /** Wahr, wenn die aktive Tabelle ein Nur-Lese-Link ist oder offline geöffnet wurde. */
     val readOnly: Boolean
-        get() = activeProfile?.readOnly == true
+        get() = activeProfile?.readOnly == true || offline
 
     /** Globale Suche benötigt mindestens zwei eingerichtete Tabellen. */
     val globalSearchAvailable: Boolean
@@ -152,9 +161,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     private val settings = SettingsStore(app)
     private val cache = InventoryCache(app)
+    private val network = NetworkMonitor(app)
+    private val onlineAtStart = network.isOnline()
     private val remoteRepo: InventoryRepository = RemoteInventoryRepository(settings)
     private val updateChecker = UpdateChecker()
     private var refreshJob: Job? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     /** Zuletzt geladener Bestand der aktiven Tabelle, sofern vorhanden. */
     private val cachedSpools: List<Spool>? =
@@ -175,10 +187,15 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun blockIfReadOnly(profile: TableProfile?): Boolean {
-        if (profile?.readOnly == true) {
+        val offline = _state.value.offline
+        if (profile?.readOnly == true || offline) {
             _state.update {
                 it.copy(
-                    error = "„${profile.name}“ ist nur lesbar – Änderungen sind nicht möglich.",
+                    error = if (profile?.readOnly == true) {
+                        "„${profile.name}“ ist nur lesbar – Änderungen sind nicht möglich."
+                    } else {
+                        "Keine Internetverbindung – Änderungen sind nicht möglich."
+                    },
                 )
             }
             return true
@@ -219,17 +236,50 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             shoppingDone = settings.shoppingDone(settings.activeProfileId),
             watchlist = settings.watchlist(settings.activeProfileId),
             configured = settings.isConfigured,
-            loading = settings.isConfigured,
-            // Mit lokalem Zwischenstand erscheint der Bestand sofort; der
-            // Ladebildschirm bleibt nur beim ersten Start ohne Zwischenstand.
-            initialLoadComplete = !settings.isConfigured || cachedSpools != null,
+            loading = settings.isConfigured && onlineAtStart,
+            // Mit lokalem Zwischenstand (oder offline) erscheint der Bestand
+            // sofort; der Ladebildschirm bleibt nur beim ersten Start ohne
+            // Zwischenstand und mit Internetverbindung.
+            initialLoadComplete = !settings.isConfigured ||
+                cachedSpools != null ||
+                !onlineAtStart,
+            offline = settings.isConfigured && !onlineAtStart,
+            offlineNotice = settings.isConfigured && !onlineAtStart,
         ),
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
     init {
+        networkCallback = network.watch(
+            onOnline = {
+                Handler(Looper.getMainLooper()).post {
+                    if (_state.value.offline) refresh()
+                }
+            },
+            onOffline = {
+                Handler(Looper.getMainLooper()).post {
+                    val current = _state.value
+                    if (current.configured && !current.offline && !network.isOnline()) {
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                offline = true,
+                                offlineNotice = true,
+                                error = null,
+                            )
+                        }
+                    }
+                }
+            },
+        )
         if (settings.isConfigured) refresh()
         maybeAutoCheckForUpdates()
+    }
+
+    override fun onCleared() {
+        network.unwatch(networkCallback)
+        networkCallback = null
+        super.onCleared()
     }
 
     fun find(id: String): Spool? =
@@ -490,6 +540,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     /** Blendet den Hinweis auf ein veraltetes Backend aus. */
     fun dismissBackendIssue() = _state.update { it.copy(backendIssue = null) }
 
+    /** Blendet den Hinweis auf die fehlende Internetverbindung aus. */
+    fun dismissOfflineNotice() = _state.update { it.copy(offlineNotice = false) }
+
+    /** Zeigt den Hinweis auf die fehlende Internetverbindung wieder an. */
+    fun showOfflineNotice() = _state.update { it.copy(offlineNotice = it.offline) }
+
     /** Trocknungs-Erinnerung ein- oder ausschalten. */
     fun setDryingReminder(enabled: Boolean) {
         settings.dryingReminder = enabled
@@ -570,12 +626,27 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                     configured = false,
                     loading = false,
                     initialLoadComplete = true,
+                    offline = false,
+                    offlineNotice = false,
                 )
             }
             return
         }
         val profile = settings.activeProfile
         refreshJob = viewModelScope.launch {
+            if (!network.isOnline()) {
+                // Offline: zwischengespeicherten Bestand nur lesend anzeigen.
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        initialLoadComplete = true,
+                        configured = true,
+                        offline = true,
+                        offlineNotice = true,
+                    )
+                }
+                return@launch
+            }
             _state.update { it.copy(loading = true, error = null) }
             runCatching { repo.list() }
                 .onSuccess { list ->
@@ -586,6 +657,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                             loading = false,
                             initialLoadComplete = true,
                             configured = true,
+                            offline = false,
+                            offlineNotice = false,
                         )
                     }
                     cache.save(profile, sorted)
@@ -595,11 +668,14 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { e ->
                     if (e is CancellationException) return@onFailure
+                    val offline = e is UnknownHostException || !network.isOnline()
                     _state.update {
                         it.copy(
                             loading = false,
                             initialLoadComplete = true,
-                            error = e.friendlyMessage(),
+                            offline = offline,
+                            offlineNotice = offline,
+                            error = if (offline) null else e.friendlyMessage(),
                         )
                     }
                 }
@@ -718,6 +794,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
         if (profile.readOnly) {
             _state.update {
                 it.copy(error = "„${profile.name}“ ist nur lesbar – Import nicht möglich.")
+            }
+            return
+        }
+        if (_state.value.offline) {
+            _state.update {
+                it.copy(error = "Keine Internetverbindung – Import nicht möglich.")
             }
             return
         }
@@ -1167,6 +1249,12 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             }
             return
         }
+        if (_state.value.offline) {
+            _state.update {
+                it.copy(error = "Keine Internetverbindung – Vorbereiten nicht möglich.")
+            }
+            return
+        }
         viewModelScope.launch {
             _state.update {
                 it.withSettings().copy(
@@ -1245,7 +1333,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
      * Öffnen mit dem aktuellen Stand im Backend.
      */
     fun loadViewConfig(profile: TableProfile) {
-        if (profile.readOnly) return
+        if (profile.readOnly || _state.value.offline) return
         viewModelScope.launch {
             _state.update {
                 it.copy(
@@ -1290,7 +1378,7 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Speichert die versteckten VIEW-Spalten ausschließlich im Backend. */
     fun saveViewConfig(profile: TableProfile, hidden: List<String>) {
-        if (profile.readOnly) return
+        if (profile.readOnly || _state.value.offline) return
         viewModelScope.launch {
             _state.update {
                 it.copy(

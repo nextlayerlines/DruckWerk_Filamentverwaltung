@@ -101,13 +101,22 @@ fun App(
 
     val hasInitialLaunch = initialAction != null || initialNfcId != null
     // Nur schreibbare, eingerichtete Tabellen kommen für Anlegen, Scannen und
-    // Wiegen infrage. Bei mehreren fragt die App nach der Zieltabelle.
-    val writableProfiles = state.profiles.filter { !it.readOnly && it.ready }
+    // Wiegen infrage. Offline ist keine Tabelle schreibbar. Bei mehreren fragt
+    // die App nach der Zieltabelle.
+    val writableProfiles = if (state.offline) {
+        emptyList()
+    } else {
+        state.profiles.filter { !it.readOnly && it.ready }
+    }
 
     // App-Verknüpfungen und NFC: Bei genau einer aktiven schreibbaren Tabelle
     // direkt zum Ziel starten, sonst die Übersicht zeigen und dort fragen.
     val startDestination = remember {
-        val writable = state.profiles.filter { !it.readOnly && it.ready }
+        val writable = if (state.offline) {
+            emptyList()
+        } else {
+            state.profiles.filter { !it.readOnly && it.ready }
+        }
         val only = writable.singleOrNull()
         val activeIsOnly = only != null && only.id == state.activeProfileId
         when {
@@ -155,6 +164,10 @@ fun App(
     }
 
     fun startLaunch(request: LaunchRequest) {
+        if (state.offline) {
+            vm.showOfflineNotice()
+            return
+        }
         val writable = state.profiles.filter { !it.readOnly && it.ready }
         when {
             writable.isEmpty() -> showNoWritableTable = true
@@ -962,17 +975,26 @@ fun App(
             )
         }
 
-        state.backendIssue?.let { issue ->
-            BackendUpdateDialog(
-                issue = issue,
-                onDismiss = vm::dismissBackendIssue,
-                onOpenTables = {
-                    vm.dismissBackendIssue()
-                    navController.navigate("settings/tables") {
-                        launchSingleTop = true
-                    }
-                },
+        if (state.offlineNotice) {
+            OfflineDialog(
+                onDismiss = vm::dismissOfflineNotice,
+                onRetry = vm::refresh,
             )
+        }
+
+        if (!state.offlineNotice) {
+            state.backendIssue?.let { issue ->
+                BackendUpdateDialog(
+                    issue = issue,
+                    onDismiss = vm::dismissBackendIssue,
+                    onOpenTables = {
+                        vm.dismissBackendIssue()
+                        navController.navigate("settings/tables") {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
         }
 
         SnackbarHost(

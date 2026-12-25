@@ -912,6 +912,13 @@ Fortschrittsbalken). Schlägt das Laden fehl, bleibt der gespeicherte Bestand
 mit Fehlermeldung sichtbar. Beim Start über eine App-Verknüpfung entfällt der
 Ladebildschirm, damit die gewählte Aktion sofort erscheint.
 
+Besteht keine Internetverbindung, zeigt die App einen Hinweis im Glas-Design
+und öffnet die zwischengespeicherte Tabelle nur lesend (Badge „Nur Lesen“ im
+Bestand). Änderungen, Anlegen, Löschen, Scannen und Wiegen sind dann gesperrt.
+Sobald die Verbindung wieder verfügbar ist, lädt die App den Bestand
+automatisch neu und gibt die Tabelle wieder zum Bearbeiten frei; alternativ
+lässt sich die Verbindung im Hinweis oder über „Aktualisieren“ erneut prüfen.
+
 Unter dem großen Logo steht zentriert die Version (z. B. `Version 1.2.1 · Build 5`); bei
 Debug-Builds kommt `Debug` und der kurze Commit-Hash hinzu, bei uncommitteten
 Änderungen mit `-dirty` (z. B. `Version 1.2.1 · Build 5 · Debug · e96ea89-dirty`).
